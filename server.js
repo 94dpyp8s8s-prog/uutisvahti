@@ -180,6 +180,10 @@ async function refresh() {
       items: enriched,
       error: enriched.length ? null : "Uutissyötteistä ei saatu tällä hetkellä uutisia. Tarkista palvelimen verkkoyhteys ja syötteet."
     };
+    // Prepare the selected stories once on the server, not separately for each visitor.
+    // The summary is added to the shared briefing after the normal RSS response is ready.
+    if(enriched.length)void briefing.enrich(enriched,summarize).catch(error=>
+      console.warn("Tilannekuvan AI-tiivistelmä epäonnistui:",error.message));
   } catch (e) {
     cache.error = "Uutisten päivitys epäonnistui.";
     console.error(e);
