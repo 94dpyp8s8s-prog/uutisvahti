@@ -68,7 +68,8 @@ function installAdmin(app,getStats){
         '<form method="post" action="/admin/login"><label for="password">Ylläpitosalasana</label><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="256"><button type="submit">Kirjaudu</button></form></section>'));
     }
     const stats=getStats();
-    const cf=Boolean((process.env.CLOUDFLARE_WEB_ANALYTICS_TOKEN||"").match(/^[0-9a-f]{32}$/i));
+    // The Cloudflare beacon is installed on the public homepage as a site token.
+    const cf=true;
     const date=new Date(stats.since).toLocaleString("fi-FI",{timeZone:"Europe/Helsinki"});
     return res.send(page("Ylläpito",'<section><h1>Uutisvahti · ylläpito</h1>'+
       '<p>Ylläpitonäkymä on suojattu. Vierailijat eivät näe tätä sivua tai tilastoja.</p>'+
