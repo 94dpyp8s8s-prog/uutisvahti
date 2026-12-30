@@ -48,7 +48,7 @@ test("one request per year and partial source failure is disclosed",async()=>{
    throw Error("Source blocked");
  };
  const result=await loadWikipediaYearEvents(now,fake);
- assert.ok(seen.length>=2&&seen.length<=6,"both years attempted with REST, API and HTML fallback");
+ assert.ok(seen.length>=2&&seen.length<=8,"both years attempted with REST, Action API, desktop and mobile HTML");
  assert.equal(result.urls.length,1);
  assert.ok(result.items.length>0);
  assert.equal(result.errors.length,1);
@@ -222,4 +222,31 @@ test("short event titles use verbatim words and preserve full title in linked el
   assert.equal(shorten(full),"An important international agreement was reached after extensive diplomatic…");
   assert.equal(shorten("Important treaty signed"),"Important treaty signed");
   assert.ok(app.includes('link.setAttribute("aria-label",String(entry.title))'));
+});
+
+
+test("mobile Wikipedia fallback extracts events when other historical sources are blocked",async()=>{
+ const now=Date.parse("2026-12-30T12:00:00Z");
+ const calls=[];
+ const fixture='<h2>Events</h2><h3>June</h3><ul><li>June 10 – A major international agreement is signed and announced worldwide.</li></ul>';
+ const fake=async url=>{
+   calls.push(url);
+   if(url.includes("en.m.wikipedia.org/wiki/2026"))return {ok:true,headers:{get:()=>null},text:async()=>fixture};
+   return {ok:false,status:403,headers:{get:()=>null}};
+ };
+ const data=await loadWikipediaYearEvents(now,fake);
+ assert.ok(calls.some(url=>url.includes("en.m.wikipedia.org/wiki/2026")));
+ assert.ok(data.items.some(item=>item.date.startsWith("2026-06-10")));
+});
+test("annual controls can request retry, show only five entries, and expand on demand",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
+ const server=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
+ const $=cheerio.load(html);
+ assert.equal($("#year-timeline-retry").length,1);
+ assert.equal($("#year-timeline-expand").length,1);
+ assert.ok(app.includes("events.slice(0,yearTimelineExpanded?events.length:5)"));
+ assert.ok(app.includes('fetch("/api/year-review/refresh"'));
+ assert.ok(server.includes('app.post("/api/year-review/refresh"'));
+ assert.ok(server.includes("historicalMonths>=6?SOURCE_TTL:5*60000"));
 });
