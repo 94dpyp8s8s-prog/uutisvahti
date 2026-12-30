@@ -1,14 +1,22 @@
 const express = require("express");
+const path = require("path");
+const fs = require("fs");
 const Parser = require("rss-parser");
 
 const app = express();
 const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });
 const PORT = process.env.PORT || 3000;
-app.use(express.static("public"));
+const publicDir = path.join(__dirname, "public");
+const indexFile = path.join(publicDir, "index.html");
+if (!fs.existsSync(indexFile)) {
+  console.error("Virhe: public/index.html puuttuu. Tarkista GitHubin kansiorakenne.");
+  process.exit(1);
+}
+app.use(express.static(publicDir));
+app.get("/", (_req, res) => res.sendFile(indexFile));
 
 const FEEDS = [
   { region: "fi", source: "Yle", url: "https://yle.fi/rss/uutiset/paauutiset" },
-  { region: "fi", source: "Yle – talous", url: "https://yle.fi/rss/uutiset/talous" },
   { region: "world", source: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
   { region: "world", source: "BBC Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
   { region: "world", source: "The Guardian – World", url: "https://www.theguardian.com/world/rss" }
