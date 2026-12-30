@@ -131,6 +131,53 @@ function setupFeedEditor(){
 }
 
 const articleKey=item=>String(item.url||item.title);
+// Summary requests are triggered only when a reader expands a headline.
+const aiSummaries=new Map(),summaryRequests=new Map();
+function paintSummary(key,result){
+  for(const details of document.querySelectorAll("details.news-details")){
+    if(details.dataset.articleKey!==key)continue;
+    const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
+    if(text&&typeof result.summary==="string")text.textContent=result.summary;
+    if(label)label.textContent=result.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus";
+  }
+}
+async function loadSummary(key){
+  if(aiSummaries.has(key)){paintSummary(key,aiSummaries.get(key));return;}
+  if(summaryRequests.has(key))return summaryRequests.get(key);
+  for(const details of document.querySelectorAll("details.news-details")){
+    if(details.dataset.articleKey===key&&details.open){
+      const label=details.querySelector(".summary-label");
+      if(label)label.textContent="Muodostetaan tiivistelmää…";
+    }
+  }
+  const task=(async()=>{
+    try{
+      const response=await fetch("/api/summary?url="+encodeURIComponent(key),{cache:"no-store"});
+      if(!response.ok)throw Error("Tiivistelmän haku epäonnistui");
+      const data=await response.json();
+      if(typeof data.summary==="string"&&data.summary.trim()){
+        if(data.ai)aiSummaries.set(key,data);
+        paintSummary(key,data);
+      }
+    }catch(error){
+      // Keep RSS fallback visible and informative even without an API key.
+      for(const details of document.querySelectorAll("details.news-details")){
+        if(details.dataset.articleKey===key){
+          const label=details.querySelector(".summary-label");
+          if(label)label.textContent="RSS-kuvaus";
+        }
+      }
+    }finally{summaryRequests.delete(key);}
+  })();
+  summaryRequests.set(key,task);return task;
+}
+document.addEventListener("toggle",event=>{
+  const details=event.target;
+  if(details?.matches?.("details.news-details")&&details.open){
+    loadSummary(details.dataset.articleKey);
+  }
+},true);
+
 document.addEventListener("click",event=>{
   const summary=event.target.closest?.("summary.news-toggle");
   if(!summary)return;
@@ -148,6 +195,10 @@ const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
 let expandedArticleKeys=new Set();
 function card(item,index,plainNumber=false){
   const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
+  const cachedSummary=aiSummaries.get(key);
+  const summary=cachedSummary?.summary||item.summary||item.description||
+    "Avaa alkuperäinen uutinen lisätietoja varten.";
+  const summaryLabel=cachedSummary?.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
   return `<article class="news-item">
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
@@ -157,7 +208,8 @@ function card(item,index,plainNumber=false){
         <span class="news-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="news-expanded">
-        <p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p>
+        <div class="summary-label">${summaryLabel}</div>
+        <p class="summary">${esc(summary)}</p>
         <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
         ${places?`<div class="meta">${places}</div>`:""}
       </div>
