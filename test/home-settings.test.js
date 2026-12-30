@@ -19,7 +19,7 @@ function prefs(existing={}){
  };
  const start=app.indexOf("const defaultNewsOrder="),end=app.indexOf("function applyNewsOrder(){",start);
  assert.ok(start>=0&&end>start,"preference parsing block must exist");
- const context=vm.createContext({localStorage,Set,JSON,Map});
+ const context=vm.createContext({localStorage,Set,JSON,Map,NEWS_ORDER_KEY:"uutisvahti-news-order-v1"});
  const js=app.slice(start,end)+"\n;globalThis.testResult={order:newsOrder,hidden:[...hiddenNewsSections]};";
  vm.runInContext(js,context);
  return JSON.parse(JSON.stringify(context.testResult));
