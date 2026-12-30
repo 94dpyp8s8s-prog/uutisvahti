@@ -1,42 +1,4 @@
 const $ = id => document.getElementById(id);
-async function loadXTrends(){
-  const status=$("x-trends-status"),summary=$("x-trends-summary"),list=$("x-trends-list");
-  if(!status||!summary||!list)return;
-  try{
-    const response=await fetch("/api/x-trends",{cache:"no-store"});
-    if(!response.ok)throw Error("Yhteys ei onnistunut");
-    const result=await response.json();
-    if(!result.available){
-      status.textContent=result.reason||"X:n trendejä ei ole tällä hetkellä saatavilla.";
-      summary.hidden=true;list.replaceChildren();return;
-    }
-    const items=Array.isArray(result.trends)?result.trends:[];
-    status.textContent=(result.stale?"Edellinen trendihavainto":"Maailmanlaajuiset trendit")+" · päivitetty "+fmt(result.updatedAt);
-    summary.textContent=result.summary||"";
-    summary.hidden=!summary.textContent;
-    list.replaceChildren();
-    for(const [index,trend] of items.entries()){
-      const link=document.createElement("a");
-      link.className="x-trend-item";
-      link.href="https://x.com/search?q="+encodeURIComponent(trend.name)+"&f=top";
-      link.target="_blank";link.rel="noopener noreferrer";
-      const rank=document.createElement("span");rank.className="x-trend-rank";rank.textContent=String(index+1);
-      const label=document.createElement("strong");label.textContent=trend.name;
-      link.append(rank,label);
-      if(Number.isFinite(trend.count)){
-        const posts=document.createElement("small");
-        posts.textContent=new Intl.NumberFormat("fi-FI").format(trend.count)+" julkaisua / 24 h";
-        link.append(posts);
-      }
-      list.append(link);
-    }
-    if(result.warning)status.textContent+=" · "+result.warning;
-  }catch(e){
-    status.textContent="X-trendien haku ei onnistunut.";
-    summary.hidden=true;list.replaceChildren();
-  }
-}
-
 const fmt = value => value ? new Intl.DateTimeFormat("fi-FI",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)) : "Ei saatavilla";
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function age(date){const h=Math.max(0,Math.floor((Date.now()-new Date(date))/3600000));return h<1?"alle tunti sitten":`${h} h sitten`;}
@@ -194,7 +156,7 @@ let mapLayers, markers = new Map();
 const placeKey=p=>`${p.lat},${p.lon}`;
 function renderMap(items){
   allNewsForMap=items||[];
-  if(!window.L){$("map-note").hidden=false;$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
+  if(!window.L){$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
   if(!newsMap){
     newsMap=L.map("news-map",{scrollWheelZoom:false}).setView([25,10],2);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
@@ -326,5 +288,5 @@ for(const region of ["fi","world"]){
     renderCurrent();
   });
 }
-setupFeedEditor();load();loadXTrends();setInterval(load,5*60*1000);setInterval(loadXTrends,30*60*1000);
+setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});
