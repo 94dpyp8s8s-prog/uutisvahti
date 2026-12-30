@@ -210,42 +210,41 @@ function showDailyDigest(){
   const d=currentDigest||{};
   target.replaceChildren();
   const available=Array.isArray(d.highlights)?d.highlights:[];
-  if(d.status==="ready"&&typeof d.summary==="string"){
-    target.textContent=d.summary;
-    meta.textContent="Päivitetty "+(d.generatedAt?fmt(d.generatedAt):"aika ei tiedossa")+
-      " · "+(d.articleCount||0)+" uutista, "+(d.sourceCount||0)+
-      " uutislähdettä · Viimeisten 7 vuorokauden aineistosta.";
-    return;
-  }
-  const status=document.createElement("p");
-  status.className="weekly-digest-note";
-  status.textContent=available.length
-    ?"Viimeisten 7 päivän merkittäviä uutisia käytettävissä olevista lähteistä:"
-    :d.status==="no_api_key"
-      ?"Viikon AI-kooste ei ole käytössä. Lähteistä ei ole vielä saatavilla riittävästi uutisia."
-      :d.status==="error"
-        ?"Viikon AI-katsausta ei saatu muodostettua: "+String(d.message||"Tuntematon virhe.")
-        :"Viimeisten 7 päivän uutisia haetaan. Kooste täydentyy automaattisesti.";
-  target.appendChild(status);
   if(available.length){
-    const list=document.createElement("ul");
+    const list=document.createElement("ol");
     list.className="weekly-digest-highlights";
-    for(const entry of available){
+    for(const entry of available.slice(0,9)){
       if(!entry||!entry.title)continue;
       const li=document.createElement("li"),link=document.createElement("a");
       link.textContent=String(entry.title);
       const url=String(entry.url||"");
       if(/^https?:\/\//i.test(url)){link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
-      const date=Date.parse(entry.date);
-      const dateLabel=Number.isFinite(date)?new Date(date).toLocaleDateString("fi-FI"):"";
-      const small=document.createElement("small");
-      small.textContent=[dateLabel,entry.source].filter(Boolean).join(" · ");
+      const date=Date.parse(entry.date),small=document.createElement("small");
+      small.textContent=[Number.isFinite(date)?new Date(date).toLocaleDateString("fi-FI"):"",entry.source]
+        .filter(Boolean).join(" · ");
       li.append(link,small);list.appendChild(li);
     }
     target.appendChild(list);
+  }else{
+    const status=document.createElement("p");status.className="weekly-digest-note";
+    status.textContent=d.status==="error"
+      ?"Viikon uutiskatsausta ei saatu haettua. Uutisten latausta yritetään uudelleen."
+      :"Viimeisten 7 päivän merkittäviä uutisia haetaan lähteistä.";
+    target.appendChild(status);
   }
-  meta.textContent="Perustuu viimeisen 7 vuorokauden RSS-arkistoon. "+
-    (d.status==="no_api_key"?"AI-yhteyttä ei ole määritetty.":d.status==="error"?"AI ei ole tällä hetkellä käytettävissä.":"");
+  if(d.status==="ready"&&typeof d.summary==="string"){
+    const details=document.createElement("details");
+    details.className="weekly-digest-details";
+    const summary=document.createElement("summary");
+    summary.textContent="Lue viikon yhteenveto";
+    const paragraph=document.createElement("p");
+    paragraph.textContent=d.summary;
+    details.append(summary,paragraph);
+    target.appendChild(details);
+  }
+  meta.textContent=available.length+" lähdeuutista viimeisten 7 päivän ajalta"+
+    (d.generatedAt?" · Kooste päivitetty "+fmt(d.generatedAt):"")+
+    ". Lähteiden RSS-arkisto ei välttämättä kata kaikkia viikon uutisia.";
 }
 
 // An excerpt, never a fabricated or reworded headline. Full title remains available.
