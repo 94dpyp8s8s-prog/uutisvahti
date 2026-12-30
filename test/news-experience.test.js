@@ -97,3 +97,25 @@ test("existing news, map, RSS, bookmarks, briefing and 24h digest remain",()=>{
  assert.ok(html.includes('src="/pull-refresh.js'));
  assert.ok(html.includes('src="/news-experience.js'));
 });
+
+
+test("homepage quick topic chips use the same topic filter as advanced search",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
+ const css=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
+ const $=cheerio.load(html);
+ const chips=$("#quick-topics [data-quick-topic]");
+ assert.deepEqual(chips.map((_i,node)=>$(node).attr("data-quick-topic")).get(),
+   ["all","politics","economy","security","technology"]);
+ assert.ok(app.includes('selectedTopic=topic;'));
+ assert.ok(app.includes('$("news-topic").value=topic;'));
+ assert.ok(app.includes("syncQuickTopics();"));
+ assert.ok(app.includes('button.setAttribute("aria-pressed",String(active))'));
+ assert.ok(css.includes(".quick-topic.is-active"));
+});
+test("weekly overview prioritizes nine sourced headlines with optional expandable AI summary",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
+ assert.ok(app.includes("available.slice(0,9)"));
+ assert.ok(app.includes('details.className="weekly-digest-details"'));
+ assert.ok(app.includes("Lue viikon yhteenveto"));
+});
