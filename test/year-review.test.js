@@ -148,3 +148,19 @@ test("real Wikipedia nested same-day events are inherited and kept separately",(
   assert.ok(items.some(x=>x.title.includes("earthquake")));
   assert.ok(!items.some(x=>x.title.includes("not an event")));
 });
+
+
+test("public Wikipedia HTML is used when both API endpoints fail",async()=>{
+  const now=Date.parse("2026-12-30T12:00:00Z");
+  const calls=[];
+  const html='<h2>Events</h2><h3>March</h3><ul><li>March 12 – A major global agreement is reached by two governments.</li></ul>';
+  const fetcher=async url=>{
+    calls.push(url);
+    if(url.endsWith("/wiki/2026"))return {ok:true,headers:{get:()=>null},text:async()=>html};
+    return {ok:false,status:403,headers:{get:()=>null}};
+  };
+  const result=await loadWikipediaYearEvents(now,fetcher);
+  assert.ok(calls.some(url=>url.endsWith("/wiki/2026")));
+  assert.ok(result.items.some(item=>item.date.startsWith("2026-03-12")));
+  assert.ok(result.urls.some(url=>url.endsWith("/wiki/2026")));
+});

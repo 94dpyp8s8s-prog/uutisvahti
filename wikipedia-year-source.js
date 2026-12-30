@@ -64,7 +64,9 @@ async function loadWikipediaYearEvents(now=Date.now(),fetcher=globalThis.fetch){
         "Api-User-Agent":"Uutisvahti/1.5 (https://uutisvahti.onrender.com; contact via site)"};
       const requests=[
         {url:"https://en.wikipedia.org/w/rest.php/v1/page/"+year+"/html",format:"html"},
-        {url,format:"json"}
+        {url,format:"json"},
+        // Third path also works if Wikimedia disables both REST and Action APIs.
+        {url:page,format:"html"}
       ];
       let parsed=[],lastError=null;
       for(const request of requests){
