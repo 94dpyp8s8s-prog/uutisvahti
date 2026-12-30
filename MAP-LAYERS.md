@@ -1,4 +1,4 @@
-# Uutisvahti 2.3.0 – karttatyypit ja alueen uutiset
+# Uutisvahti 2.4.0 – karttatyypit ja alueen uutiset
 
 Kartta-välilehdellä voi nyt valita seuraavista pohjakartoista:
 
@@ -12,7 +12,7 @@ Kartan omat valinnat tallentuvat selaimen tai iPhone-sovelluksen paikalliseen ta
 
 Kartan alla on **Alueen uutiset** -lista. Siinä näytetään ne lähteistä haetut uutiset, joiden *tunnistetut tapahtumapaikat* sijaitsevat näkyvän karttaruudun sisällä. Pelkkä uutismedian toimiston sijainti ei tuo uutista listaan. Liikkuminen ja zoomaus päivittävät listan, ja aiheen suodatusta sovelletaan myös tuloksiin. Yhdestä uutisesta näytetään vain yksi tulos, vaikka se mainitsisi monta alueella sijaitsevaa paikkaa.
 
-Uutiset järjestetään käyttäjän valitsemalla uusimmat/tärkeimmät-järjestyksellä. Lista näyttää enintään 50 riviä kerrallaan; lähentäminen rajaa aluetta. Samassa sijainnissa kartalla näytetään enintään 16 palloa, jotta viivat eivät muodosta liian korkeita rivejä. Uutislista säilyttää myös muiden uutisten näkyvyyden. Pallojen piilottaminen ei piilota listaa.
+Uutiset järjestetään käyttäjän valitsemalla uusimmat/tärkeimmät-järjestyksellä. Lista näyttää enintään 50 riviä kerrallaan; lähentäminen rajaa aluetta. Kartalla näytetään **yksi uutispallo per paikannettu kaupunki/sijaintikoordinaatti**. Jos paikkakunnalla on monta uutista, pallossa näytetään uutisten lukumäärä. Pallon klikkaus avaa kartan alle kyseisen kaupungin otsikkolistan: noin viisi otsikkoa näkyy kerralla, muut löytyvät vierittämällä listaa. Listaa ei lyhennetä kaupunginäkymässä. Karttaa voi zoomata hiiren rullalla; siirtäminen tai zoomaus palauttaa listan näkyvän kartta-alueen uutisiin. Pallojen piilottaminen ei piilota alueen uutislistaa.
 
 ## Karttatasojen saatavuus ja ehdot
 
