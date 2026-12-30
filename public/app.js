@@ -781,19 +781,34 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
-$("refresh").addEventListener("click",async()=>{
+// Button and pull gesture always share one in-flight update. An automatic
+// five-minute load is separate and does not issue the /api/refresh POST.
+let manualRefreshPromise=null;
+function refreshNow(){
+  if(manualRefreshPromise)return manualRefreshPromise;
   setRefreshLoading(true);
-  try{
-    const response=await fetch("/api/refresh",{method:"POST"});
-    if(!response.ok)throw Error("Uutisten päivitys ei onnistunut");
-    await load();
-  }catch(error){
-    console.warn("Uutisten manuaalinen päivitys epäonnistui:",error);
-    $("status").textContent="Päivitys epäonnistui";
-  }finally{
-    setRefreshLoading(false);
-  }
-});
+  manualRefreshPromise=(async()=>{
+    try{
+      const response=await fetch("/api/refresh",{method:"POST"});
+      if(!response.ok)throw Error("Uutisten päivitys ei onnistunut");
+      await load();
+    }catch(error){
+      console.warn("Uutisten manuaalinen päivitys epäonnistui:",error);
+      $("status").textContent="Päivitys epäonnistui";
+    }finally{
+      setRefreshLoading(false);
+      manualRefreshPromise=null;
+    }
+  })();
+  return manualRefreshPromise;
+}
+$("refresh").addEventListener("click",refreshNow);
+if(window.UutisvahtiPullRefresh){
+  window.UutisvahtiPullRefresh.installPullRefresh({
+    onRefresh:refreshNow,
+    indicator:$("pull-refresh-indicator")
+  });
+}
 $("sort-order").value=sortMode;
 $("sort-order").addEventListener("change",e=>updateSortMode(e.target.value));
 for(const region of ["fi","world"]){
