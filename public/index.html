@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="Uutisvahti: uutiset, uutiskartta, tallennetut uutiset ja suomenkieliset tiivistelmät iPhonessa.">
-  <title>Uutisvahti – 24 tunnin uutiskatsaus</title>
+  <title>Uutisvahti – 7 päivän uutiskatsaus</title>
   <meta name="theme-color" content="#f7f8f6">
   <meta name="color-scheme" content="light dark">
   <script>try{const t=localStorage.getItem("uutisvahti-theme-v1")||"system";document.documentElement.dataset.theme=t==="dark"?"dark":t==="light"?"light":window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{document.documentElement.dataset.theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}</script>
@@ -49,12 +49,12 @@
     <div id="news-layout" class="news-layout">
       <section id="daily-digest" class="daily-digest" data-news-section="digest" aria-labelledby="daily-digest-title">
         <div class="daily-digest-heading">
-          <div><h2 id="daily-digest-title">Viimeiset 24 tuntia</h2></div>
-          <span class="daily-digest-symbol" aria-hidden="true">24h</span>
+          <div><h2 id="daily-digest-title">Viimeiset 7 päivää</h2></div>
+          <span class="daily-digest-symbol" aria-hidden="true">7 pv</span>
         </div>
-        <p id="daily-digest-text" class="daily-digest-text" aria-live="polite">
-          Haetaan kuluneen vuorokauden uutiskatsausta…
-        </p>
+        <div id="daily-digest-text" class="daily-digest-text" aria-live="polite">
+          Haetaan viimeisten 7 päivän uutiskatsausta…
+        </div>
         <div id="daily-digest-meta" class="daily-digest-meta">
           Kooste perustuu Uutisvahdin seuraamien uutislähteiden tietoihin, ei kaikkiin maailman tapahtumiin.
         </div>
@@ -237,7 +237,7 @@
                 <text x="64" y="60" font-size="9" font-weight="bold" fill="#111">Uutisvahti</text>
                 <path d="M64 70h85M64 76h69" stroke="#bac4bf" stroke-width="3" stroke-linecap="round"/>
                 <rect x="57" y="92" width="106" height="60" rx="5" fill="#fff" stroke="#ddd"/>
-                <text x="64" y="106" font-size="8" font-weight="bold" fill="#111">Viimeiset 24 tuntia</text>
+                <text x="64" y="106" font-size="8" font-weight="bold" fill="#111">Viimeiset 7 päivää</text>
                 <path d="M64 115h89M64 123h82M64 131h85M64 139h62" stroke="#b7c3bc" stroke-width="3" stroke-linecap="round"/>
                 <rect x="57" y="162" width="106" height="47" rx="5" fill="#fff" stroke="#ddd"/>
                 <text x="64" y="176" font-size="8" font-weight="bold" fill="#111">Juuri nyt tärkeintä</text>
