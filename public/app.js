@@ -18,6 +18,96 @@ const disabledSourceKey="uutisvahti-disabled-sources-v1";
 let availableSources=[];
 const SORT_KEY="uutisvahti-sort-order-v1";
 let sortMode=(()=>{try{return localStorage.getItem(SORT_KEY)==="latest"?"latest":"important";}catch{return "important";}})();
+
+const EXPERIENCE=window.UutisvahtiExperience;
+const LAST_VISIT_KEY="uutisvahti-previous-visit-v1";
+const INTEREST_KEY="uutisvahti-interest-topics-v1";
+const DENSITY_KEY="uutisvahti-reader-density-v1";
+const previousVisit=(()=>{
+  try{const timestamp=Number(localStorage.getItem(LAST_VISIT_KEY));return Number.isFinite(timestamp)&&timestamp>0?timestamp:0;}
+  catch{return 0;}
+})();
+let activeSearch="",selectedTopic="all",selectedCountry="all",selectedSource="all";
+let interestTopics=(()=>{
+  try{const value=JSON.parse(localStorage.getItem(INTEREST_KEY)||"[]");
+    return Array.isArray(value)?value.filter(id=>EXPERIENCE.TOPICS.some(t=>t.id===id)):[];}
+  catch{return [];}
+})();
+let readerDensity=(()=>{
+  try{return localStorage.getItem(DENSITY_KEY)==="compact"?"compact":"comfortable";}
+  catch{return "comfortable";}
+})();
+function applyReaderDensity(){
+  document.documentElement.dataset.readerDensity=readerDensity;
+  const control=$("news-density");if(control)control.value=readerDensity;
+}
+function persistInterests(){try{localStorage.setItem(INTEREST_KEY,JSON.stringify(interestTopics));}catch{}}
+function renderInterestChoices(){
+  const target=$("interest-choices");if(!target)return;
+  target.innerHTML=EXPERIENCE.TOPICS.map(topic=>
+    '<label><input type="checkbox" data-interest="'+topic.id+'" '+
+    (interestTopics.includes(topic.id)?"checked":"")+'><span>'+topic.name+'</span></label>').join("");
+}
+function filterArticles(items){
+  const filtered=(items||[]).filter(item=>EXPERIENCE.matchesStory(item,{
+    query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
+  },categoryOf));
+  return EXPERIENCE.sortForInterests(filtered,interestTopics,categoryOf,compareNews);
+}
+function hasActiveNewsFilter(){
+  return Boolean(activeSearch||selectedTopic!=="all"||selectedCountry!=="all"||selectedSource!=="all");
+}
+function syncNewsFilters(){
+  if(!$("news-search"))return;
+  const all=currentData?[...currentData.fi,...currentData.world]:[];
+  const publishers=[...new Set(all.map(x=>String(x.source||"")).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,"fi"));
+  const source=$("news-source"),previous=selectedSource;
+  source.innerHTML='<option value="all">Kaikki lähteet</option>'+
+    publishers.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
+  if(previous!=="all"&&publishers.includes(previous))source.value=previous;
+  else{source.value="all";selectedSource="all";}
+  $("news-filter-clear").hidden=!hasActiveNewsFilter();
+  const total=all.filter(x=>EXPERIENCE.matchesStory(x,{
+    query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
+  },categoryOf)).length;
+  $("news-filter-count").textContent=hasActiveNewsFilter()
+    ?total+" uutista vastaa hakua · Suodatus ei muuta yhteistä tärkeimpien tapahtumien tilannekuvaa":"";
+}
+function initNewsExperience(){
+  applyReaderDensity();renderInterestChoices();
+  $("news-density").addEventListener("change",event=>{
+    readerDensity=event.target.value==="compact"?"compact":"comfortable";
+    try{localStorage.setItem(DENSITY_KEY,readerDensity);}catch{}
+    applyReaderDensity();
+  });
+  $("interest-choices").addEventListener("change",event=>{
+    const input=event.target.closest("[data-interest]");if(!input)return;
+    const topic=input.dataset.interest;
+    if(input.checked&&!interestTopics.includes(topic))interestTopics.push(topic);
+    if(!input.checked)interestTopics=interestTopics.filter(t=>t!==topic);
+    persistInterests();renderCurrent();
+  });
+  const rerender=()=>{syncNewsFilters();renderCurrent();};
+  $("news-search").addEventListener("input",event=>{activeSearch=event.target.value.trim();rerender();});
+  $("news-topic").addEventListener("change",event=>{selectedTopic=event.target.value;rerender();});
+  $("news-country").addEventListener("change",event=>{selectedCountry=event.target.value;rerender();});
+  $("news-source").addEventListener("change",event=>{selectedSource=event.target.value;rerender();});
+  $("news-filter-clear").addEventListener("click",()=>{
+    activeSearch="";selectedTopic="all";selectedCountry="all";selectedSource="all";
+    $("news-search").value="";$("news-topic").value="all";$("news-country").value="all";
+    rerender();
+  });
+  const syncOffline=()=>{
+    const label=$("offline-status");
+    if(label)label.textContent=navigator.onLine
+      ?"Tallennetut uutiset ja tiivistelmät ovat käytettävissä offline-tilassa."
+      :"Olet offline-tilassa. Tallennetut uutiset ovat edelleen luettavissa.";
+  };
+  window.addEventListener("online",syncOffline);
+  window.addEventListener("offline",syncOffline);
+  syncOffline();
+}
 const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
@@ -124,8 +214,9 @@ function refreshDigestWhenReady(){
 function renderCurrent(){
   if(!currentData)return;
   const {fi,world,top}=currentData;
-  const visibleFi=fi.slice(0,visibleCounts.fi);
-  const visibleWorld=world.slice(0,visibleCounts.world);
+  const filteredFi=filterArticles(fi),filteredWorld=filterArticles(world);
+  const visibleFi=filteredFi.slice(0,visibleCounts.fi);
+  const visibleWorld=filteredWorld.slice(0,visibleCounts.world);
   // The map and its viewport results include all fetched active stories, not
   // only the five headlines currently expanded in the news columns.
   const mapNews=[...new Map([...top,...fi,...world].map(item=>[articleKey(item),item])).values()];
@@ -159,12 +250,12 @@ function renderCurrent(){
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
   const fiButton=$("more-fi"),worldButton=$("more-world");
-  fiButton.hidden=fi.length<=visibleCounts.fi;
-  worldButton.hidden=world.length<=visibleCounts.world;
-  fiButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,fi.length-visibleCounts.fi)} uutista) ↓`;
-  worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,world.length-visibleCounts.world)} uutista) ↓`;
-  $("fi-count").textContent=`${visibleFi.length} / ${fi.length} UUTISTA`;
-  $("world-count").textContent=`${visibleWorld.length} / ${world.length} UUTISTA`;
+  fiButton.hidden=filteredFi.length<=visibleCounts.fi;
+  worldButton.hidden=filteredWorld.length<=visibleCounts.world;
+  fiButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,filteredFi.length-visibleCounts.fi)} uutista) ↓`;
+  worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,filteredWorld.length-visibleCounts.world)} uutista) ↓`;
+  $("fi-count").textContent=`${visibleFi.length} / ${filteredFi.length} UUTISTA`;
+  $("world-count").textContent=`${visibleWorld.length} / ${filteredWorld.length} UUTISTA`;
   $("snapshot-title").textContent="Juuri nyt tärkeintä";
   $("sort-order").value=sortMode;
   // Update marker data even when the map tab is hidden.
@@ -220,7 +311,8 @@ function findArticle(url){
     const article=[...currentData.top,...currentData.fi,...currentData.world].find(x=>articleKey(x)===url);
     if(article)return article;
   }
-  return bookmarks.get(url);
+  const pinned=currentBriefing.find(entry=>articleKey(entry.article||{})===url)?.article;
+  return pinned||bookmarks.get(url);
 }
 function refreshSaved(){
   const target=$("saved-news");if(!target)return;
@@ -234,7 +326,8 @@ function setBookmarked(url){
   else{
     const article=findArticle(url);if(!article)return;
     const {url:link,title,description,summary,date,source,region,places,sourceLocation,importance}=article;
-    bookmarks.set(url,{url:link,title,description,summary,date,source,region,places,sourceLocation,importance});
+    const offlineSummary=aiSummaries.get(url)?.summary||article.offlineSummary||summary||description||"";
+    bookmarks.set(url,{url:link,title,description,summary,date,source,region,places,sourceLocation,importance,offlineSummary:String(offlineSummary).slice(0,3500)});
   }
   while(bookmarks.size>100)bookmarks.delete(bookmarks.keys().next().value);
   storeBookmarks();refreshSaved();
@@ -253,7 +346,7 @@ function markRead(url){
   storeRead();
   for(const node of document.querySelectorAll(".news-item")){
     if(node.querySelector("details[data-article-key]")?.dataset.articleKey===url)
-      node.classList.add("is-read");
+      {node.classList.add("is-read");node.classList.remove("has-new");}
   }
 }
 function showView(name){
@@ -283,6 +376,39 @@ document.addEventListener("click",event=>{
   if(bookmark){event.preventDefault();event.stopPropagation();setBookmarked(bookmark.dataset.bookmark);}
 });
 
+function openNewsReader(key){
+  const item=findArticle(key);if(!item)return;
+  const dialog=$("reader-dialog"),content=$("reader-content");
+  if(!dialog||!content)return;
+  const response=aiSummaries.get(key);
+  const summary=response?.summary||item.offlineSummary||item.summary||item.description||
+    "Tiivistelmää ei ole saatavilla. Lue alkuperäinen uutinen.";
+  const provenance=response?.ai?
+    (response.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä artikkelista":"AI-tiivistelmä RSS-kuvauksesta")
+    :item.offlineSummary?"Tallennettu tiivistelmä":"RSS-kuvaus";
+  const related=EXPERIENCE.eventTimeline(currentData?
+    [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
+    .filter(x=>articleKey(x)!==key);
+  const timeline=related.length?
+    '<details class="event-timeline"><summary>Tapahtuman aikajana ('+(related.length+1)+' uutista)</summary><ol>'+
+    [...related,item].sort((a,b)=>newsTimestamp(a)-newsTimestamp(b))
+    .map(x=>'<li><time datetime="'+esc(x.date||"")+'">'+esc(fmt(x.date))+
+       '</time> · <a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+esc(x.title)+'</a></li>').join("")+
+    '</ol></details>':"";
+  content.dataset.articleKey=key;
+  content.innerHTML='<div class="reader-kicker">'+esc(provenance)+'</div>'+
+    '<h2>'+esc(item.title)+'</h2>'+
+    '<div class="reader-metadata">'+esc(item.source||"Uutislähde")+' · '+esc(fmt(item.date))+'</div>'+
+    '<p class="reader-body">'+esc(summary)+'</p>'+
+    timeline+
+    '<a class="reader-original" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Avaa alkuperäinen uutinen ↗</a>';
+  if(!dialog.open)dialog.showModal();
+}
+document.addEventListener("click",event=>{
+  const button=event.target.closest?.("[data-reader]");
+  if(button){event.preventDefault();openNewsReader(button.dataset.reader);}
+});
+
 // Summary requests are triggered only when a reader expands a headline.
 const aiSummaries=new Map(),summaryRequests=new Map();
 function paintSummary(key,result){
@@ -290,6 +416,11 @@ function paintSummary(key,result){
     if(details.dataset.articleKey!==key)continue;
     const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
     if(text&&typeof result.summary==="string")text.textContent=result.summary;
+    const reader=$("reader-content");
+    if(reader?.dataset.articleKey===key&&typeof result.summary==="string"){
+      const body=reader.querySelector(".reader-body");
+      if(body)body.textContent=result.summary;
+    }
     if(label)label.textContent=result.ai
       ?result.scope==="Alkuperäinen artikkeli"
         ?"AI-tiivistelmä alkuperäisestä uutisartikkelista"
@@ -306,6 +437,12 @@ function paintSummary(key,result){
 }
 async function loadSummary(key){
   if(aiSummaries.has(key)){paintSummary(key,aiSummaries.get(key));return;}
+  if(!navigator.onLine){
+    const saved=bookmarks.get(key);
+    if(saved?.offlineSummary)paintSummary(key,{ai:false,summary:saved.offlineSummary,
+      reason:"Tallennettu tiivistelmä, käytettävissä offline-tilassa."});
+    return;
+  }
   if(summaryRequests.has(key))return summaryRequests.get(key);
   for(const details of document.querySelectorAll("details.news-details")){
     if(details.dataset.articleKey===key&&details.open){
@@ -320,6 +457,12 @@ async function loadSummary(key){
       const data=await response.json();
       if(typeof data.summary==="string"&&data.summary.trim()){
         if(data.ai)aiSummaries.set(key,data);
+        // Keep only brief summary text in the local bookmark, never store full
+        // publisher articles, and avoid spending AI credits while offline.
+        if(bookmarks.has(key)){
+          bookmarks.set(key,{...bookmarks.get(key),offlineSummary:data.summary.slice(0,3500)});
+          storeBookmarks();refreshSaved();
+        }
         paintSummary(key,data);
       }
     }catch(error){
@@ -363,13 +506,23 @@ function card(item,index,plainNumber=false){
   const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
   const saved=bookmarks.has(key),read=readNews.has(key);
   const cachedSummary=aiSummaries.get(key);
-  const summary=cachedSummary?.summary||item.summary||item.description||
+  const summary=cachedSummary?.summary||item.offlineSummary||item.summary||item.description||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
   const summaryLabel=cachedSummary?.ai
     ?(cachedSummary.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä uutisartikkelista":"AI-tiivistelmä RSS-kuvauksesta")
     :"RSS-kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
-  return `<article class="news-item${read?" is-read":""}">
+  const isNew=!read&&EXPERIENCE.isNewSince(item,previousVisit);
+  const related=EXPERIENCE.eventTimeline(currentData?
+    [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
+    .filter(x=>articleKey(x)!==key);
+  const timeline=related.length?
+    '<details class="event-timeline"><summary>Tapahtuman aikajana ('+(related.length+1)+' uutista)</summary><ol>'+
+    [...related,item].sort((a,b)=>newsTimestamp(a)-newsTimestamp(b))
+    .map(x=>'<li><time datetime="'+esc(x.date||"")+'">'+esc(fmt(x.date))+
+       '</time> · <a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+esc(x.title)+'</a></li>').join("")+
+    '</ol></details>':"";
+  return `<article class="news-item${read?" is-read":""}${isNew?" has-new":""}">
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
@@ -382,6 +535,8 @@ function card(item,index,plainNumber=false){
         <p class="summary-error" role="status" hidden></p>
         <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
         ${places?`<div class="meta">${places}</div>`:""}
+        <button type="button" class="reader-launch" data-reader="${esc(key)}">Avaa lukutila</button>
+        ${timeline}
       </div>
     </details>
     <button class="bookmark-toggle${saved?" saved":""}" type="button" data-bookmark="${esc(key)}"
@@ -577,6 +732,8 @@ async function load(){
     }
     try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
     currentData=normalizeNews(d,custom);
+    syncNewsFilters();
+    try{localStorage.setItem(LAST_VISIT_KEY,String(Date.now()));}catch{}
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
     briefingStatus=d.briefingStatus||null;
     currentDigest=d.dailyDigest||null;
@@ -765,6 +922,9 @@ function initializeSettings(){
   });
   $("settings-reset").addEventListener("click",()=>{
     setTheme("system");updateMapStyle("road");updateSortMode("important");
+    readerDensity="comfortable";interestTopics=[];
+    try{localStorage.removeItem(DENSITY_KEY);localStorage.removeItem(INTEREST_KEY);}catch{}
+    applyReaderDensity();persistInterests();renderInterestChoices();
     newsOrder=defaultNewsOrder.slice();
     hiddenNewsSections.clear();
     try{localStorage.removeItem(NEWS_ORDER_KEY);localStorage.removeItem(NEWS_HIDDEN_KEY);}catch{}
@@ -822,7 +982,7 @@ if(typeof ResizeObserver!=="undefined"){
   new ResizeObserver(syncStickyNavPosition).observe(document.querySelector(".header"));
 }else window.addEventListener("resize",syncStickyNavPosition);
 window.addEventListener("orientationchange",syncStickyNavPosition);
-initializeSettings();setupFeedEditor();load();setInterval(load,5*60*1000);
+initializeSettings();initNewsExperience();setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{
   const button=e.target.closest("[data-place]");if(!button)return;
   if(activeCategory!=="all")setCategory("all");

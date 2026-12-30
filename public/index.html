@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.3.2">
+  <link rel="stylesheet" href="/styles.css?v=1.4.0">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -34,7 +34,18 @@
       <button id="settings-open" class="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Avaa asetukset"><span aria-hidden="true">⚙</span><span class="settings-open-text">Asetukset</span></button>
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
-      
+    <div class="discovery-toolbar" role="search" aria-label="Hae uutisia">
+      <label class="sr-only" for="news-search">Hae uutisia</label>
+      <input id="news-search" type="search" placeholder="Hae uutisia, paikkoja tai lähteitä…" autocomplete="off">
+      <label class="sr-only" for="news-topic">Aihe</label>
+      <select id="news-topic" aria-label="Rajaa aiheen mukaan"><option value="all">Kaikki aiheet</option><option value="politics">Politiikka</option><option value="security">Turvallisuus</option><option value="economy">Talous</option><option value="technology">Teknologia</option><option value="environment">Ympäristö</option></select>
+      <label class="sr-only" for="news-country">Alue</label>
+      <select id="news-country" aria-label="Rajaa alueen mukaan"><option value="all">Kaikki alueet</option><option value="fi">Suomi</option><option value="world">Ulkomaat</option></select>
+      <label class="sr-only" for="news-source">Uutislähde</label>
+      <select id="news-source" aria-label="Rajaa uutislähteen mukaan"><option value="all">Kaikki lähteet</option></select>
+      <button id="news-filter-clear" type="button" hidden>Tyhjennä</button>
+    </div>
+    <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
     <div id="news-layout" class="news-layout">
       <section id="daily-digest" class="daily-digest" data-news-section="digest" aria-labelledby="daily-digest-title">
         <div class="daily-digest-heading">
@@ -111,6 +122,12 @@
     <footer><span>UUTISVAHTI · v1.2</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille. <a href="/tietosuoja.html">Tietosuoja</a></span></footer>
   </main>
   <div id="settings-overlay" class="settings-overlay" hidden></div>
+  <dialog id="reader-dialog" class="reader-dialog" aria-label="Uutisen lukutila">
+    <div class="reader-shell">
+      <form method="dialog"><button class="reader-close" type="submit" aria-label="Sulje lukutila">✕</button></form>
+      <div id="reader-content"></div>
+    </div>
+  </dialog>
   <aside id="settings-panel" class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-heading" hidden>
     <div class="settings-panel-head"><h2 id="settings-heading">Asetukset</h2><button id="settings-close" type="button" aria-label="Sulje asetukset">✕</button></div>
     <div class="settings-panel-body">
@@ -128,6 +145,14 @@
         <option value="satellite">Satelliittikartta</option>
       </select>
       <p class="settings-help">Valinta päivittyy myös Kartta-välilehdelle.</p>
+      <label class="settings-label" for="news-density">Uutisten näyttötila</label>
+      <select id="news-density" class="settings-select">
+        <option value="comfortable">Väljä</option><option value="compact">Tiivis</option>
+      </select>
+      <p class="settings-help">Tiiviissä tilassa näkyy enemmän otsikoita. Väljässä tilassa uutistiivistelmille jää enemmän tilaa.</p>
+      <h3 class="settings-label" id="interests-heading">Kiinnostuksen kohteet</h3>
+      <p class="settings-help">Valitse aiheet, joita nostetaan ylemmäs omissa uutislistoissasi. Yhteinen Juuri nyt tärkeintä säilyy muuttumattomana.</p>
+      <div id="interest-choices" class="interest-choices" aria-labelledby="interests-heading"></div>
       <label class="settings-label" for="settings-sort">Uutisten järjestys</label>
       <select id="settings-sort" class="settings-select">
         <option value="important">Tärkeimmät ensin</option>
@@ -143,7 +168,8 @@
         <summary id="saved-heading">Tallennetut uutiset</summary>
             <section class="saved-section" aria-labelledby="saved-heading">
         <div class="section-head"><span class="counter" id="saved-count">0 UUTISTA</span></div>
-        <p class="saved-help">Tallenna kiinnostavat uutiset kirjanmerkistä. Ne säilyvät tässä laitteessa.</p>
+        <p class="saved-help">Tallennetut uutiset ja niiden tiivistelmät ovat luettavissa myös ilman verkkoyhteyttä tässä laitteessa. Alkuperäisten julkaisijoiden sivut vaativat verkkoyhteyden.</p>
+      <div id="offline-status" class="offline-status" role="status"></div>
         <div id="saved-news" class="news-list"><div class="empty">Ei vielä tallennettuja uutisia.</div></div>
       </section>
       </details>
@@ -173,12 +199,90 @@
       <details class="feed-manager" id="source-catalog"><summary>Valitse aktiiviset uutislähteet</summary><div id="source-list">Ladataan lähdeluetteloa…</div></details>
     </section>
       </details>
+
+      <details class="settings-content-group iphone-home-guide" id="iphone-home-guide">
+        <summary>Lisää Uutisvahti iPhonen Koti-valikkoon</summary>
+        <div class="iphone-guide-body">
+          <p>Asenna Uutisvahti kotinäytölle Safarista ilman App Storea. Ohjeen kuvat ovat havainnekuvia; painikkeiden sijainti voi vaihdella iOS-version mukaan.</p>
+          <div class="iphone-guide-steps">
+            <figure class="iphone-guide-step">
+              <svg role="img" aria-label="iPhonen Safari, jossa Uutisvahdin sivu ja alareunan Jaa-painike korostettuna" viewBox="0 0 220 310" xmlns="http://www.w3.org/2000/svg">
+                <rect x="44" y="6" width="132" height="286" rx="22" fill="#141414"/>
+                <rect x="50" y="13" width="120" height="272" rx="18" fill="#f3f5f4"/>
+                <rect x="93" y="18" width="34" height="7" rx="4" fill="#222"/>
+                <rect x="57" y="46" width="106" height="37" rx="6" fill="#fff" stroke="#ddd"/>
+                <text x="64" y="60" font-size="9" font-weight="bold" fill="#111">Uutisvahti</text>
+                <path d="M64 70h85M64 76h69" stroke="#bac4bf" stroke-width="3" stroke-linecap="round"/>
+                <rect x="57" y="92" width="106" height="60" rx="5" fill="#fff" stroke="#ddd"/>
+                <text x="64" y="106" font-size="8" font-weight="bold" fill="#111">Viimeiset 24 tuntia</text>
+                <path d="M64 115h89M64 123h82M64 131h85M64 139h62" stroke="#b7c3bc" stroke-width="3" stroke-linecap="round"/>
+                <rect x="57" y="162" width="106" height="47" rx="5" fill="#fff" stroke="#ddd"/>
+                <text x="64" y="176" font-size="8" font-weight="bold" fill="#111">Juuri nyt tärkeintä</text>
+                <path d="M64 185h88M64 193h67" stroke="#bdc8c0" stroke-width="3" stroke-linecap="round"/>
+                <rect x="52" y="238" width="116" height="39" rx="8" fill="#fff" stroke="#ddd"/>
+                <text x="65" y="259" font-size="10" fill="#555">‹</text><text x="86" y="259" font-size="10" fill="#555">›</text>
+                <rect x="104" y="243" width="23" height="24" rx="5" fill="#e1edf9" stroke="#1473e6" stroke-width="2"/>
+                <path d="M115.5 258v-14m-5 5 5-5 5 5M109 251v10h13v-10" fill="none" stroke="#1473e6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="145" y="259" font-size="10" fill="#555">☰</text>
+                <path d="M137 274l22 18" stroke="#1473e6" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <figcaption><strong>1. Avaa Safari</strong>Avaa <span>uutisvahti.onrender.com</span> ja napauta <strong>Jaa</strong>-painiketta.</figcaption>
+            </figure>
+            <figure class="iphone-guide-step">
+              <svg role="img" aria-label="Safarin jakovalikko, jossa Lisää Koti-valikkoon -toiminto on korostettu" viewBox="0 0 220 310" xmlns="http://www.w3.org/2000/svg">
+                <rect x="44" y="6" width="132" height="286" rx="22" fill="#141414"/>
+                <rect x="50" y="13" width="120" height="272" rx="18" fill="#e7e9ed"/>
+                <rect x="93" y="18" width="34" height="7" rx="4" fill="#222"/>
+                <rect x="57" y="44" width="106" height="35" rx="6" fill="#fafafa"/>
+                <text x="64" y="57" font-size="9" font-weight="bold" fill="#111">Uutisvahti</text>
+                <text x="64" y="70" font-size="7" fill="#777">uutisvahti.onrender.com</text>
+                <rect x="50" y="107" width="120" height="172" rx="14" fill="#fff"/>
+                <rect x="97" y="113" width="26" height="3" rx="2" fill="#bbb"/>
+                <text x="62" y="136" font-size="9" fill="#222">Jaa verkkosivu</text>
+                <path d="M60 146h99M60 169h99M60 192h99M60 215h99" stroke="#eee" stroke-width="1"/>
+                <text x="65" y="161" font-size="8" fill="#444">Kopioi</text>
+                <text x="65" y="184" font-size="8" fill="#444">Lisää lukulistaan</text>
+                <rect x="57" y="198" width="106" height="30" rx="6" fill="#e7f2fe" stroke="#1473e6" stroke-width="2"/>
+                <path d="M70 208v12m-6-6h12" stroke="#1473e6" stroke-width="2"/>
+                <text x="82" y="216" font-size="8" font-weight="bold" fill="#111">Lisää Koti-valikkoon</text>
+                <text x="65" y="244" font-size="8" fill="#444">Muokkaa toimintoja…</text>
+              </svg>
+              <figcaption><strong>2. Valitse Koti-valikko</strong>Vieritä jakovalikkoa ja valitse <strong>Lisää Koti-valikkoon</strong>.</figcaption>
+            </figure>
+            <figure class="iphone-guide-step">
+              <svg role="img" aria-label="iPhonen Koti-valikko ja siihen lisätty Uutisvahti-kuvake" viewBox="0 0 220 310" xmlns="http://www.w3.org/2000/svg">
+                <rect x="44" y="6" width="132" height="286" rx="22" fill="#141414"/>
+                <rect x="50" y="13" width="120" height="272" rx="18" fill="#e6eced"/>
+                <rect x="93" y="18" width="34" height="7" rx="4" fill="#222"/>
+                <text x="90" y="44" font-size="10" fill="#444">9.41</text>
+                <rect x="60" y="69" width="28" height="28" rx="7" fill="#b9c9de"/>
+                <rect x="96" y="69" width="28" height="28" rx="7" fill="#b2b7da"/>
+                <rect x="132" y="69" width="28" height="28" rx="7" fill="#d2c5bd"/>
+                <rect x="60" y="116" width="28" height="28" rx="7" fill="#b5c5b2"/>
+                <rect x="96" y="116" width="28" height="28" rx="7" fill="#080808"/>
+                <text x="110" y="136" font-size="18" text-anchor="middle" fill="#fff" font-weight="bold">U</text>
+                <rect x="94" y="113" width="32" height="34" rx="9" fill="none" stroke="#1473e6" stroke-width="2.5"/>
+                <text x="110" y="157" font-size="7" fill="#222" text-anchor="middle">Uutisvahti</text>
+                <rect x="132" y="116" width="28" height="28" rx="7" fill="#c6bdb0"/>
+                <rect x="60" y="232" width="100" height="37" rx="12" fill="#cbd3d9"/>
+                <circle cx="82" cy="250" r="10" fill="#f5f5f5"/>
+                <circle cx="110" cy="250" r="10" fill="#f5f5f5"/>
+                <circle cx="138" cy="250" r="10" fill="#f5f5f5"/>
+              </svg>
+              <figcaption><strong>3. Lisää ja avaa</strong>Vahvista <strong>Lisää</strong>. Uutisvahdin kuvake ilmestyy Koti-valikkoon ja avautuu sovelluksen tapaan.</figcaption>
+            </figure>
+          </div>
+          <p class="iphone-guide-tip">Jos valinta puuttuu, vieritä jakovalikon loppuun ja muokkaa toimintoja. Uusissa iOS-versioissa voit myös valita <strong>Avaa verkkoappina</strong>, jos vaihtoehto näkyy.</p>
+          <a class="iphone-guide-source" href="https://support.apple.com/fi-fi/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener noreferrer">Applen virallinen ohje</a>
+        </div>
+      </details>
     </div>
   </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
-  <script src="/app.js?v=1.3.2"></script>
+  <script src="/news-experience.js?v=1.4.0"></script>
+  <script src="/app.js?v=1.4.0"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
