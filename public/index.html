@@ -21,7 +21,7 @@
 <body>
   <header class="shell header">
     <a class="brand" href="/" aria-label="Uutisvahti etusivu"><img class="brand-mark" src="/icons/uutisvahti-logo.svg" alt="" width="34" height="34"><span>Uutisvahti</span></a>
-    <div class="header-actions"><button id="settings-open" class="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Avaa asetukset"><span aria-hidden="true">⚙</span><span class="settings-open-text">Asetukset</span></button><label class="sort-label" for="sort-order">Järjestä <select id="sort-order" aria-label="Uutisten järjestys"><option value="important">Tärkeimmät uutiset</option><option value="latest">Viimeisimmät uutiset</option></select></label><button id="refresh" type="button">Päivitä nyt ↻</button><div class="header-meta"><span class="live-dot"></span><span id="status">Haetaan uutisia…</span><div class="updated" id="updated">Päivitetään…</div></div></div>
+    <div class="header-actions"><label class="sort-label" for="sort-order">Järjestä <select id="sort-order" aria-label="Uutisten järjestys"><option value="important">Tärkeimmät uutiset</option><option value="latest">Viimeisimmät uutiset</option></select></label><button id="refresh" type="button">Päivitä nyt ↻</button><div class="header-meta"><span class="live-dot"></span><span id="status">Haetaan uutisia…</span><div class="updated" id="updated">Päivitetään…</div></div></div>
   </header>
   <main class="shell">
     
@@ -30,6 +30,7 @@
       <button type="button" class="app-tab active" data-tab="news" aria-controls="view-news" aria-current="page"><span class="tab-symbol" aria-hidden="true">▤</span><span>Uutiset</span></button>
       <button type="button" class="app-tab" data-tab="map" aria-controls="view-map"><span class="tab-symbol" aria-hidden="true">⌖</span><span>Kartta</span></button>
       <button type="button" class="app-tab" data-tab="my" aria-controls="view-my"><span class="tab-symbol" aria-hidden="true">☆</span><span>Omat</span></button>
+      <button id="settings-open" class="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Avaa asetukset"><span aria-hidden="true">⚙</span><span class="settings-open-text">Asetukset</span></button>
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
       <p class="news-intro">Päivän tärkeimmät uutiset yhdellä silmäyksellä.</p>
