@@ -4,6 +4,7 @@ const fs = require("fs");
 const Parser = require("rss-parser");
 const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
+const {summarize, status: aiStatus} = require("./ai-summaries");
 
 const app = express();
 const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });
@@ -43,6 +44,7 @@ const PENDING_SOURCES = [
 const HISTORY_MS=7*24*3600*1000;
 let cache = { updatedAt: null, items: [], error: null };
 let refreshing = false;
+const customArticleIndex=new Map(); // Publicly fetchable verified RSS entries, 24-hour TTL.
 const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
 function score(item) {
@@ -206,7 +208,33 @@ app.post("/api/custom-news", async (req,res) => {
   }));
   const items=deduplicate(responses.flatMap(x=>x.items)).map(addFreeSummaryAndLocation)
     .sort((a,b)=>b.importance-a.importance);
+  // Only previously validated RSS articles may request a paid summary.
+  const expires=Date.now()+24*3600*1000;
+  for(const item of items.slice(0,150))customArticleIndex.set(item.url,{item,expires});
+  if(customArticleIndex.size>1500){
+    for(const [url,entry] of customArticleIndex)if(entry.expires<Date.now())customArticleIndex.delete(url);
+    while(customArticleIndex.size>1500)customArticleIndex.delete(customArticleIndex.keys().next().value);
+  }
   res.json({items,errors:responses.filter(x=>x.error).map(x=>x.source+": "+x.error)});
+});
+// Summarize on first expansion, never on every page load. Only known RSS article URLs.
+const summaryHits=new Map();
+app.get("/api/summary", async (req,res)=>{
+  res.setHeader("Cache-Control","no-store");
+  const url=typeof req.query.url==="string"?req.query.url:"";
+  if(!url||url.length>2200)return res.status(400).json({error:"Virheellinen uutisosoite."});
+  const now=Date.now(),ip=req.ip||"unknown";
+  const recent=(summaryHits.get(ip)||[]).filter(ts=>ts>now-60000);
+  if(recent.length>=25)return res.status(429).json({error:"Liikaa pyyntöjä. Yritä myöhemmin."});
+  recent.push(now);summaryHits.set(ip,recent);
+  if(summaryHits.size>1500)summaryHits.clear();
+  const item=cache.items.find(x=>x.url===url)||
+    (customArticleIndex.get(url)?.expires>now?customArticleIndex.get(url).item:null);
+  if(!item)return res.status(404).json({error:"Uutista ei löydy palvelimen RSS-tiedoista."});
+  res.json(await summarize(item));
+});
+app.get("/api/summary-status",(_req,res)=>{
+  res.setHeader("Cache-Control","no-store");res.json(aiStatus());
 });
 app.post("/api/refresh", async (_req, res) => { await refresh(); res.json({ ok: true, updatedAt: cache.updatedAt }); });
 app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); refresh(); });
