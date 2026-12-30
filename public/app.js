@@ -95,17 +95,18 @@ function renderCurrent(){
     const ttl=Date.parse(entry.expiresAt)-Date.now();
     const hours=Math.max(1,Math.ceil(ttl/3600000));
     const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
+    const provisional=entry.provisional===true;
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
     if(aiReady)aiSummaries.set(articleKey(item),{ai:true,summary:entry.aiSummary,scope:"Usean RSS-lähteen tilannekuva"});
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
     const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä ei vielä saatavilla";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
-      '<span>MERKITTÄVÄ TAPAHTUMA '+String(i+1).padStart(2,"0")+'</span>'+
-      '<span>Esillä vielä enintään '+hours+' h</span></div>'+
+      '<span>'+(provisional?"TUORE UUTINEN ":"MERKITTÄVÄ TAPAHTUMA ")+String(i+1).padStart(2,"0")+'</span>'+
+      '<span>'+(provisional?"Tilapäinen nosto":"Esillä vielä enintään "+hours+" h")+'</span></div>'+
       card(item,i,true)+
       (teaser?'<div class="briefing-summary"><span class="briefing-summary-label">'+esc(summaryLabel)+
         '</span><p>'+esc(teaser)+'</p></div>':"")+
-      '<p class="briefing-stability">Pysyvä tilannekuva'+details+'</p></div>';
+      '<p class="briefing-stability">'+(provisional?"Tilannekuvaa muodostetaan – näytetään tuoreimpia uutisia":"Pysyvä tilannekuva"+details)+'</p></div>';
   }).join("")
     :'<div class="empty">Merkittäviä uutistapahtumia haetaan. Uudet nostot tulevat näkyviin uutispäivityksen jälkeen.</div>';
   renderList("fi",visibleFi);
@@ -496,6 +497,17 @@ async function load(){
     try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
     currentData=normalizeNews(d,custom);
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
+    if(!currentBriefing.length && currentData.top.length){
+      // Graceful short-lived placeholder if the server is warming up or its
+      // stored briefing was lost after a Render restart. Never claim these
+      // provisional headlines are the server's 24-hour pinned events.
+      const now=Date.now();
+      currentBriefing=currentData.top.map((article,i)=>({
+        id:"provisional-"+i,article,sourceCount:1,
+        expiresAt:new Date(Math.min(now+15*60*1000,(Date.parse(article.date)||now)+24*3600*1000)).toISOString(),
+        provisional:true
+      }));
+    }
     renderCurrent();
     renderSourceCatalog(d.sources,d.pendingSources);
     $("updated").textContent=d.updatedAt?"Viimeksi päivitetty "+fmt(d.updatedAt):"Päivitysaika ei saatavilla";
