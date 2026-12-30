@@ -29,7 +29,15 @@
       </div>
       <details id="header-filters" class="header-filters">
         <summary aria-label="Avaa uutisten suodattimet">Suodata <span id="header-filter-indicator" aria-hidden="true"></span></summary>
-        <div class="header-filter-panel">
+        <div class="header-filter-backdrop" aria-hidden="true"></div>
+        <div class="header-filter-panel" role="group" aria-label="Uutisten suodatusvalinnat">
+          <div class="header-filter-heading">
+            <div>
+              <h2>Rajaa uutisia</h2>
+              <p>Valitse aihe, alue ja uutislähde.</p>
+            </div>
+            <button type="button" class="header-filter-close" id="header-filter-close" aria-label="Sulje suodattimet">×</button>
+          </div>
           <div class="header-filter-fields">
             <label for="news-topic">Aihe
               <select id="news-topic" aria-label="Rajaa aiheen mukaan"><option value="all">Kaikki aiheet</option><option value="politics">Politiikka</option><option value="security">Turvallisuus</option><option value="economy">Talous</option><option value="technology">Teknologia</option><option value="environment">Ympäristö</option><option value="health">Terveys</option><option value="sports">Urheilu</option><option value="culture">Kulttuuri</option><option value="other">Muu</option></select>
@@ -37,19 +45,23 @@
             <label for="news-country">Alue
               <select id="news-country" aria-label="Rajaa alueen mukaan"><option value="all">Kaikki alueet</option><option value="fi">Suomi</option><option value="world">Ulkomaat</option></select>
             </label>
-            <label for="news-source">Lähde
+            <label for="news-source">Uutislähde
               <select id="news-source" aria-label="Rajaa uutislähteen mukaan"><option value="all">Kaikki lähteet</option></select>
             </label>
           </div>
           <div class="header-filter-bottom">
+            <p class="header-filter-subheading">Pikavalinnat</p>
             <div id="quick-topics" class="quick-topics" role="group" aria-label="Uutisten pikasuodattimet">
-      <button type="button" class="quick-topic is-active" data-quick-topic="all" aria-pressed="true">Kaikki</button>
-      <button type="button" class="quick-topic" data-quick-topic="politics" aria-pressed="false">Politiikka</button>
-      <button type="button" class="quick-topic" data-quick-topic="economy" aria-pressed="false">Talous</button>
-      <button type="button" class="quick-topic" data-quick-topic="security" aria-pressed="false">Turvallisuus</button>
-      <button type="button" class="quick-topic" data-quick-topic="technology" aria-pressed="false">Teknologia</button>
-    </div>
-            <button id="news-filter-clear" type="button" hidden>Tyhjennä suodattimet</button>
+              <button type="button" class="quick-topic is-active" data-quick-topic="all" aria-pressed="true">Kaikki</button>
+              <button type="button" class="quick-topic" data-quick-topic="politics" aria-pressed="false">Politiikka</button>
+              <button type="button" class="quick-topic" data-quick-topic="economy" aria-pressed="false">Talous</button>
+              <button type="button" class="quick-topic" data-quick-topic="security" aria-pressed="false">Turvallisuus</button>
+              <button type="button" class="quick-topic" data-quick-topic="technology" aria-pressed="false">Teknologia</button>
+            </div>
+            <div class="header-filter-actions">
+              <button id="news-filter-clear" type="button" hidden>Tyhjennä</button>
+              <button id="header-filter-done" type="button">Valmis</button>
+            </div>
           </div>
         </div>
       </details>

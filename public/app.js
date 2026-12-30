@@ -107,6 +107,16 @@ function initNewsExperience(){
     syncNewsFilters();renderCurrent();
   });
   const filterPanel=$("header-filters");
+  const closeFilters=()=>{
+    filterPanel.open=false;
+    filterPanel.querySelector("summary")?.focus();
+  };
+  filterPanel.addEventListener("toggle",()=>{
+    document.querySelector(".header")?.classList.toggle("filters-open",filterPanel.open);
+  });
+  $("header-filter-close").addEventListener("click",closeFilters);
+  $("header-filter-done").addEventListener("click",closeFilters);
+  filterPanel.querySelector(".header-filter-backdrop").addEventListener("click",closeFilters);
   document.addEventListener("pointerdown",event=>{
     if(filterPanel.open&&!filterPanel.contains(event.target))filterPanel.open=false;
   });

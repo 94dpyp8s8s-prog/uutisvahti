@@ -139,3 +139,24 @@ test("search, sort, refresh and grouped subject/area/source filters are all in t
  assert.ok(app.includes('const indicator=$("header-filter-indicator")'));
  assert.ok(app.includes('filterPanel.open=false'));
 });
+
+
+test("polished filter menu has grouped fields, wrapped quick topics and reliable close actions",()=>{
+ const $=cheerio.load(html);
+ const panel=$("#header-filters .header-filter-panel");
+ assert.equal(panel.length,1);
+ assert.equal(panel.find(".header-filter-heading h2").text().trim(),"Rajaa uutisia");
+ assert.equal(panel.find(".header-filter-fields label").length,3);
+ assert.equal(panel.find(".header-filter-subheading").text().trim(),"Pikavalinnat");
+ assert.equal(panel.find(".quick-topic").length,5);
+ assert.equal(panel.find("#header-filter-done").length,1);
+ assert.equal(panel.find("#header-filter-close").length,1);
+ assert.equal($("#header-filters .header-filter-backdrop").length,1);
+ assert.ok(css.includes(".header-filter-bottom .quick-topics{display:flex;flex-wrap:wrap;overflow:visible"));
+ assert.ok(css.includes(".header.filters-open{z-index:1500}"));
+ assert.ok(css.includes("@media(max-width:700px)"));
+ assert.ok(css.includes("@media(prefers-reduced-motion:reduce)"));
+ assert.ok(app.includes('filterPanel.addEventListener("toggle"'));
+ assert.ok(app.includes('filterPanel.querySelector(".header-filter-backdrop").addEventListener("click",closeFilters)'));
+ assert.ok(app.includes('$("header-filter-done").addEventListener("click",closeFilters)'));
+});
