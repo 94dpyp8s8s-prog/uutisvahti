@@ -487,15 +487,118 @@ async function load(){
     if(!currentData)$("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
   }
 }
-$("map-style").value=mapStyle;
-$("map-pins").checked=pinsVisible;
-$("map-style").addEventListener("change",event=>{
-  const value=event.target.value;
+
+/* Local preferences with the iPhone system appearance as default. */
+const THEME_KEY="uutisvahti-theme-v1",NEWS_ORDER_KEY="uutisvahti-news-order-v1";
+const systemTheme=window.matchMedia("(prefers-color-scheme: dark)");
+const validThemes=["system","light","dark"];
+let themePreference=(()=>{
+  try{const t=localStorage.getItem(THEME_KEY);return validThemes.includes(t)?t:"system";}
+  catch{return "system";}
+})();
+function applyTheme(){
+  const mode=themePreference==="system"?(systemTheme.matches?"dark":"light"):themePreference;
+  document.documentElement.dataset.theme=mode;
+  document.documentElement.style.colorScheme=mode;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=mode==="dark"?"#111715":"#f7f8f6";
+  const appleMeta=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if(appleMeta)appleMeta.content=mode==="dark"?"black":"default";
+}
+systemTheme.addEventListener?.("change",()=>{if(themePreference==="system")applyTheme();});
+function setTheme(value){
+  if(!validThemes.includes(value))return;
+  themePreference=value;
+  try{localStorage.setItem(THEME_KEY,value);}catch{}
+  applyTheme();
+  $("theme-choice").value=value;
+}
+const defaultNewsOrder=["top","fi","world"];
+const sectionNames={top:"Tilannekuva",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
+let newsOrder=(()=>{
+  try{const a=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
+    return Array.isArray(a)&&a.length===3&&a.every(k=>defaultNewsOrder.includes(k))&&new Set(a).size===3?a:defaultNewsOrder.slice();
+  }catch{return defaultNewsOrder.slice();}
+})();
+function applyNewsOrder(){
+  newsOrder.forEach((key,i)=>{
+    const el=document.querySelector('[data-news-section="'+key+'"]');
+    if(el){el.style.order=String(i);el.classList.toggle("news-layout-first",i===0);}
+  });
+  const list=$("settings-news-order");
+  if(!list)return;
+  list.innerHTML=newsOrder.map((key,i)=>'<div class="settings-order-row">'+
+    '<span>'+sectionNames[key]+'</span><div class="settings-order-controls">'+
+    '<button type="button" data-move="'+key+'" data-direction="-1" aria-label="Siirrä '+sectionNames[key]+' ylemmäs" '+(i===0?"disabled":"")+'>↑</button>'+
+    '<button type="button" data-move="'+key+'" data-direction="1" aria-label="Siirrä '+sectionNames[key]+' alemmas" '+(i===newsOrder.length-1?"disabled":"")+'>↓</button>'+
+    '</div></div>').join("");
+}
+function updateNewsOrder(key,direction){
+  const idx=newsOrder.indexOf(key),next=idx+direction;
+  if(idx<0||next<0||next>=newsOrder.length)return;
+  [newsOrder[idx],newsOrder[next]]=[newsOrder[next],newsOrder[idx]];
+  try{localStorage.setItem(NEWS_ORDER_KEY,JSON.stringify(newsOrder));}catch{}
+  applyNewsOrder();
+}
+function updateSortMode(value){
+  sortMode=value==="latest"?"latest":"important";
+  try{localStorage.setItem(SORT_KEY,sortMode);}catch{}
+  $("sort-order").value=sortMode;
+  $("settings-sort").value=sortMode;
+  visibleCounts.fi=PAGE_SIZE;visibleCounts.world=PAGE_SIZE;
+  if(currentData){
+    currentData.fi.sort(compareNews);currentData.world.sort(compareNews);
+    const all=[...new Map([...currentData.fi,...currentData.world].map(x=>[articleKey(x),x])).values()];
+    currentData.top=all.filter(x=>Date.now()-newsTimestamp(x)<=24*3600*1000 && newsTimestamp(x)<=Date.now()+3600*1000).sort(compareNews).slice(0,3);
+  }
+  renderCurrent();
+}
+function updateMapStyle(value){
   if(!mapStyles[value])return;
   mapStyle=value;
   try{localStorage.setItem(MAP_STYLE_KEY,value);}catch{}
+  $("map-style").value=value;
+  $("settings-map-style").value=value;
   updateBaseLayer();
-});
+}
+function setSettingsOpen(open){
+  $("settings-panel").hidden=!open;
+  $("settings-overlay").hidden=!open;
+  $("settings-open").setAttribute("aria-expanded",String(open));
+  document.body.classList.toggle("settings-visible",open);
+  if(open)$("theme-choice").focus();
+  else $("settings-open").focus();
+}
+function initializeSettings(){
+  applyTheme();
+  applyNewsOrder();
+  $("theme-choice").value=themePreference;
+  $("settings-map-style").value=mapStyle;
+  $("settings-sort").value=sortMode;
+  $("settings-open").addEventListener("click",()=>setSettingsOpen($("settings-panel").hidden));
+  $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
+  $("settings-overlay").addEventListener("click",()=>setSettingsOpen(false));
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&!$("settings-panel").hidden)setSettingsOpen(false);
+  });
+  $("theme-choice").addEventListener("change",e=>setTheme(e.target.value));
+  $("settings-map-style").addEventListener("change",e=>updateMapStyle(e.target.value));
+  $("settings-sort").addEventListener("change",e=>updateSortMode(e.target.value));
+  $("settings-news-order").addEventListener("click",event=>{
+    const button=event.target.closest("[data-move]");
+    if(button)updateNewsOrder(button.dataset.move,Number(button.dataset.direction));
+  });
+  $("settings-reset").addEventListener("click",()=>{
+    setTheme("system");updateMapStyle("road");updateSortMode("important");
+    newsOrder=defaultNewsOrder.slice();
+    try{localStorage.removeItem(NEWS_ORDER_KEY);}catch{}
+    applyNewsOrder();
+  });
+}
+
+$("map-style").value=mapStyle;
+$("map-pins").checked=pinsVisible;
+$("map-style").addEventListener("change",event=>updateMapStyle(event.target.value));
 $("map-pins").addEventListener("change",event=>{
   pinsVisible=event.target.checked;
   try{localStorage.setItem(MAP_PINS_KEY,pinsVisible?"yes":"no");}catch{}
@@ -504,24 +607,14 @@ $("map-pins").addEventListener("change",event=>{
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
 $("refresh").addEventListener("click",async()=>{const b=$("refresh");b.disabled=true;b.textContent="Päivitetään…";try{await fetch("/api/refresh",{method:"POST"});}finally{await load();b.disabled=false;b.textContent="Päivitä nyt ↻";}});
 $("sort-order").value=sortMode;
-$("sort-order").addEventListener("change",e=>{
-  sortMode=e.target.value==="latest"?"latest":"important";
-  try{localStorage.setItem(SORT_KEY,sortMode);}catch{}
-  visibleCounts.fi=PAGE_SIZE;visibleCounts.world=PAGE_SIZE;
-  if(currentData){
-    currentData.fi.sort(compareNews);currentData.world.sort(compareNews);
-    const all=[...new Map([...currentData.fi,...currentData.world].map(x=>[articleKey(x),x])).values()];
-    currentData.top=all.filter(x=>Date.now()-newsTimestamp(x)<=24*3600*1000 && newsTimestamp(x)<=Date.now()+3600*1000).sort(compareNews).slice(0,3);
-  }
-  renderCurrent();
-});
+$("sort-order").addEventListener("change",e=>updateSortMode(e.target.value));
 for(const region of ["fi","world"]){
   $("more-"+region).addEventListener("click",()=>{
     visibleCounts[region]+=PAGE_SIZE;
     renderCurrent();
   });
 }
-setupFeedEditor();load();setInterval(load,5*60*1000);
+initializeSettings();setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{
   const button=e.target.closest("[data-place]");if(!button)return;
   if(activeCategory!=="all")setCategory("all");
