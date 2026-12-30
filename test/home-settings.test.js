@@ -29,7 +29,7 @@ test("news headings have no explanatory eyebrow labels",()=>{
  assert.equal($(".eyebrow").length,0);
  assert.deepEqual($("#news-layout > [data-news-section]").map((_i,el)=>$(el).attr("data-news-section")).get(),
    ["digest","year","top","fi","world"]);
- assert.equal($("#daily-digest-title").text().trim(),"Viimeiset 24 tuntia");
+ assert.equal($("#daily-digest-title").text().trim(),"Viimeiset 7 päivää");
  assert.equal($("#snapshot-title").text().trim(),"Juuri nyt tärkeintä");
 });
 test("Omat tab is combined into settings; bookmarks and RSS editor survive",()=>{

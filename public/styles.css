@@ -975,3 +975,12 @@ body.settings-visible{overflow:hidden}
  .year-timeline-link{flex-basis:100%;font-size:12px}
  .year-timeline-source{font-size:10px}
 }
+
+
+/* Seven-day digest fallback lists use the same accessible sources as the API. */
+.weekly-digest-note{margin:0 0 8px;line-height:1.55}
+.weekly-digest-highlights{list-style:disc;margin:0;padding:0 0 0 19px}
+.weekly-digest-highlights li{margin:6px 0;font-size:13px;line-height:1.35}
+.weekly-digest-highlights a{color:var(--ink);font-weight:750;text-decoration:none}
+.weekly-digest-highlights a:hover,.weekly-digest-highlights a:focus{text-decoration:underline}
+.weekly-digest-highlights small{display:block;color:var(--muted);font-size:10px}

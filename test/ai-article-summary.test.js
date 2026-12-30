@@ -76,13 +76,13 @@ test("shared RSS briefing remains RSS-based and never downloads publisher page",
 });
 
 
-test("24h digest uses RSS headlines only and a larger, dedicated AI output budget",async()=>{
+test("7-day digest uses RSS headlines only and a larger, dedicated AI output budget",async()=>{
  const {summarize,requests}=harness(async()=>{throw Error("Should not fetch original articles for aggregated digest");});
  const response=await summarize({...item,url:"digest:2026-12-30T13",dailyDigest:true,
    description:JSON.stringify([{otsikko:"Maailman tapahtuma",lahde:"Toimitus"}])});
- assert.equal(response.scope,"24 tunnin uutiskatsaus");
+ assert.equal(response.scope,"7 päivän uutiskatsaus");
  assert.equal(response.articleUnavailable,undefined);
- assert.ok(requests[0].instructions.includes("kuluneen 24 tunnin"));
+ assert.ok(requests[0].instructions.includes("viimeisen seitsemän vuorokauden"));
  assert.ok(requests[0].max_output_tokens>=800);
  assert.ok(JSON.parse(requests[0].input).rss_kuvaus.includes("Maailman tapahtuma"));
 });
