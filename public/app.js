@@ -1,4 +1,21 @@
 const $ = id => document.getElementById(id);
+async function checkAIStatus(){
+  const target=document.getElementById("ai-status");
+  if(!target)return;
+  try{
+    const response=await fetch("/api/summary-status",{cache:"no-store"});
+    if(!response.ok)throw Error("Status "+response.status);
+    const data=await response.json();
+    if(data.enabled){
+      target.textContent="AI-yhteys määritetty · malli: "+data.model+". Käyttö: "+data.dailyUsed+"/"+data.dailyLimit+" pyyntöä tänään. Malli ja laskutus tarkistetaan, kun avaat uutisen.";
+    }else{
+      target.textContent="AI ei ole käytössä: OPENAI_API_KEY puuttuu palvelimen asetuksista. Uutiset näyttävät RSS-kuvaukset.";
+    }
+  }catch{
+    target.textContent="AI-yhteyden tilaa ei saatu tarkistettua. Tarkista Render-julkaisu.";
+  }
+}
+
 const fmt = value => value ? new Intl.DateTimeFormat("fi-FI",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)) : "Ei saatavilla";
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function age(date){const h=Math.max(0,Math.floor((Date.now()-new Date(date))/3600000));return h<1?"alle tunti sitten":`${h} h sitten`;}
@@ -138,7 +155,12 @@ function paintSummary(key,result){
     if(details.dataset.articleKey!==key)continue;
     const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
     if(text&&typeof result.summary==="string")text.textContent=result.summary;
-    if(label)label.textContent=result.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus";
+    if(label)label.textContent=result.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus · AI ei käytössä";
+    const note=details.querySelector(".summary-error");
+    if(note){
+      note.textContent=result.ai?"":result.reason||"Tekoälytiivistystä ei ollut saatavilla.";
+      note.hidden=Boolean(result.ai);
+    }
   }
 }
 async function loadSummary(key){
@@ -156,15 +178,18 @@ async function loadSummary(key){
       if(!response.ok)throw Error("Tiivistelmän haku epäonnistui");
       const data=await response.json();
       if(typeof data.summary==="string"&&data.summary.trim()){
+        if(!data.ai)checkAIStatus();
         if(data.ai)aiSummaries.set(key,data);
         paintSummary(key,data);
       }
     }catch(error){
-      // Keep RSS fallback visible and informative even without an API key.
+      // Keep RSS fallback visible and explain what failed, rather than silently reverting.
       for(const details of document.querySelectorAll("details.news-details")){
         if(details.dataset.articleKey===key){
           const label=details.querySelector(".summary-label");
-          if(label)label.textContent="RSS-kuvaus";
+          if(label)label.textContent="RSS-kuvaus · AI ei käytössä";
+          const note=details.querySelector(".summary-error");
+          if(note){note.textContent="Tiivistelmän hakuyhteys ei vastannut. Tarkista palvelimen tila tai yritä myöhemmin.";note.hidden=false;}
         }
       }
     }finally{summaryRequests.delete(key);}
@@ -210,6 +235,7 @@ function card(item,index,plainNumber=false){
       <div class="news-expanded">
         <div class="summary-label">${summaryLabel}</div>
         <p class="summary">${esc(summary)}</p>
+        <p class="summary-error" role="status" hidden></p>
         <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
         ${places?`<div class="meta">${places}</div>`:""}
       </div>
@@ -370,7 +396,7 @@ for(const region of ["fi","world"]){
     renderCurrent();
   });
 }
-setupFeedEditor();load();setInterval(load,5*60*1000);
+setupFeedEditor();load();checkAIStatus();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});
 
 /* iPhone PWA: no news API responses are cached by the service worker. */
