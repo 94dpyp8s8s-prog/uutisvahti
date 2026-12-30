@@ -1,6 +1,6 @@
 {
   "name": "uutisvahti",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Automaattinen 24 tunnin uutiskatsaus Suomesta ja maailmalta",
   "scripts": {
