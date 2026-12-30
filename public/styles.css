@@ -453,3 +453,48 @@ body.settings-visible{overflow:hidden}
   .news-layout>.snapshot,.news-layout>.news-section.news-layout-first{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){.settings-overlay,.settings-panel{transition:none}}
+
+/* Refine custom news section order and low-light contrast. */
+.news-layout.news-layout-custom>.news-section{grid-column:span 2}
+:root[data-theme="dark"] .snapshot .news-item,
+:root[data-theme="dark"] .feed-manager,
+:root[data-theme="dark"] .iphone-install,
+:root[data-theme="dark"] .ai-status-details{background:var(--white);border-color:var(--line)}
+:root[data-theme="dark"] .feed-remove,
+:root[data-theme="dark"] .settings-reset{background:var(--soft);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .feed-manager summary,
+:root[data-theme="dark"] .feed-manager label,
+:root[data-theme="dark"] .feed-manager p,
+:root[data-theme="dark"] .iphone-install p{color:var(--muted)}
+:root[data-theme="dark"] .map-note,
+:root[data-theme="dark"] .map-area-meta,
+:root[data-theme="dark"] .map-results-hint,
+:root[data-theme="dark"] .saved-help{color:var(--muted)}
+:root[data-theme="dark"] .more-news{color:var(--accent);border-color:var(--line)}
+:root[data-theme="dark"] .section-head h2,
+:root[data-theme="dark"] .news-title,
+:root[data-theme="dark"] .news-toggle,
+:root[data-theme="dark"] .top-list,
+:root[data-theme="dark"] .news-list{color:var(--ink)}
+:root[data-theme="dark"] .source-pin{background:var(--white)}
+:root[data-theme="dark"] .map-section{background:var(--white)}
+:root[data-theme="dark"] .settings-panel{background:#1b2520}
+:root[data-theme="dark"] .settings-select{background:#111715}
+:root[data-theme="dark"] .settings-order-row{background:#111715}
+:root[data-theme="dark"] .settings-order-controls button{background:#293a31}
+:root[data-theme="dark"] .settings-open{background:#24332b!important;color:var(--ink)!important}
+@media(max-width:700px){
+  /* The sorting selector is also in settings; keep the phone header compact. */
+  .header .sort-label{display:none}
+  .header #refresh{font-size:0;padding:7px!important;width:42px;height:42px;min-width:42px}
+  .header #refresh::after{content:"↻";font-size:22px;line-height:1}
+  .header .settings-open{height:42px}
+  .header-actions{flex-shrink:0}
+  .news-layout.news-layout-custom>.news-section{grid-column:auto}
+}
+@media(max-width:365px){
+  .header{height:61px}
+  .brand{font-size:16px}
+  .brand-mark{width:30px;height:30px}
+  .header-actions{gap:4px}
+}
