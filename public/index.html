@@ -45,8 +45,30 @@
       <select id="news-source" aria-label="Rajaa uutislähteen mukaan"><option value="all">Kaikki lähteet</option></select>
       <button id="news-filter-clear" type="button" hidden>Tyhjennä</button>
     </div>
+    <div id="quick-topics" class="quick-topics" role="group" aria-label="Uutisten pikasuodattimet">
+      <button type="button" class="quick-topic is-active" data-quick-topic="all" aria-pressed="true">Kaikki</button>
+      <button type="button" class="quick-topic" data-quick-topic="politics" aria-pressed="false">Politiikka</button>
+      <button type="button" class="quick-topic" data-quick-topic="economy" aria-pressed="false">Talous</button>
+      <button type="button" class="quick-topic" data-quick-topic="security" aria-pressed="false">Turvallisuus</button>
+      <button type="button" class="quick-topic" data-quick-topic="technology" aria-pressed="false">Teknologia</button>
+    </div>
     <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
     <div id="news-layout" class="news-layout">
+    <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
+      <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
+      
+      <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
+    </section>
+    <section class="news-section" data-news-section="fi">
+      <div class="section-head"><div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
+      <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
+      <button id="more-fi" class="more-news" type="button" hidden>Näytä lisää ↓</button>
+    </section>
+    <section class="news-section" data-news-section="world">
+      <div class="section-head"><div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
+      <div id="world" class="news-list"><div class="loading">Haetaan ulkomaan uutisia…</div></div>
+      <button id="more-world" class="more-news" type="button" hidden>Näytä lisää ↓</button>
+    </section>
       <section id="daily-digest" class="daily-digest" data-news-section="digest" aria-labelledby="daily-digest-title">
         <div class="daily-digest-heading">
           <div><h2 id="daily-digest-title">Viimeiset 7 päivää</h2></div>
@@ -66,30 +88,17 @@
         </div>
         <div class="year-timeline-header">
           <span id="year-timeline-count" aria-live="polite"></span>
+          <button id="year-timeline-retry" type="button" class="year-timeline-action" aria-label="Hae aikajanan tapahtumat uudelleen" hidden>Päivitä aikajana</button>
         </div>
         <div id="year-timeline" class="year-timeline-scroll"
           role="region" aria-label="Viimeisten 12 kuukauden tapahtuma-aikajana">
           <p>Haetaan tapahtumien aikajanaa…</p>
         </div>
+        <button id="year-timeline-expand" type="button" class="year-timeline-action year-timeline-expand" aria-expanded="false" aria-controls="year-timeline" hidden>Näytä koko aikajana</button>
         <div id="year-review-meta" class="daily-digest-meta">
           Kooste perustuu saatavilla olevaan historiatietoon ja uutisarkistoon.
         </div>
       </section>
-    <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
-      <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
-      
-      <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
-    </section>
-    <section class="news-section" data-news-section="fi">
-      <div class="section-head"><div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
-      <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
-      <button id="more-fi" class="more-news" type="button" hidden>Näytä lisää ↓</button>
-    </section>
-    <section class="news-section" data-news-section="world">
-      <div class="section-head"><div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
-      <div id="world" class="news-list"><div class="loading">Haetaan ulkomaan uutisia…</div></div>
-      <button id="more-world" class="more-news" type="button" hidden>Näytä lisää ↓</button>
-    </section>
     </div>
     <div id="news-empty" class="news-empty" hidden>
       <p>Kaikki uutisosiot on piilotettu.</p>

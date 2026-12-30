@@ -984,3 +984,30 @@ body.settings-visible{overflow:hidden}
 .weekly-digest-highlights a{color:var(--ink);font-weight:750;text-decoration:none}
 .weekly-digest-highlights a:hover,.weekly-digest-highlights a:focus{text-decoration:underline}
 .weekly-digest-highlights small{display:block;color:var(--muted);font-size:10px}
+
+
+/* Editorial home: compact quick filters and non-overlapping timeline controls. */
+.quick-topics{display:flex;flex-wrap:nowrap;align-items:center;gap:7px;overflow-x:auto;
+  padding:7px 1px 11px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.quick-topic{flex:none;min-height:36px;border:1px solid var(--line);border-radius:18px;
+  padding:7px 13px;background:var(--white);color:var(--ink);font:inherit;
+  font-size:12px;font-weight:750;cursor:pointer}
+.quick-topic.is-active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.quick-topic:focus-visible,.year-timeline-action:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.year-timeline-header{gap:9px;justify-content:flex-start;flex-wrap:wrap}
+.year-timeline-action{border:1px solid var(--line);border-radius:8px;
+  background:var(--paper);color:var(--ink);font-size:12px;font-weight:750;
+  min-height:36px;padding:7px 12px;cursor:pointer}
+.year-timeline-action[hidden]{display:none}
+.year-timeline-action:disabled{opacity:.55;cursor:progress}
+.year-timeline-expand{margin:10px 0 0 31px}
+.weekly-digest-highlights{margin:0;padding:0 0 0 20px;list-style:decimal}
+.weekly-digest-highlights li{margin:5px 0;line-height:1.4;font-size:13px}
+.weekly-digest-highlights small{margin:1px 0 0}
+.weekly-digest-details{margin-top:11px;padding-top:8px;border-top:1px solid var(--line)}
+.weekly-digest-details summary{cursor:pointer;font-size:12px;font-weight:800}
+.weekly-digest-details p{margin:9px 0 0;line-height:1.55;font-size:13px;white-space:pre-line}
+@media(max-width:550px){
+ .quick-topic{padding:7px 11px;min-height:38px}
+ .year-timeline-expand{margin-left:31px}
+}

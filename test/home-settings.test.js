@@ -28,7 +28,7 @@ test("news headings have no explanatory eyebrow labels",()=>{
  const $=dom();
  assert.equal($(".eyebrow").length,0);
  assert.deepEqual($("#news-layout > [data-news-section]").map((_i,el)=>$(el).attr("data-news-section")).get(),
-   ["digest","year","top","fi","world"]);
+   ["top","fi","world","digest","year"]);
  assert.equal($("#daily-digest-title").text().trim(),"Viimeiset 7 päivää");
  assert.equal($("#snapshot-title").text().trim(),"Juuri nyt tärkeintä");
 });
@@ -57,13 +57,13 @@ test("settings have reorder/visibility controls and an all-hidden recovery",()=>
  assert.ok(app.includes("updateSectionVisibility(input.dataset.sectionVisible,input.checked)"));
  assert.ok(app.includes("empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key))"));
 });
-test("default preference order contains all four sections",()=>{
- assert.deepEqual(prefs().order,["digest","year","top","fi","world"]);
+test("default editorial order prioritizes top news, Finland and world",()=>{
+ assert.deepEqual(prefs().order,["top","fi","world","digest","year"]);
  assert.deepEqual(prefs().hidden,[]);
 });
 test("old three-section order is migrated while preserving personal ordering",()=>{
  const result=prefs({"uutisvahti-news-order-v1":JSON.stringify(["world","fi","top"])});
- assert.deepEqual(result.order,["digest","year","world","fi","top"]);
+ assert.deepEqual(result.order,["world","fi","top","digest","year"]);
 });
 test("new four-section order and hidden selections persist through future visits",()=>{
  const result=prefs({
@@ -78,7 +78,7 @@ test("invalid saved preferences never remove sections or inject arbitrary identi
    "uutisvahti-news-order-v1":JSON.stringify(["digest","digest","fi","world"]),
    "uutisvahti-news-hidden-v1":JSON.stringify(["top","admin","digest","top"])
  });
- assert.deepEqual(result.order,["digest","year","top","fi","world"]);
+ assert.deepEqual(result.order,["top","fi","world","digest","year"]);
  assert.deepEqual(result.hidden,["top","digest"]);
 });
 test("every HTML ID is unique to prevent silent conflicts after moving RSS settings",()=>{
@@ -96,6 +96,6 @@ test("old four-section custom order adds the year summary after the old digest",
    "uutisvahti-news-order-v1":JSON.stringify(["fi","digest","world","top"]),
    "uutisvahti-news-hidden-v1":JSON.stringify(["digest"])
  });
- assert.deepEqual(result.order,["fi","digest","year","world","top"]);
+ assert.deepEqual(result.order,["fi","digest","world","top","year"]);
  assert.deepEqual(result.hidden,["digest"]);
 });

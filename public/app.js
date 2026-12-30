@@ -57,6 +57,13 @@ function filterArticles(items){
 function hasActiveNewsFilter(){
   return Boolean(activeSearch||selectedTopic!=="all"||selectedCountry!=="all"||selectedSource!=="all");
 }
+function syncQuickTopics(){
+  document.querySelectorAll("[data-quick-topic]").forEach(button=>{
+    const active=button.dataset.quickTopic===selectedTopic;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+}
 function syncNewsFilters(){
   if(!$("news-search"))return;
   const all=currentData?[...currentData.fi,...currentData.world]:[];
@@ -71,6 +78,7 @@ function syncNewsFilters(){
   const total=all.filter(x=>EXPERIENCE.matchesStory(x,{
     query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
   },categoryOf)).length;
+  syncQuickTopics();
   $("news-filter-count").textContent=hasActiveNewsFilter()
     ?total+" uutista vastaa hakua · Suodatus ei muuta yhteistä tärkeimpien tapahtumien tilannekuvaa":"";
 }
@@ -87,6 +95,14 @@ function initNewsExperience(){
     if(input.checked&&!interestTopics.includes(topic))interestTopics.push(topic);
     if(!input.checked)interestTopics=interestTopics.filter(t=>t!==topic);
     persistInterests();renderCurrent();
+  });
+  $("quick-topics").addEventListener("click",event=>{
+    const button=event.target.closest("[data-quick-topic]");
+    if(!button)return;
+    const topic=button.dataset.quickTopic;
+    selectedTopic=topic;
+    $("news-topic").value=topic;
+    syncNewsFilters();renderCurrent();
   });
   const rerender=()=>{syncNewsFilters();renderCurrent();};
   $("news-search").addEventListener("input",event=>{activeSearch=event.target.value.trim();rerender();});
@@ -113,7 +129,7 @@ const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
 let currentBriefing=[];
 let currentDigest=null,currentYearReview=null,briefingStatus=null,digestPolls=0,digestTimer=null;
-let yearReviewPolls=0,yearReviewTimer=null;
+let yearReviewPolls=0,yearReviewTimer=null,yearTimelineExpanded=false;
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
 function compareNews(a,b){
@@ -194,42 +210,41 @@ function showDailyDigest(){
   const d=currentDigest||{};
   target.replaceChildren();
   const available=Array.isArray(d.highlights)?d.highlights:[];
-  if(d.status==="ready"&&typeof d.summary==="string"){
-    target.textContent=d.summary;
-    meta.textContent="Päivitetty "+(d.generatedAt?fmt(d.generatedAt):"aika ei tiedossa")+
-      " · "+(d.articleCount||0)+" uutista, "+(d.sourceCount||0)+
-      " uutislähdettä · Viimeisten 7 vuorokauden aineistosta.";
-    return;
-  }
-  const status=document.createElement("p");
-  status.className="weekly-digest-note";
-  status.textContent=available.length
-    ?"Viimeisten 7 päivän merkittäviä uutisia käytettävissä olevista lähteistä:"
-    :d.status==="no_api_key"
-      ?"Viikon AI-kooste ei ole käytössä. Lähteistä ei ole vielä saatavilla riittävästi uutisia."
-      :d.status==="error"
-        ?"Viikon AI-katsausta ei saatu muodostettua: "+String(d.message||"Tuntematon virhe.")
-        :"Viimeisten 7 päivän uutisia haetaan. Kooste täydentyy automaattisesti.";
-  target.appendChild(status);
   if(available.length){
-    const list=document.createElement("ul");
+    const list=document.createElement("ol");
     list.className="weekly-digest-highlights";
-    for(const entry of available){
+    for(const entry of available.slice(0,9)){
       if(!entry||!entry.title)continue;
       const li=document.createElement("li"),link=document.createElement("a");
       link.textContent=String(entry.title);
       const url=String(entry.url||"");
       if(/^https?:\/\//i.test(url)){link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
-      const date=Date.parse(entry.date);
-      const dateLabel=Number.isFinite(date)?new Date(date).toLocaleDateString("fi-FI"):"";
-      const small=document.createElement("small");
-      small.textContent=[dateLabel,entry.source].filter(Boolean).join(" · ");
+      const date=Date.parse(entry.date),small=document.createElement("small");
+      small.textContent=[Number.isFinite(date)?new Date(date).toLocaleDateString("fi-FI"):"",entry.source]
+        .filter(Boolean).join(" · ");
       li.append(link,small);list.appendChild(li);
     }
     target.appendChild(list);
+  }else{
+    const status=document.createElement("p");status.className="weekly-digest-note";
+    status.textContent=d.status==="error"
+      ?"Viikon uutiskatsausta ei saatu haettua. Uutisten latausta yritetään uudelleen."
+      :"Viimeisten 7 päivän merkittäviä uutisia haetaan lähteistä.";
+    target.appendChild(status);
   }
-  meta.textContent="Perustuu viimeisen 7 vuorokauden RSS-arkistoon. "+
-    (d.status==="no_api_key"?"AI-yhteyttä ei ole määritetty.":d.status==="error"?"AI ei ole tällä hetkellä käytettävissä.":"");
+  if(d.status==="ready"&&typeof d.summary==="string"){
+    const details=document.createElement("details");
+    details.className="weekly-digest-details";
+    const summary=document.createElement("summary");
+    summary.textContent="Lue viikon yhteenveto";
+    const paragraph=document.createElement("p");
+    paragraph.textContent=d.summary;
+    details.append(summary,paragraph);
+    target.appendChild(details);
+  }
+  meta.textContent=available.length+" lähdeuutista viimeisten 7 päivän ajalta"+
+    (d.generatedAt?" · Kooste päivitetty "+fmt(d.generatedAt):"")+
+    ". Lähteiden RSS-arkisto ei välttämättä kata kaikkia viikon uutisia.";
 }
 
 // An excerpt, never a fabricated or reworded headline. Full title remains available.
@@ -251,7 +266,12 @@ function showYearTimeline(){
       Date.parse(item.date)>earliest&&Date.parse(item.date)<=now+3600000)
     .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   target.replaceChildren();
-  count.textContent=events.length+" tapahtumaa"+(events.length<30?" · aineistoa on alle 30":"");
+  count.textContent=events.length+" tapahtumaa"+(events.length<30?" · lähdeaineistoa on alle 30":"");
+  const expand=$("year-timeline-expand"),retry=$("year-timeline-retry");
+  expand.hidden=events.length<=5;
+  expand.setAttribute("aria-expanded",String(yearTimelineExpanded));
+  expand.textContent=yearTimelineExpanded?"Näytä vähemmän":"Näytä koko aikajana ("+events.length+")";
+  retry.hidden=events.length>=30;
   if(!events.length){
     const empty=document.createElement("p");
     empty.className="year-timeline-note";
@@ -264,7 +284,7 @@ function showYearTimeline(){
   const track=document.createElement("div");
   track.className="year-timeline-track";
   let lastMonth="";
-  for(const entry of events){
+  for(const entry of events.slice(0,yearTimelineExpanded?events.length:5)){
     const date=new Date(entry.date);
     const monthKey=entry.date.slice(0,7);
     if(monthKey!==lastMonth){
@@ -989,22 +1009,21 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["digest","year","top","fi","world"];
+const defaultNewsOrder=["top","fi","world","digest","year"];
 const sectionNames={digest:"Viimeiset 7 päivää",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
 function savedOrder(){
-  // Migrate old 3-section preference without losing a user's chosen order.
+  // Move only the known old default to the new editorial order.
+  // Keep the user's genuinely customized arrangement.
+  const legacy=["digest","year","top","fi","world"];
   try{
     const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
     if(!Array.isArray(old)||new Set(old).size!==old.length)return defaultNewsOrder.slice();
-    if(old.length===3&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="digest"&&key!=="year"))
-      return ["digest","year",...old];
-    if(old.length===4&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="year")){
-      const upgraded=old.slice();
-      upgraded.splice(upgraded.indexOf("digest")+1,0,"year");
-      return upgraded;
+    if(old.length===5&&old.every(key=>defaultNewsOrder.includes(key))){
+      return old.every((key,i)=>key===legacy[i])?defaultNewsOrder.slice():old;
     }
-    if(old.length===5&&old.every(key=>defaultNewsOrder.includes(key)))return old;
+    const retained=old.filter(key=>defaultNewsOrder.includes(key));
+    if(retained.length===old.length)return [...retained,...defaultNewsOrder.filter(key=>!retained.includes(key))];
   }catch{}
   return defaultNewsOrder.slice();
 }
@@ -1142,6 +1161,25 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
+$("year-timeline-expand").addEventListener("click",()=>{
+  yearTimelineExpanded=!yearTimelineExpanded;
+  showYearTimeline();
+});
+$("year-timeline-retry").addEventListener("click",async()=>{
+  const button=$("year-timeline-retry");
+  button.disabled=true;button.textContent="Haetaan…";
+  try{
+    const response=await fetch("/api/year-review/refresh",{method:"POST",cache:"no-store"});
+    if(!response.ok)throw Error("Historia-arkiston haku ei käynnistynyt");
+    yearReviewPolls=0;
+    refreshYearReviewWhenReady();
+  }catch(error){
+    const target=$("year-timeline");
+    const note=document.createElement("p");note.className="year-timeline-note";
+    note.textContent="Tapahtumien uudelleenhaku epäonnistui. Yritä uudelleen myöhemmin.";
+    target.prepend(note);
+  }finally{button.disabled=false;button.textContent="Päivitä aikajana";}
+});
 // Button and pull gesture always share one in-flight update. An automatic
 // five-minute load is separate and does not issue the /api/refresh POST.
 let manualRefreshPromise=null;
