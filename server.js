@@ -64,6 +64,7 @@ async function fetchFeed(feed) {
       url: x.link,
       date: x.isoDate || x.pubDate || new Date().toISOString(),
       source: feed.source,
+      sourceUrl: feed.url,
       region: feed.region,
       language: feed.language || (feed.region === "fi" ? "fi" : "en"),
       sourceLocation: feed.location
@@ -145,7 +146,7 @@ async function refresh() {
 
 app.get("/api/news", async (_req, res) => {
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
-  const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
+  const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
   const top = [...fi, ...world].sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,3);
   res.setHeader("Cache-Control","no-store");

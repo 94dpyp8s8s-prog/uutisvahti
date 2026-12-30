@@ -95,3 +95,13 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
 .source-pin{background:#fff;border-width:4px;width:20px;height:20px;box-shadow:0 0 0 2px #fff,0 1px 5px #0005}
 @media(max-width:850px){.snapshot .top-list{grid-template-columns:1fr}}
 @media(max-width:700px){.feed-form{grid-template-columns:1fr}.source-row{flex-wrap:wrap}}
+
+/* v1.4 source switches & vertical map stacks */
+.source-choice{display:flex;align-items:center;gap:12px;min-width:0;cursor:pointer;flex:1;font-size:13px}
+.source-choice>span{display:block;min-width:0;flex:1}
+.source-choice input[type="checkbox"]{width:18px;height:18px;flex-shrink:0;accent-color:var(--accent);cursor:pointer}
+.source-unavailable{opacity:.55}
+.news-pin-container{background:transparent;border:0}
+.news-pin-container .news-pin{width:20px;height:20px;box-shadow:0 2px 6px #0007}
+.news-pin-container .source-pin{width:22px;height:22px;background:#fff;border-width:5px}
+.map-popup{overflow-wrap:anywhere}
