@@ -2,6 +2,7 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const Parser = require("rss-parser");
+const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
 
 const app = express();
@@ -113,12 +114,16 @@ const PLACES = [
   { names: ["Delhi"], lat: 28.6139, lon: 77.2090, country: "Intia" }
 ];
 
+// Combine established news locations with capitals of all countries.
+// Existing city coordinates are preferred when a capital already has a place entry.
+const ALL_PLACES=allPlacesWithCapitals(PLACES);
+
 function addFreeSummaryAndLocation(item) {
   const text = `${item.title} ${item.description}`;
-  const normalized = text.toLocaleLowerCase("fi-FI");
-  const places = PLACES.filter(p => p.names.some(name => {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(^|[^\\p{L}])${escaped}([^\\p{L}]|$)`, "iu").test(normalized);
+  const normalized = normalizeCapitalName(text);
+  const places = ALL_PLACES.filter(p => p.names.some(name => {
+    const escaped = normalizeCapitalName(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^\\p{L}])${escaped}(?=$|[^\\p{L}])`, "iu").test(normalized);
   })).map(p => ({name:p.names[0],lat:p.lat,lon:p.lon,country:p.country}));
   return {
     ...item,
