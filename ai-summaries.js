@@ -34,20 +34,31 @@ async function requestAI(item){
       julkaisija:String(item.source||"").slice(0,90)})
   })
  });
- if(!response.ok)throw Error("OpenAI API: HTTP "+response.status);
+ if(!response.ok){
+   const code=response.status;
+   let reason;
+   if(code===401)reason="OpenAI API-avain on virheellinen tai vanhentunut. Tarkista Renderin OPENAI_API_KEY.";
+   else if(code===403)reason="OpenAI-projektilla ei ole tarvittavaa käyttöoikeutta.";
+   else if(code===404)reason="Valittua OpenAI-mallia ei löytynyt. Tarkista OPENAI_SUMMARY_MODEL.";
+   else if(code===429)reason="OpenAI:n saldo, kiintiö tai nopeusraja on täyttynyt. Tarkista OpenAI Platformin Billing ja Limits.";
+   else if(code===400)reason="OpenAI ei hyväksynyt tiivistyspyyntöä. Tarkista mallin nimi ja asetukset.";
+   else if(code>=500)reason="OpenAI-palvelussa on tilapäinen häiriö.";
+   else reason="OpenAI API -kutsu epäonnistui (HTTP "+code+").";
+   throw Error(reason);
+ }
  const data=await response.json(),summary=outputText(data);
  if(!summary||summary.length<24)throw Error("Mallin vastaus jäi liian lyhyeksi");
  return {ai:true,summary,model:MODEL,scope:"RSS-kuvaus"};
 }
 async function summarize(item){
- if(!process.env.OPENAI_API_KEY)return fallback(item,"OPENAI_API_KEY puuttuu");
+ if(!process.env.OPENAI_API_KEY?.trim())return fallback(item,"OPENAI_API_KEY puuttuu Renderin Environment-asetuksista.");
  const key=item.url;
  if(cache.has(key))return cache.get(key);
  if(pending.has(key))return pending.get(key);
  resetPeriods();
  if(dailyCalls>=DAILY_LIMIT||monthlyCalls>=MONTHLY_LIMIT)
    return fallback(item,"API-pyyntöjen päivä- tai kuukausiraja täyttyi");
- if(active>=MAX_CONCURRENT)return fallback(item,"Tiivistelmäpalvelu on hetkellisesti varattu");
+ if(active>=MAX_CONCURRENT)return fallback(item,"Tiivistelmäpalvelu on ruuhkautunut. Yritä hetken päästä uudelleen.");
  // Claim capacity before awaiting, preventing simultaneous browser users from duplicate billing.
  dailyCalls++;monthlyCalls++;active++;
  const promise=(async()=>{
@@ -59,14 +70,16 @@ async function summarize(item){
      return result;
    }catch(error){
      console.warn("AI-tiivistys epäonnistui:",error.message);
-     return fallback(item,"Tekoälytiivistystä ei saatu; näytetään alkuperäinen RSS-kuvaus");
+     const message=error?.name==="TimeoutError"||error?.name==="AbortError"
+       ?"OpenAI-kutsu aikakatkaistiin (20 sekuntia).":error?.message||"OpenAI-yhteys epäonnistui.";
+     return fallback(item,message);
    }finally{active--;pending.delete(key);}
  })();
  pending.set(key,promise);
  return promise;
 }
 function status(){resetPeriods();return {
- enabled:Boolean(process.env.OPENAI_API_KEY),model:MODEL,
+ enabled:Boolean(process.env.OPENAI_API_KEY?.trim()),model:MODEL,
  dailyUsed:dailyCalls,dailyLimit:DAILY_LIMIT,monthlyUsed:monthlyCalls,monthlyLimit:MONTHLY_LIMIT
 };}
 module.exports={summarize,status};

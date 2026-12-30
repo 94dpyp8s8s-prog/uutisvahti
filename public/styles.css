@@ -196,3 +196,12 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
 .summary-label{font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;
  color:var(--accent);margin-bottom:6px}
 .news-expanded .summary{line-height:1.6}
+
+/* v2.1.1: actionable AI configuration feedback */
+.summary-error{margin:8px 0 0;font-size:12px;line-height:1.55;color:#9a4f20}
+.summary-error[hidden]{display:none}
+.ai-status-section{margin-top:20px}
+.ai-status-details{border:1px solid var(--line);border-radius:8px;padding:12px 15px;background:#fff}
+.ai-status-details summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--accent)}
+.ai-status-details p{font-size:12px;color:var(--muted);line-height:1.6;margin:11px 0 0}
+.ai-status-details .ai-status-note{font-size:11px}

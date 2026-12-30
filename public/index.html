@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192.png">
-  <link rel="stylesheet" href="/styles.css?v=2.1.0">
+  <link rel="stylesheet" href="/styles.css?v=2.1.1">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -56,6 +56,13 @@
     </section>
     </div>
 
+    <section class="ai-status-section" aria-labelledby="ai-status-title">
+      <details class="ai-status-details">
+        <summary id="ai-status-title">Tekoälytiivistelmien tila</summary>
+        <p id="ai-status" role="status">Tarkistetaan OpenAI-yhteyden asetuksia…</p>
+        <p class="ai-status-note">Tiivistelmät perustuvat vain RSS-otsikkoon ja -kuvaukseen. Jos AI ei ole käytössä, näytetään alkuperäinen RSS-kuvaus.</p>
+      </details>
+    </section>
     <section class="feed-section" aria-labelledby="feeds-heading">
       <div class="section-head"><div><div class="eyebrow">OMA UUTISSEURANTA</div><h2 id="feeds-heading">RSS-lähteet</h2></div></div>
       <p class="map-intro">Valitse alta, mitkä uutislähteet ovat käytössä. Voit lisätä myös enintään viisi omaa RSS-syötettä. Valinnat tallennetaan vain tähän selaimeen.</p>
@@ -83,8 +90,8 @@
       <div><strong>Uutisvahti iPhonen aloitusnäyttöön</strong><p>Avaa Safarin jakovalikko ja valitse Lisää Koti-valikkoon. Saat Uutisvahdin omalla sovelluskuvakkeella.</p></div>
       <button id="install-dismiss" type="button" aria-label="Sulje asennusohje">×</button>
     </aside>
-    <footer><span>UUTISVAHTI · v2.1.0</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille.</span></footer>
+    <footer><span>UUTISVAHTI · v2.1.1</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille.</span></footer>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=2.1.0"></script>
+  <script src="/app.js?v=2.1.1"></script>
 </body></html>
