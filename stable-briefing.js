@@ -6,6 +6,7 @@ const crypto=require("node:crypto");
 const DAY_MS=24*60*60*1000;
 const MAX_EVENTS=5;
 const REPLACEMENT_MARGIN=3.0;
+const MIN_EVENT_SCORE=6;
 const AUTO_DAILY_LIMIT=Math.min(10,Math.max(0,Number(process.env.BRIEFING_AI_DAILY_LIMIT ?? 3)||0));
 const AUTO_MONTHLY_LIMIT=Math.min(200,Math.max(0,Number(process.env.BRIEFING_AI_MONTHLY_LIMIT ?? 60)||0));
 const AI_RETRY_MS=6*60*60*1000;
@@ -65,7 +66,7 @@ function eventGroups(items,now){
     const score=impact+Math.min(sources.size-1,4)*1.25;
     return {key:hashKey(best),items:sorted,score,sources:[...sources],best,
       latest:sorted[0],impact};
-  }).sort((a,b)=>b.score-a.score);
+  }).filter(g=>g.score>=MIN_EVENT_SCORE).sort((a,b)=>b.score-a.score);
 }
 function hashKey(item){return crypto.createHash("sha256").update(String(item.url||item.title)).digest("hex").slice(0,16);}
 function representative(group,prior){
@@ -192,11 +193,17 @@ class StableBriefing {
         slot.aiAttemptedAt=now;
         this.aiUsage.dayCount++;this.aiUsage.monthCount++;calls++;
         this.save(); // claim quota before making a paid request
-        const result=await summarize({
-          url:"briefing:"+slot.id,title:slot.article.title,
-          description,source:"Uutisvahdin RSS-lähteet",summary:slot.article.summary,
-          briefing:true
-        });
+        let result;
+        try{
+          result=await summarize({
+            url:"briefing:"+slot.id,title:slot.article.title,
+            description,source:"Uutisvahdin RSS-lähteet",summary:slot.article.summary,
+            briefing:true
+          });
+        }catch(error){
+          console.warn("Tilannekuvan AI-palvelu ei vastannut:",error.message);
+          continue;
+        }
         if(result?.ai&&typeof result.summary==="string"){
           const current=this.slots.find(x=>x.id===slot.id);
           if(current&&this.clock()<current.expiresAt){
