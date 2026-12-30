@@ -6,6 +6,9 @@ const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places")
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
 const {summarize, status: aiStatus} = require("./ai-summaries");
 const {installAdmin} = require("./admin");
+// Generate versioned PNG app icons from the approved black-and-white U logo.
+try{require("./generate-icons").ensureAppIcons();}
+catch(error){console.error("Sovelluskuvakkeiden generointi epäonnistui:",error.message);}
 
 const app = express();
 const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });

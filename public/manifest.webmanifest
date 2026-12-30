@@ -6,21 +6,27 @@
   "scope": "/",
   "id": "/",
   "display": "standalone",
-  "background_color": "#f7f8f6",
-  "theme_color": "#12664e",
+  "background_color": "#111715",
+  "theme_color": "#111715",
   "lang": "fi",
   "icons": [
     {
-      "src": "/icons/uutisvahti-192.png",
+      "src": "/icons/uutisvahti-192-v2.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icons/uutisvahti-512.png",
+      "src": "/icons/uutisvahti-512-v2.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/uutisvahti-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
