@@ -289,3 +289,23 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
  .map-pin-choice{min-height:44px}
  .map-nearby-header h3{font-size:17px}
 }
+
+/* v2.4: one location marker per city; scroll through its stories below map */
+.city-news-pin-container{background:transparent;border:0}
+.city-news-pin{display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;box-sizing:border-box;border-radius:50%;
+  border:2px solid #fff;background:var(--accent);color:#fff;
+  box-shadow:0 2px 8px #112c2388;font-size:12px;font-weight:850;
+  line-height:1;cursor:pointer;user-select:none}
+.city-news-pin-container:hover .city-news-pin{background:var(--accent-dark);
+  transform:scale(1.12)}
+.map-nearby .map-results{max-height:345px;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-gutter:stable;scrollbar-width:thin}
+.map-nearby .map-area-item{min-height:59px;box-sizing:border-box}
+.map-results-hint{margin:0 0 8px;font-size:11px;line-height:1.5;color:var(--muted)}
+.map-results-hint[hidden]{display:none}
+#map-results-heading{scroll-margin-top:16px}
+@media(max-width:700px){
+ .map-nearby .map-results{max-height:345px;-webkit-overflow-scrolling:touch}
+ .city-news-pin{width:32px;height:32px}
+}
