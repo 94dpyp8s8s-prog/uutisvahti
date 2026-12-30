@@ -121,18 +121,15 @@ test("review summarizes month-diverse archive and reports actual coverage",async
    fs.rmSync(dir,{recursive:true,force:true});
  }
 });
-test("homepage includes matching 12-month card and saved section preference",()=>{
+test("annual timeline is absent from the streamlined homepage",()=>{
  const html=fs.readFileSync(path.join(__dirname,"..","public","index.html"),"utf8");
  const app=fs.readFileSync(path.join(__dirname,"..","public","app.js"),"utf8");
  const $=cheerio.load(html);
- assert.equal($("#year-review.daily-digest[data-news-section='year']").length,1);
- assert.equal($("#year-review-text").length,0);
- assert.equal($("#year-review-meta").length,1);
- assert.ok(app.includes('year:"Viimeiset 12 kuukautta"'));
- assert.ok(app.includes("showYearReview();"));
- assert.ok(app.includes("refreshYearReviewWhenReady();"));
+ assert.equal($("#year-review, #year-timeline, #year-timeline-expand, #year-timeline-retry").length,0);
+ assert.ok(!app.includes("showYearReview();"));
+ assert.ok(!app.includes("refreshYearReviewWhenReady();"));
+ assert.ok(!app.includes('year:"Viimeiset 12 kuukautta"'));
 });
-
 
 test("real Wikipedia nested same-day events are inherited and kept separately",()=>{
   const html='<h2>Events</h2><h3>January</h3>'+
@@ -189,42 +186,6 @@ test("timeline never fabricates extra events to reach 30",()=>{
     source:"Archive",url:"https://example.com/event",importance:15};
   assert.equal(selectTimelineEvents([item],now).length,1);
 });
-test("annual timeline UI uses a single vertical line with month headings and stacked event cards",()=>{
-  const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
-  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
-  const $=cheerio.load(html);
-  const styles=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
-  assert.equal($("#year-timeline[role='region']").length,1);
-  assert.equal($("#year-timeline-count").length,1);
-  assert.ok(app.includes("function showYearTimeline()"));
-  assert.ok(app.includes("showYearTimeline();"));
-  assert.ok(app.includes('track.className="year-timeline-track"'));
-  assert.ok(app.includes('heading.className="year-timeline-month-heading"'));
-  assert.ok(app.includes('card.className="year-timeline-event"'));
-  assert.ok(app.includes("Date.parse(b.date)-Date.parse(a.date)"));
-  assert.ok(styles.includes(".year-timeline-track:before"));
-  assert.ok(styles.includes("flex-direction:column"));
-  assert.ok(!styles.includes("grid-template-columns:repeat(12,"));
-  assert.ok(styles.includes(".year-timeline-scroll{width:100%;max-width:100%;min-width:0;overflow:visible}"));
-  assert.equal($("#year-review-text").length,0);
-  assert.ok(app.includes("function yearTimelineShortTitle"));
-  assert.ok(app.includes('link.title=String(entry.title)'));
-  assert.ok(styles.includes("gap:3px"));
-  assert.ok(styles.includes("padding:5px 8px"));
-});
-
-test("short event titles use verbatim words and preserve full title in linked element",()=>{
-  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
-  const source=app.match(/function yearTimelineShortTitle\([\s\S]*?\n\}/);
-  assert.ok(source);
-  const shorten=new Function(source[0]+"; return yearTimelineShortTitle;")();
-  const full="An important international agreement was reached after extensive diplomatic negotiations today";
-  assert.equal(shorten(full),"An important international agreement was reached after extensive diplomatic…");
-  assert.equal(shorten("Important treaty signed"),"Important treaty signed");
-  assert.ok(app.includes('link.setAttribute("aria-label",String(entry.title))'));
-});
-
-
 test("mobile Wikipedia fallback extracts events when other historical sources are blocked",async()=>{
  const now=Date.parse("2026-12-30T12:00:00Z");
  const calls=[];
@@ -238,15 +199,9 @@ test("mobile Wikipedia fallback extracts events when other historical sources ar
  assert.ok(calls.some(url=>url.includes("en.m.wikipedia.org/wiki/2026")));
  assert.ok(data.items.some(item=>item.date.startsWith("2026-06-10")));
 });
-test("annual controls can request retry, show only five entries, and expand on demand",()=>{
+test("12-month panel controls are not shipped in the UI",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
- const server=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
- const $=cheerio.load(html);
- assert.equal($("#year-timeline-retry").length,1);
- assert.equal($("#year-timeline-expand").length,1);
- assert.ok(app.includes("events.slice(0,yearTimelineExpanded?events.length:5)"));
- assert.ok(app.includes('fetch("/api/year-review/refresh"'));
- assert.ok(server.includes('app.post("/api/year-review/refresh"'));
- assert.ok(server.includes("historicalMonths>=6?SOURCE_TTL:5*60000"));
+ assert.ok(!html.includes('id="year-timeline"'));
+ assert.ok(!app.includes('fetch("/api/year-review/refresh"'));
 });
