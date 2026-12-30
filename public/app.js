@@ -210,9 +210,83 @@ function showDailyDigest(){
     meta.textContent="Uutisvahdin seuraamien RSS-lähteiden perusteella · päivittyy automaattisesti.";
   }
 }
+
+function showYearTimeline(){
+  const target=$("year-timeline"),count=$("year-timeline-count");
+  if(!target||!count)return;
+  const now=new Date(),start=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-11,1));
+  const events=Array.isArray(currentYearReview?.timelineEvents)
+    ?currentYearReview.timelineEvents.filter(item=>item&&Number.isFinite(Date.parse(item.date))):[];
+  const byMonth=new Map();
+  for(const item of events){
+    const key=String(item.date).slice(0,7);
+    if(!byMonth.has(key))byMonth.set(key,[]);
+    byMonth.get(key).push(item);
+  }
+  target.replaceChildren();
+  count.textContent=events.length+" tapahtumaa"+(events.length<30?" · aineistoa on alle 30":"");
+  const track=document.createElement("div");
+  track.className="year-timeline-track";
+  for(let i=0;i<12;i++){
+    const date=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1));
+    const key=date.toISOString().slice(0,7);
+    const column=document.createElement("section");
+    column.className="year-timeline-month";
+    column.setAttribute("aria-label",date.toLocaleDateString("fi-FI",{month:"long",year:"numeric",timeZone:"UTC"}));
+    const cards=document.createElement("div");
+    cards.className="year-timeline-cards";
+    const monthEvents=byMonth.get(key)||[];
+    if(!monthEvents.length){
+      const empty=document.createElement("div");
+      empty.className="year-timeline-empty";
+      empty.textContent="Ei kirjattuja tapahtumia";
+      cards.appendChild(empty);
+    }
+    for(const entry of monthEvents){
+      const card=document.createElement("article");
+      card.className="year-timeline-event";
+      const dot=document.createElement("span");
+      dot.className="year-timeline-event-dot";
+      dot.setAttribute("aria-hidden","true");
+      const time=document.createElement("time");
+      time.dateTime=entry.date;
+      time.textContent=new Date(entry.date).toLocaleDateString("fi-FI",{day:"numeric",month:"numeric",year:"numeric"});
+      const link=document.createElement("a");
+      link.className="year-timeline-link";
+      link.textContent=String(entry.title||"Tapahtuma");
+      const url=String(entry.url||"");
+      if(/^https?:\/\//i.test(url)){link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
+      else {link.removeAttribute("href");}
+      const source=document.createElement("span");
+      source.className="year-timeline-source";
+      source.textContent=String(entry.source||"Lähde");
+      card.append(dot,time,link,source);
+      cards.appendChild(card);
+    }
+    const axis=document.createElement("div");
+    axis.className="year-timeline-axis";
+    const marker=document.createElement("span");
+    marker.className="year-timeline-month-marker";
+    marker.textContent=String(date.getUTCMonth()+1);
+    const year=document.createElement("small");
+    year.textContent=String(date.getUTCFullYear());
+    axis.append(marker,year);
+    column.append(cards,axis);
+    track.appendChild(column);
+  }
+  target.appendChild(track);
+  if(!events.length){
+    const note=document.createElement("p");
+    note.className="year-timeline-note";
+    note.textContent="Historiallisia tapahtumia ei ole vielä saatu lähteistä. Aikajana täydentyy, kun arkiston haku onnistuu.";
+    target.prepend(note);
+  }
+}
+
 function showYearReview(){
   const target=$("year-review-text"),meta=$("year-review-meta");
   if(!target||!meta)return;
+  showYearTimeline();
   const d=currentYearReview||{},months=Number(d.monthsCovered)||0;
   const yearStart=d.coverageStart?fmt(d.coverageStart):"ei vielä tiedossa";
   const yearEnd=d.coverageEnd?fmt(d.coverageEnd):"ei vielä tiedossa";
