@@ -77,6 +77,11 @@ function normalizeNews(d,custom){
 }
 function renderCurrent(){
   if(!currentData)return;
+  // Retain expanded articles when sorting, refreshing or showing more items.
+  for(const node of document.querySelectorAll("details.news-details")){
+    const key=node.dataset.articleKey;
+    if(node.open)expandedArticleKeys.add(key);else expandedArticleKeys.delete(key);
+  }
   const {fi,world,top}=currentData;
   const visibleFi=fi.slice(0,visibleCounts.fi);
   const visibleWorld=world.slice(0,visibleCounts.world);
@@ -133,7 +138,26 @@ function setupFeedEditor(){
 const articleKey=item=>String(item.url||item.title);
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
 const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
-function card(item,index,plainNumber=false){return `<article class="news-item"><div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div><div><h3 class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</h3><p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p><div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time>${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div><div class="meta">${(item.places||[]).map(p=>`<button class="place-link" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("")}</div></div></article>`;}
+// Native details/summary works with touch, keyboard and screen readers.
+let expandedArticleKeys=new Set();
+function card(item,index,plainNumber=false){
+  const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
+  const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
+  return `<article class="news-item">
+    <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
+    <details class="news-details" data-article-key="${esc(key)}"${expanded}>
+      <summary class="news-toggle">
+        <span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span>
+        <span class="news-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="news-expanded">
+        <p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p>
+        <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
+        ${places?`<div class="meta">${places}</div>`:""}
+      </div>
+    </details>
+  </article>`;
+}
 function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Valituista lähteistä ei löytynyt uutisia viimeisen seitsemän vuorokauden ajalta.</div>';}
 let newsMap;
 let allNewsForMap=[];
