@@ -98,7 +98,7 @@ function renderCurrent(){
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
     if(aiReady)aiSummaries.set(articleKey(item),{ai:true,summary:entry.aiSummary,scope:"Usean RSS-lähteen tilannekuva"});
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
-    const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä odottaa";
+    const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä ei vielä saatavilla";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
       '<span>MERKITTÄVÄ TAPAHTUMA '+String(i+1).padStart(2,"0")+'</span>'+
       '<span>Esillä vielä enintään '+hours+' h</span></div>'+
