@@ -246,6 +246,8 @@ async function refresh() {
 }
 
 app.get("/api/news", async (_req, res) => {
+  // Refresh missing annual events independently of the 15-minute RSS cache.
+  if(!yearReview.archive.some(item=>String(item.source||"").startsWith("Wikipedia")))void refreshYearSource();
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
