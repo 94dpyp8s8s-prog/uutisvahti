@@ -139,21 +139,21 @@ function renderCurrent(){
     const ttl=briefingTimestamp(entry.expiresAt)-Date.now();
     const hours=Math.max(1,Math.ceil(ttl/3600000));
     const older=entry.older===true;
-    const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
     const provisional=entry.provisional===true;
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
     // A prepared RSS event brief is shown here as a preview. Do not store it
     // in the article-expansion summary cache: opening the headline must fetch
     // and summarize the original publisher article when available.
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
-    const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä ei vielä saatavilla";
+    const summaryLabel=aiReady?"AI-yhteenveto · RSS-lähteet":"RSS-kuvaus";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
-      '<span>'+(older?"VIIMEKSI SAATAVILLA OLLUT UUTINEN ":provisional?"TILAPÄINEN UUTISNOSTO ":"MERKITTÄVÄ TAPAHTUMA ")+String(i+1).padStart(2,"0")+'</span>'+
+      '<span>'+String(i+1).padStart(2,"0")+(older?" · Vanhempi uutinen":provisional?" · Tilapäinen":"")+'</span>'+
       '<span>'+(provisional?"Julkaistu "+fmt(item.date):"Esillä vielä enintään "+hours+" h")+'</span></div>'+
       card(item,i,true)+
       (teaser?'<div class="briefing-summary"><span class="briefing-summary-label">'+esc(summaryLabel)+
         '</span><p>'+esc(teaser)+'</p></div>':"")+
-      '<p class="briefing-stability">'+(older?"Ei vahvistettu tuoreeksi tapahtumaksi":provisional?"Tilapäinen nosto – palvelimen tilannekuvaa muodostetaan":"Pysyvä tilannekuva"+details)+'</p></div>';
+      (sourceCount>1&&!provisional?'<p class="briefing-stability">'+sourceCount+' uutislähdettä</p>':"")+
+      '</div>';
   }).join("")
     :'<div class="empty">'+(briefingStatus?.state==="feed_error"?"RSS-uutisten haku ei onnistunut. Päivitä sivu hetken kuluttua.":briefingStatus?.recent24h===0?"Viimeisen 24 tunnin uutisia ei ole saatavilla käytetyistä lähteistä.":"Tilannekuvan muodostus on kesken.")+'</div>';
   renderList("fi",visibleFi);
@@ -257,7 +257,7 @@ function markRead(url){
   }
 }
 function showView(name){
-  if(!["news","map","my"].includes(name))name="news";
+  if(!["news","map"].includes(name))name="news";
   for(const panel of document.querySelectorAll(".view-panel")){
     panel.hidden=panel.id!=="view-"+name;
   }
@@ -267,7 +267,7 @@ function showView(name){
     if(selected)button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   }
-  if(name==="my")refreshSaved();
+
   if(name==="map"){
     if(newsMap)setTimeout(()=>{newsMap.invalidateSize();renderMap(allNewsForMap);},70);
     else if(allNewsForMap.length)renderMap(allNewsForMap);
@@ -609,32 +609,71 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["top","fi","world"];
-const sectionNames={top:"Tilannekuva",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
-let newsOrder=(()=>{
-  try{const a=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
-    return Array.isArray(a)&&a.length===3&&a.every(k=>defaultNewsOrder.includes(k))&&new Set(a).size===3?a:defaultNewsOrder.slice();
-  }catch{return defaultNewsOrder.slice();}
-})();
+const defaultNewsOrder=["digest","top","fi","world"];
+const sectionNames={digest:"Viimeiset 24 tuntia",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
+const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
+function savedOrder(){
+  // Migrate old 3-section preference without losing a user's chosen order.
+  try{
+    const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
+    if(!Array.isArray(old)||new Set(old).size!==old.length)return defaultNewsOrder.slice();
+    if(old.length===3&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="digest"))
+      return ["digest",...old];
+    if(old.length===4&&old.every(key=>defaultNewsOrder.includes(key)))return old;
+  }catch{}
+  return defaultNewsOrder.slice();
+}
+function savedHidden(){
+  try{
+    const values=JSON.parse(localStorage.getItem(NEWS_HIDDEN_KEY)||"[]");
+    return new Set(Array.isArray(values)?values.filter(key=>defaultNewsOrder.includes(key)):[]);
+  }catch{return new Set();}
+}
+let newsOrder=savedOrder(),hiddenNewsSections=savedHidden();
+function persistNewsPreferences(){
+  try{
+    localStorage.setItem(NEWS_ORDER_KEY,JSON.stringify(newsOrder));
+    localStorage.setItem(NEWS_HIDDEN_KEY,JSON.stringify([...hiddenNewsSections]));
+  }catch{}
+}
 function applyNewsOrder(){
   newsOrder.forEach((key,i)=>{
     const el=document.querySelector('[data-news-section="'+key+'"]');
-    if(el){el.style.order=String(i);el.classList.toggle("news-layout-first",i===0);}
+    if(el){
+      el.style.order=String(i);
+      el.hidden=hiddenNewsSections.has(key);
+      el.classList.toggle("news-layout-first",i===0);
+    }
   });
-  $("news-layout").classList.toggle("news-layout-custom",newsOrder.some((key,i)=>key!==defaultNewsOrder[i]));
+  const layout=$("news-layout");
+  if(layout)layout.classList.toggle("news-layout-custom",newsOrder.some((key,i)=>key!==defaultNewsOrder[i]));
+  const empty=$("news-empty");
+  if(empty)empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key));
   const list=$("settings-news-order");
   if(!list)return;
-  list.innerHTML=newsOrder.map((key,i)=>'<div class="settings-order-row">'+
-    '<span>'+sectionNames[key]+'</span><div class="settings-order-controls">'+
-    '<button type="button" data-move="'+key+'" data-direction="-1" aria-label="Siirrä '+sectionNames[key]+' ylemmäs" '+(i===0?"disabled":"")+'>↑</button>'+
-    '<button type="button" data-move="'+key+'" data-direction="1" aria-label="Siirrä '+sectionNames[key]+' alemmas" '+(i===newsOrder.length-1?"disabled":"")+'>↓</button>'+
-    '</div></div>').join("");
+  list.innerHTML=newsOrder.map((key,i)=>{
+    const label=sectionNames[key],visible=!hiddenNewsSections.has(key);
+    return '<div class="settings-order-row">'+
+      '<label class="settings-order-name"><input type="checkbox" data-section-visible="'+key+'" '+
+      (visible?'checked ':'')+'aria-label="Näytä '+label+'"><span>'+label+'</span></label>'+
+      '<div class="settings-order-controls">'+
+      '<button type="button" data-move="'+key+'" data-direction="-1" aria-label="Siirrä '+label+' ylemmäs" '+(i===0?'disabled':'')+'>↑</button>'+
+      '<button type="button" data-move="'+key+'" data-direction="1" aria-label="Siirrä '+label+' alemmas" '+(i===newsOrder.length-1?'disabled':'')+'>↓</button>'+
+      '</div></div>';
+  }).join("");
 }
 function updateNewsOrder(key,direction){
   const idx=newsOrder.indexOf(key),next=idx+direction;
   if(idx<0||next<0||next>=newsOrder.length)return;
   [newsOrder[idx],newsOrder[next]]=[newsOrder[next],newsOrder[idx]];
-  try{localStorage.setItem(NEWS_ORDER_KEY,JSON.stringify(newsOrder));}catch{}
+  persistNewsPreferences();
+  applyNewsOrder();
+}
+function updateSectionVisibility(key,visible){
+  if(!defaultNewsOrder.includes(key))return;
+  if(visible)hiddenNewsSections.delete(key);
+  else hiddenNewsSections.add(key);
+  persistNewsPreferences();
   applyNewsOrder();
 }
 function updateSortMode(value){
@@ -663,7 +702,7 @@ function setSettingsOpen(open){
   $("settings-overlay").hidden=!open;
   $("settings-open").setAttribute("aria-expanded",String(open));
   document.body.classList.toggle("settings-visible",open);
-  if(open)$("theme-choice").focus();
+  if(open){refreshSaved();$("theme-choice").focus();}
   else $("settings-open").focus();
 }
 function initializeSettings(){
@@ -673,13 +712,15 @@ function initializeSettings(){
   $("settings-map-style").value=mapStyle;
   $("settings-sort").value=sortMode;
   $("settings-open").addEventListener("click",()=>setSettingsOpen($("settings-panel").hidden));
+  $("news-empty-settings").addEventListener("click",()=>setSettingsOpen(true));
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
   $("settings-overlay").addEventListener("click",()=>setSettingsOpen(false));
   document.addEventListener("keydown",event=>{
     if($("settings-panel").hidden)return;
     if(event.key==="Escape"){setSettingsOpen(false);return;}
     if(event.key!=="Tab")return;
-    const items=[...$("settings-panel").querySelectorAll('button:not(:disabled),select:not(:disabled)')];
+    const items=[...$("settings-panel").querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href],summary')]
+      .filter(el=>el.getClientRects().length>0);
     const first=items[0],last=items[items.length-1];
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
@@ -691,10 +732,15 @@ function initializeSettings(){
     const button=event.target.closest("[data-move]");
     if(button)updateNewsOrder(button.dataset.move,Number(button.dataset.direction));
   });
+  $("settings-news-order").addEventListener("change",event=>{
+    const input=event.target.closest("[data-section-visible]");
+    if(input)updateSectionVisibility(input.dataset.sectionVisible,input.checked);
+  });
   $("settings-reset").addEventListener("click",()=>{
     setTheme("system");updateMapStyle("road");updateSortMode("important");
     newsOrder=defaultNewsOrder.slice();
-    try{localStorage.removeItem(NEWS_ORDER_KEY);}catch{}
+    hiddenNewsSections.clear();
+    try{localStorage.removeItem(NEWS_ORDER_KEY);localStorage.removeItem(NEWS_HIDDEN_KEY);}catch{}
     applyNewsOrder();
   });
 }
