@@ -71,8 +71,8 @@ let yearSourcePromise=null;
 function refreshYearSource(){
   if(yearSourcePromise)return yearSourcePromise;
   const now=Date.now(),last=Date.parse(yearReview.externalFetchedAt)||0;
-  const minInterval=yearReview.archive.some(item=>String(item.source||"").startsWith("Wikipedia"))
-    ?SOURCE_TTL:5*60000;
+  const historicalMonths=new Set(yearReview.archive.filter(item=>String(item.source||"").startsWith("Wikipedia")).map(item=>String(item.date).slice(0,7))).size;
+  const minInterval=historicalMonths>=6?SOURCE_TTL:5*60000;
   if(now-last<minInterval)return Promise.resolve(yearReview.get());
   yearSourcePromise=(async()=>{
     try{
@@ -247,7 +247,7 @@ async function refresh() {
 
 app.get("/api/news", async (_req, res) => {
   // Refresh missing annual events independently of the 15-minute RSS cache.
-  if(!yearReview.archive.some(item=>String(item.source||"").startsWith("Wikipedia")))void refreshYearSource();
+  if(new Set(yearReview.archive.filter(item=>String(item.source||"").startsWith("Wikipedia")).map(item=>String(item.date).slice(0,7))).size<6)void refreshYearSource();
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
@@ -258,6 +258,12 @@ app.get("/api/news", async (_req, res) => {
     briefing:currentBriefing, briefingStatus, dailyDigest:dailyDigest.get(),
     yearReview:yearReview.get(),
     error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
+});
+// Explicit retry and status endpoint for the annual timeline; server cooldown still applies.
+app.post("/api/year-review/refresh",(_req,res)=>{
+  void refreshYearSource();
+  res.setHeader("Cache-Control","no-store");
+  res.json({ok:true,yearReview:yearReview.get(),loading:Boolean(yearSourcePromise)});
 });
 // Custom feeds are scoped to a single browser; no global source list is mutated.
 app.use(express.json({limit:"16kb"}));
