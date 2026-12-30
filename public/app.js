@@ -77,11 +77,6 @@ function normalizeNews(d,custom){
 }
 function renderCurrent(){
   if(!currentData)return;
-  // Retain expanded articles when sorting, refreshing or showing more items.
-  for(const node of document.querySelectorAll("details.news-details")){
-    const key=node.dataset.articleKey;
-    if(node.open)expandedArticleKeys.add(key);else expandedArticleKeys.delete(key);
-  }
   const {fi,world,top}=currentData;
   const visibleFi=fi.slice(0,visibleCounts.fi);
   const visibleWorld=world.slice(0,visibleCounts.world);
@@ -136,6 +131,17 @@ function setupFeedEditor(){
 }
 
 const articleKey=item=>String(item.url||item.title);
+document.addEventListener("click",event=>{
+  const summary=event.target.closest?.("summary.news-toggle");
+  if(!summary)return;
+  const details=summary.closest("details.news-details");
+  if(!details)return;
+  // Browser toggles details after the click, so remember the next state.
+  const key=details.dataset.articleKey;
+  if(details.open)expandedArticleKeys.delete(key);
+  else expandedArticleKeys.add(key);
+});
+
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
 const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
 // Native details/summary works with touch, keyboard and screen readers.
