@@ -117,7 +117,7 @@ function normalizeText(text){return String(text||"").replace(/\s+/g," ").trim();
 function extractArticleText(html){
   const $=cheerio.load(html,{decodeEntities:true});
   const noAI=$('meta[name="robots"],meta[name="googlebot"]').toArray()
-    .some(node=>/(?:^|[,\\s])noai(?:[,\\s]|$)/i.test($(node).attr("content")||""));
+    .some(node=>/(?:^|[,\s])noai(?:[,\s]|$)/i.test($(node).attr("content")||""));
   // noindex is an indexing directive, not by itself a prohibition on reading.
   if(noAI)return {text:"",reason:"Julkaisija kieltää tekoälykäytön."};
   $("script,style,noscript,svg,iframe,nav,footer,header,aside,form,button,.advertisement,.ads,.related,.recommendations,.subscription,.paywall,[aria-hidden='true']").remove();
