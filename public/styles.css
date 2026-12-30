@@ -105,3 +105,15 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
 .news-pin-container .news-pin{width:20px;height:20px;box-shadow:0 2px 6px #0007}
 .news-pin-container .source-pin{width:22px;height:22px;background:#fff;border-width:5px}
 .map-popup{overflow-wrap:anywhere}
+
+/* v1.5: connecting lines from displaced news markers to their exact geographic anchor */
+.news-pin-container{overflow:visible!important}
+.news-pin-container .pin-connector{
+  position:absolute;left:calc(50% - 1px);width:2px;
+  min-height:1px;opacity:.65;pointer-events:none;
+  border-radius:2px;z-index:0
+}
+.news-pin-container .news-pin{
+  position:relative;z-index:2;
+}
+.pin-location-anchor{pointer-events:none}

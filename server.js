@@ -2,6 +2,7 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const Parser = require("rss-parser");
+const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
 
 const app = express();
@@ -101,7 +102,9 @@ const PLACES = [
   { names: ["Brussels", "Bryssel"], lat: 50.8503, lon: 4.3517, country: "Belgia" },
   { names: ["Kyiv", "Kiev", "Kiova"], lat: 50.4501, lon: 30.5234, country: "Ukraina" },
   { names: ["Moscow", "Moskova"], lat: 55.7558, lon: 37.6173, country: "Venäjä" },
-  { names: ["Washington"], lat: 38.9072, lon: -77.0369, country: "Yhdysvallat" },
+  { names: ["Washington", "Washington D.C.", "Washington DC", "Washingtonin", "Washingtonissa", "Washingtonista", "Washingtoniin"], lat: 38.9072, lon: -77.0369, country: "Yhdysvallat" },
+  { names: ["Cuba", "Cuban", "Kuuba", "Kuuban", "Kuubassa", "Kuubasta", "Kuubaan"], lat: 21.5218, lon: -77.7812, country: "Kuuba" },
+  { names: ["Havana", "Havanna", "Havannan", "Havannassa", "Havannasta", "Havannaan"], lat: 23.1136, lon: -82.3666, country: "Kuuba" },
   { names: ["New York"], lat: 40.7128, lon: -74.0060, country: "Yhdysvallat" },
   { names: ["Beijing", "Peking"], lat: 39.9042, lon: 116.4074, country: "Kiina" },
   { names: ["Gaza"], lat: 31.5017, lon: 34.4668, country: "Palestiina" },
@@ -111,12 +114,16 @@ const PLACES = [
   { names: ["Delhi"], lat: 28.6139, lon: 77.2090, country: "Intia" }
 ];
 
+// Combine established news locations with capitals of all countries.
+// Existing city coordinates are preferred when a capital already has a place entry.
+const ALL_PLACES=allPlacesWithCapitals(PLACES);
+
 function addFreeSummaryAndLocation(item) {
   const text = `${item.title} ${item.description}`;
-  const normalized = text.toLocaleLowerCase("fi-FI");
-  const places = PLACES.filter(p => p.names.some(name => {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(^|[^\\p{L}])${escaped}([^\\p{L}]|$)`, "iu").test(normalized);
+  const normalized = normalizeCapitalName(text);
+  const places = ALL_PLACES.filter(p => p.names.some(name => {
+    const escaped = normalizeCapitalName(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^\\p{L}])${escaped}(?=$|[^\\p{L}])`, "iu").test(normalized);
   })).map(p => ({name:p.names[0],lat:p.lat,lon:p.lon,country:p.country}));
   return {
     ...item,
@@ -147,7 +154,7 @@ async function refresh() {
 app.get("/api/news", async (_req, res) => {
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
-  const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
+  const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const top = [...fi, ...world].sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,3);
   res.setHeader("Cache-Control","no-store");
   res.json({ updatedAt: cache.updatedAt, fi, world, top, error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });

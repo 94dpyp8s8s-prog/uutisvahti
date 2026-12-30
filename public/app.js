@@ -143,6 +143,13 @@ function renderMap(items){
   }
   let eventCount=0,sourceCount=0;
   for(const group of groups.values()){
+    if(group.pins.length>1){
+      // A precise anchor on the map: every pin connector ends here.
+      L.circleMarker([group.p.lat,group.p.lon],{
+        radius:4,color:"#334155",weight:1.5,fillColor:"#ffffff",
+        fillOpacity:1,interactive:false,className:"pin-location-anchor"
+      }).addTo(mapLayers);
+    }
     const ordered=group.pins.sort((a,b)=>
       (a.type==="event"?0:1)-(b.type==="event"?0:1) ||
       (b.item.importance||0)-(a.item.importance||0));
@@ -153,9 +160,13 @@ function renderMap(items){
       const offset=(index-(total-1)/2)*30;
       const isSource=type==="source";
       const size=isSource?22:20;
-      const html=isSource
+      // The marker is visually shifted up/down from its real map coordinate.
+      // Draw a connector inside the marker's icon back to that true location.
+      const pinDot=isSource
         ? `<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`
         : `<span class="news-pin" style="background:${articleColor(item)}"></span>`;
+      const connector=offset===0?"":`<span aria-hidden="true" class="pin-connector" style="top:${Math.min(size/2,size/2-offset)}px;height:${Math.abs(offset)}px;background:${articleColor(item)}"></span>`;
+      const html=connector+pinDot;
       const icon=L.divIcon({
         className:"news-pin-container",html,iconSize:[size,size],
         iconAnchor:[size/2,size/2-offset]
@@ -175,7 +186,7 @@ function renderMap(items){
     const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
     newsMap.fitBounds(bounds.pad(.18),{maxZoom:5});
   }else newsMap.setView([25,10],2);
-  $("map-note").textContent=`${groups.size} sijaintia · ${eventCount} uutispaikkapistettä · ${sourceCount} mediapistettä. Saman sijainnin pisteet ovat pystyrivissä.`;
+  $("map-note").textContent=`${groups.size} sijaintia · ${eventCount} uutispaikkapistettä · ${sourceCount} mediapistettä. Saman sijainnin pisteet ja niiden yhdysviivat osoittavat kartan todelliseen sijaintiin.`;
 }
 function setCategory(category){
   activeCategory=category;
@@ -189,10 +200,12 @@ async function load(){
     if(!r.ok)throw Error("Uutisten haku epäonnistui");
     const d=await r.json();availableSources=d.sources||[];
     const selected=normalizeNews(d,custom);
-    articleColors=new Map([...new Set([...selected.fi,...selected.world].map(articleKey))].map((key,i)=>[key,palette[i%palette.length]]));
+    const mapNews=[...new Map([...selected.top,...selected.fi,...selected.world].map(item=>[articleKey(item),item])).values()];
+    articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
     $("top").innerHTML=selected.top.length?selected.top.map((item,i)=>card(item,i,true)).join(""):'<div class="empty">Tilannekuvaa ei saatu muodostettua.</div>';
     renderList("fi",selected.fi);renderList("world",selected.world);
-    renderMap([...selected.fi,...selected.world]);
+    // Include all top-three articles even if they are absent from the two five-item lists.
+    renderMap(mapNews);
     renderSourceCatalog(d.sources,d.pendingSources);
     $("updated").textContent=d.updatedAt?"Viimeksi päivitetty "+fmt(d.updatedAt):"Päivitysaika ei saatavilla";
     $("status").textContent=d.error||custom.errors?.length?"Osa syötteistä ei vastannut":"Uutiskatsaus valmis";
