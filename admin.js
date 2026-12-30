@@ -33,16 +33,21 @@ function cookieOptions(req){
   const secure=req.secure||req.get("x-forwarded-proto")==="https"||process.env.NODE_ENV==="production";
   return {httpOnly:true,secure,sameSite:"strict",path:"/admin",maxAge:MAX_AGE*1000};
 }
-// Origin may be absent from legitimate form submissions in certain browsers.
-// Instead of rejecting them, validate a short-lived HMAC-signed form token.
-// If Origin is present, it must still be same-origin.
+// Signed form tokens are the primary CSRF defense. Some Safari/PWA and privacy
+// environments omit Origin or send "null". Do not reject those legitimate forms;
+// still reject requests explicitly classified cross-site by the browser.
 function allowedOrigin(req){
+  const fetchSite=(req.get("sec-fetch-site")||"").toLowerCase();
+  if(fetchSite==="cross-site")return false;
   const origin=req.get("origin");
-  if(!origin)return true;
+  if(!origin||origin==="null")return true;
   try {
-    const url=new URL(origin);
-    const expected=req.get("host");
-    return url.host===expected&&(url.protocol==="https:"||expected.startsWith("localhost:"));
+    const parsed=new URL(origin);
+    const host=req.get("x-forwarded-host")||req.get("host")||"";
+    const hostName=host.split(",")[0].trim();
+    // Only secure same-origin requests; signed CSRF token is also mandatory.
+    return parsed.host===hostName&&(parsed.protocol==="https:"||
+      (parsed.protocol==="http:"&&/^localhost(?::[0-9]+)?$/.test(hostName)));
   }catch{return false;}
 }
 const CSRF_TTL=20*60*1000;
@@ -103,8 +108,15 @@ function installAdmin(app,getStats){
   });
   app.post("/admin/login",(req,res)=>{
     if(!configured())return res.sendStatus(503);
-    if(!allowedOrigin(req)||!csrfValid(req.body?.csrf,"login"))
-      return res.status(403).send(page("Kirjautumisen suojaus",'<section><h1>Kirjautumislomake vanhentui</h1><p>Avaa ylläpitosivu uudelleen ja kirjaudu uudella lomakkeella.</p><a href="/admin">Takaisin kirjautumiseen</a></section>'));
+    const originOk=allowedOrigin(req),tokenOk=csrfValid(req.body?.csrf,"login");
+    if(!originOk||!tokenOk){
+      // Never log tokens, passwords or cookies.
+      console.warn("Admin login blocked:",originOk?"invalid_form_token":"request_origin");
+      const message=originOk
+        ?"Kirjautumisen suojaustunniste ei kelvannut. Päivitä kirjautumissivu ja yritä uudelleen."
+        :"Selain esti kirjautumisen alkuperätarkistuksessa. Avaa Uutisvahdin ylläpito suoraan Render-osoitteesta selaimessa.";
+      return res.status(403).send(page("Kirjautumisen suojaus",'<section><h1>Kirjautumista ei voitu vahvistaa</h1><p>'+esc(message)+'</p><a href="/admin">Avaa uusi kirjautumislomake</a></section>'));
+    }
     const now=Date.now(),key=crypto.createHash("sha256").update(req.ip||"unknown").digest("hex");
     const previous=(attempts.get(key)||[]).filter(ts=>ts>now-15*60*1000);
     if(previous.length>=8)return res.status(429).send(page("Liikaa yrityksiä",'<section><h1>Liikaa kirjautumisyrityksiä</h1><p>Yritä uudelleen myöhemmin.</p></section>'));
@@ -124,7 +136,7 @@ function installAdmin(app,getStats){
   });
   app.post("/admin/logout",(req,res)=>{
     if(!authenticated(req)||!allowedOrigin(req)||!csrfValid(req.body?.csrf,"logout"))
-      return res.status(403).send(page("Uloskirjautumisen suojaus",'<section><h1>Uloskirjautumislomake vanhentui</h1><p>Avaa ylläpitosivu uudelleen.</p><a href="/admin">Takaisin ylläpitoon</a></section>'));
+      return res.status(403).send(page("Uloskirjautumisen suojaus",'<section><h1>Uloskirjautumista ei voitu vahvistaa</h1><p>Palaa ylläpitosivulle ja yritä uudelleen.</p><a href="/admin">Takaisin ylläpitoon</a></section>'));
     const options=cookieOptions(req);
     res.clearCookie(COOKIE_NAME,{path:"/admin",httpOnly:true,sameSite:"strict",secure:options.secure});
     res.redirect(303,"/admin");
