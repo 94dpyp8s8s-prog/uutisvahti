@@ -66,7 +66,12 @@ function eventGroups(items,now){
     const score=impact+Math.min(sources.size-1,4)*1.25;
     return {key:hashKey(best),items:sorted,score,sources:[...sources],best,
       latest:sorted[0],impact};
-  }).filter(g=>g.score>=MIN_EVENT_SCORE).sort((a,b)=>b.score-a.score);
+  }).sort((a,b)=>b.score-a.score);
+  // A hard threshold could empty the homepage despite plenty of recent RSS
+  // articles (e.g. quiet news days). Prefer high-impact groups, but if none
+  // qualifies, select a few of the strongest available recent reports.
+  const relevant=groups.filter(g=>g.score>=MIN_EVENT_SCORE);
+  return relevant.length?relevant:groups.slice(0,3);
 }
 function hashKey(item){return crypto.createHash("sha256").update(String(item.url||item.title)).digest("hex").slice(0,16);}
 function representative(group,prior){
