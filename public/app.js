@@ -97,7 +97,9 @@ function renderCurrent(){
   const {fi,world,top}=currentData;
   const visibleFi=fi.slice(0,visibleCounts.fi);
   const visibleWorld=world.slice(0,visibleCounts.world);
-  const mapNews=[...new Map([...top,...visibleFi,...visibleWorld].map(item=>[articleKey(item),item])).values()];
+  // The map and its viewport results include all fetched active stories, not
+  // only the five headlines currently expanded in the news columns.
+  const mapNews=[...new Map([...top,...fi,...world].map(item=>[articleKey(item),item])).values()];
   articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
   $("top").innerHTML=top.length?top.map((item,i)=>card(item,i,true)).join("")
     :'<div class="empty">Viimeiseltä 24 tunnilta ei löytynyt uutisia valituista lähteistä.</div>';
@@ -344,17 +346,66 @@ function categoryOf(item){
 }
 function categoryLabel(id){return categories.find(c=>c.id===id)?.label||"Muut";}
 function visibleNews(){return activeCategory==="all"?allNewsForMap:allNewsForMap.filter(x=>categoryOf(x)===activeCategory);}
-let mapLayers, markers = new Map();
+let mapLayers, baseLayer, markers = new Map();
+const MAP_STYLE_KEY="uutisvahti-map-style-v1",MAP_PINS_KEY="uutisvahti-map-pins-v1";
+function mapPref(key,fallback){try{return localStorage.getItem(key)||fallback;}catch{return fallback;}}
+let mapStyle=mapPref(MAP_STYLE_KEY,"road");
+if(!["road","terrain","satellite"].includes(mapStyle))mapStyle="road";
+let pinsVisible=mapPref(MAP_PINS_KEY,"yes")!=="no";
+const mapStyles={
+  road:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    options:{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}},
+  terrain:{url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    options:{subdomains:"abc",maxNativeZoom:17,maxZoom:19,
+      attribution:'&copy; <a href="https://opentopomap.org/">OpenTopoMap</a> · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · SRTM'}},
+  satellite:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    options:{maxNativeZoom:19,maxZoom:19,
+      attribution:'Imagery &copy; <a href="https://www.esri.com/">Esri</a> and imagery providers'}}
+};
 const placeKey=p=>`${p.lat},${p.lon}`;
+function updateBaseLayer(){
+  if(!newsMap)return;
+  if(baseLayer)newsMap.removeLayer(baseLayer);
+  const style=mapStyles[mapStyle]||mapStyles.road;
+  baseLayer=L.tileLayer(style.url,style.options).addTo(newsMap);
+}
+function renderViewportNews(){
+  const target=$("map-results"),counter=$("map-results-count");
+  if(!target||!counter||!newsMap)return;
+  const bounds=newsMap.getBounds(),matched=[];
+  for(const item of visibleNews()){
+    // Exclude the publisher's headquarters: only actual detected event places.
+    const places=(item.places||[]).filter(p=>
+      Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&bounds.contains([p.lat,p.lon]));
+    if(places.length)matched.push({item,places});
+  }
+  matched.sort((a,b)=>compareNews(a.item,b.item));
+  counter.textContent=matched.length+" uutista · zoom "+newsMap.getZoom();
+  if(!matched.length){
+    target.innerHTML='<p class="empty">Tällä kartta-alueella ei ole paikannettuja uutisia. Loitonna tai siirrä karttaa.</p>';
+    return;
+  }
+  const LIMIT=50;
+  target.innerHTML=matched.slice(0,LIMIT).map(({item,places})=>
+    `<article class="map-area-item">
+      <span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span>
+      <div class="map-area-copy">
+        <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="map-area-link">${esc(item.title)}</a>
+        <div class="map-area-meta">${esc(item.source)} · ${esc(places.map(p=>p.name).join(", "))} · ${age(item.date)}</div>
+      </div>
+    </article>`).join("")+
+    (matched.length>LIMIT?`<p class="map-area-more">Näytetään ensimmäiset ${LIMIT} uutista. Lähennä karttaa rajataksesi aluetta.</p>`:"");
+}
 function renderMap(items){
   allNewsForMap=items||[];
   if(!window.L){$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
-  if(!newsMap){
+  const firstRender=!newsMap;
+  if(firstRender){
     newsMap=L.map("news-map",{scrollWheelZoom:false}).setView([25,10],2);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
-      maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(newsMap);
+    updateBaseLayer();
     mapLayers=L.layerGroup().addTo(newsMap);
+    // One event covers both dragging and most zoom operations.
+    newsMap.on("moveend",renderViewportNews);
   }
   mapLayers.clearLayers();markers.clear();
   // Each geographic coordinate gets a single vertical column of independent clickable markers.
@@ -378,11 +429,14 @@ function renderMap(items){
   // are moved 44 CSS pixels LEFT of the actual city point, and stacked.
   // This keeps the city label and anchor unobstructed at every zoom level.
   for(const group of groups.values()){
+    if(!pinsVisible)continue;
     const ordered=group.pins.sort((a,b)=>
       (a.type==="event"?0:1)-(b.type==="event"?0:1) ||
       (b.item.importance||0)-(a.item.importance||0));
-    const total=ordered.length;
-    ordered.forEach((pin,index)=>{
+    // Many stories about one city should not form a column taller than the map.
+    // The full set remains accessible from the location-aware list below.
+    const shown=ordered.slice(0,16),total=shown.length;
+    shown.forEach((pin,index)=>{
       const {p,item,type}=pin;
       const offset=(index-(total-1)/2)*27;
       const isSource=type==="source";
@@ -417,10 +471,13 @@ function renderMap(items){
       fillOpacity:1,interactive:false,className:"pin-location-anchor"
     }).addTo(mapLayers);
   }
-  if(groups.size){
-    const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
-    newsMap.fitBounds(bounds.pad(.2),{maxZoom:5,padding:[75,65]});
-  }else newsMap.setView([25,10],2);
+  if(firstRender){
+    if(groups.size){
+      const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
+      newsMap.fitBounds(bounds.pad(.2),{maxZoom:5,padding:[75,65]});
+    }else newsMap.setView([25,10],2);
+  }
+  renderViewportNews();
   $("map-note").hidden=true;
   $("map-note").textContent="";
 }
@@ -460,6 +517,20 @@ async function load(){
     if(!currentData)$("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
   }
 }
+$("map-style").value=mapStyle;
+$("map-pins").checked=pinsVisible;
+$("map-style").addEventListener("change",event=>{
+  const value=event.target.value;
+  if(!mapStyles[value])return;
+  mapStyle=value;
+  try{localStorage.setItem(MAP_STYLE_KEY,value);}catch{}
+  updateBaseLayer();
+});
+$("map-pins").addEventListener("change",event=>{
+  pinsVisible=event.target.checked;
+  try{localStorage.setItem(MAP_PINS_KEY,pinsVisible?"yes":"no");}catch{}
+  if(newsMap)renderMap(allNewsForMap);
+});
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
 $("refresh").addEventListener("click",async()=>{const b=$("refresh");b.disabled=true;b.textContent="Päivitetään…";try{await fetch("/api/refresh",{method:"POST"});}finally{await load();b.disabled=false;b.textContent="Päivitä nyt ↻";}});
 $("sort-order").value=sortMode;
