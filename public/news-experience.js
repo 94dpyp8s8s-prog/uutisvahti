@@ -4,7 +4,8 @@
   const TOPICS=[
     {id:"politics",name:"Politiikka"},{id:"security",name:"Turvallisuus"},
     {id:"economy",name:"Talous"},{id:"technology",name:"Teknologia"},
-    {id:"environment",name:"Ympäristö"}
+    {id:"environment",name:"Ympäristö"},
+    {id:"health",name:"Terveys"},{id:"sports",name:"Urheilu"},{id:"culture",name:"Kulttuuri"}
   ];
   const STOPWORDS=new Set(("the and for with from that this have after into about also said says over under " +
    "sekä että jota jotka missä miten mitä hänen heidän myös olisi ovat ollut uutinen uutiset " +
