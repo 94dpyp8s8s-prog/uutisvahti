@@ -213,11 +213,10 @@ function showView(name){
     else button.removeAttribute("aria-current");
   }
   if(name==="my")refreshSaved();
-  if(name==="map"&&newsMap){
-    // Leaflet must recalculate its map size after a hidden tab becomes visible.
-    setTimeout(()=>newsMap.invalidateSize(),70);
+  if(name==="map"){
+    if(newsMap)setTimeout(()=>{newsMap.invalidateSize();renderMap(allNewsForMap);},70);
+    else if(allNewsForMap.length)renderMap(allNewsForMap);
   }
-  if(name==="map"&&!newsMap&&allNewsForMap.length)renderMap(allNewsForMap);
   window.scrollTo({top:0,behavior:"instant"});
 }
 document.querySelector(".app-tabs")?.addEventListener("click",event=>{
@@ -427,7 +426,7 @@ function renderMap(items){
 function setCategory(category){
   activeCategory=category;
   document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.category===category));
-  renderMap(allNewsForMap);
+  if(!$("view-map").hidden)renderMap(allNewsForMap);
 }
 async function load(){
   $("status").textContent="Päivitetään";
