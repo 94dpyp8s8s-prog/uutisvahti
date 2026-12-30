@@ -906,3 +906,13 @@ body.settings-visible{overflow:hidden}
 :root[data-theme="dark"] .reader-dialog{background:#101010;color:#f7f7f7;border-color:#444}
 :root[data-theme="dark"] .iphone-guide-step{background:#1b1b1b}
 :root[data-theme="dark"] .news-item.has-new .news-title:after{background:#fff;color:#000}
+
+
+/* 12-month recap reuses the 24-hour card's typography, spacing and theme. */
+#news-layout>.annual-digest{grid-column:span 2}
+.annual-digest .daily-digest-meta{line-height:1.75}
+.annual-digest .daily-digest-meta a{color:inherit;text-underline-offset:2px}
+.annual-digest .daily-digest-symbol{font-size:clamp(16px,2.4vw,25px)}
+@media(max-width:700px){
+  #news-layout>.annual-digest{grid-column:auto}
+}

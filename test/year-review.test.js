@@ -1,0 +1,134 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const os=require("node:os");
+const cheerio=require("cheerio");
+const {YearReview,selectYearEvents}=require("../year-review");
+const {parseAnnualEvents,loadWikipediaYearEvents}=require("../wikipedia-year-source");
+const now=Date.parse("2026-12-30T12:00:00Z");
+function page(){
+ return '<div class="mw-parser-output"><h2><span class="mw-headline">Events</span></h2>'+
+  '<h3><span class="mw-headline">November</span></h3>'+
+  '<ul><li>November 19 – A major international agreement is signed between governments.</li></ul>'+
+  '<h3><span class="mw-headline">December</span></h3>'+
+  '<ul><li>December 31 – A large earthquake affects an urban region and rescue operations begin.</li>'+
+  '<li>December 31 – A scientific breakthrough changes research priorities worldwide.</li></ul>'+
+  '<h2>Births</h2><ul><li>December 28 – Birth of someone unrelated to the events listing.</li></ul></div>';
+}
+function event(i,month,year=2026,source="Publisher "+i){
+ return {
+  url:"https://example.com/"+i,title:"A consequential international event "+i,
+  date:new Date(Date.UTC(year,month,10)).toISOString(),
+  description:"An overview based on documented source articles.",
+  source,region:"world",importance:12+i/10
+ };
+}
+test("Wikipedia 2025 archive only contributes events inside rolling year",()=>{
+ const items=parseAnnualEvents(page(),2025,now);
+ assert.equal(items.length,2);
+ assert.ok(items[0].title.includes("earthquake"));
+ assert.ok(items[0].url.endsWith("/2025"));
+ assert.equal(items.some(x=>x.title.includes("Birth of")),false);
+});
+test("parser handles wrapped MediaWiki headings",()=>{
+ const html='<div class="mw-parser-output"><div class="mw-heading mw-heading2"><h2>Events</h2></div>'+
+  '<div class="mw-heading mw-heading3"><h3 id="January">January</h3></div>'+
+  '<ul><li>January 4 – A government signs a significant agreement to change economic policy.</li></ul>'+
+  '<div class="mw-heading mw-heading3"><h3 id="February">February</h3></div>'+
+  '<ul><li>February 12 – A significant international scientific agreement is announced.</li></ul></div>';
+ assert.equal(parseAnnualEvents(html,2026,now).length,2);
+});
+test("one request per year and partial source failure is disclosed",async()=>{
+ const seen=[];
+ const fake=async url=>{
+   seen.push(url);
+   if(url.includes("2025"))return {ok:true,headers:{get:()=>null},json:async()=>({parse:{text:page()}})};
+   throw Error("Source blocked");
+ };
+ const result=await loadWikipediaYearEvents(now,fake);
+ assert.equal(seen.length,2);
+ assert.equal(result.urls.length,1);
+ assert.ok(result.items.length>0);
+ assert.equal(result.errors.length,1);
+});
+test("archive persists multiple historical events on the same Wikipedia source URL",()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"uutisvahti-year-"));
+ const file=path.join(dir,"state.json");
+ try{
+   const review=new YearReview({file,clock:()=>now});
+   const parsed=parseAnnualEvents(page(),2026,now);
+   const item=parsed[0];
+   assert.ok(item);
+   const items=[item,
+     {...item,title:"A second independently documented historical event",
+       date:new Date(Date.UTC(2026,9,10)).toISOString()},
+     {...item,title:"A third distinct historical event",
+       date:new Date(Date.UTC(2026,8,7)).toISOString()}];
+   review.ingest(items);
+   review.setExternalResult({urls:["https://en.wikipedia.org/wiki/2026"],errors:[]});
+   assert.equal(review.get().articleCount,items.length);
+   const other=new YearReview({file,clock:()=>now});
+   assert.equal(other.get().articleCount,items.length);
+   assert.deepEqual(other.get().externalSources,["https://en.wikipedia.org/wiki/2026"]);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test("articles outside last 365 days never appear in selection",()=>{
+ const items=[event(1,0,2025),event(2,0,2026),event(3,10,2026)];
+ const result=selectYearEvents(items,now);
+ assert.equal(result.some(x=>x.url.endsWith("/1")),false);
+ assert.equal(result.length,2);
+});
+test("AI summary is never fabricated from a single month of RSS articles",async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"uutisvahti-year-"));
+ const file=path.join(dir,"state.json"),prior=process.env.OPENAI_API_KEY;
+ process.env.OPENAI_API_KEY="test-only";
+ try{
+   let calls=0;
+   const review=new YearReview({file,clock:()=>now});
+   await review.update([event(1,11),event(2,11),event(3,11)],async()=>{
+     calls++;return {ai:true,summary:"Fabricated"};
+   });
+   assert.equal(calls,0);
+   assert.equal(review.get().summary,null);
+   assert.equal(review.get().partial,true);
+ }finally{
+   if(prior===undefined)delete process.env.OPENAI_API_KEY;
+   else process.env.OPENAI_API_KEY=prior;
+   fs.rmSync(dir,{recursive:true,force:true});
+ }
+});
+test("review summarizes month-diverse archive and reports actual coverage",async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"uutisvahti-year-"));
+ const prior=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY="test-only";
+ try{
+   const review=new YearReview({file:path.join(dir,"state.json"),clock:()=>now});
+   const items=Array.from({length:12},(_,i)=>event(i,i));
+   let prompt=null;
+   await review.update(items,async input=>{
+     prompt=input;
+     return {ai:true,summary:"Kuluneen vuoden aikana eri puolilla maailmaa tapahtui useita merkittäviä yhteiskunnallisia ja tieteellisiä muutoksia. Tapahtumat perustuvat arkistoituun lähdeaineistoon."};
+   });
+   assert.equal(review.get().status,"ready");
+   assert.equal(review.get().monthsCovered,12);
+   assert.equal(review.get().partial,false,"January coverage is close enough to the year start");
+   assert.equal(prompt.yearlyReview,true);
+   assert.ok(prompt.description.includes("aineiston_alku"));
+ }finally{
+   if(prior===undefined)delete process.env.OPENAI_API_KEY;
+   else process.env.OPENAI_API_KEY=prior;
+   fs.rmSync(dir,{recursive:true,force:true});
+ }
+});
+test("homepage includes matching 12-month card and saved section preference",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"..","public","index.html"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"..","public","app.js"),"utf8");
+ const $=cheerio.load(html);
+ assert.equal($("#year-review.daily-digest[data-news-section='year']").length,1);
+ assert.equal($("#year-review-text").length,1);
+ assert.equal($("#year-review-meta").length,1);
+ assert.ok(app.includes('year:"Viimeiset 12 kuukautta"'));
+ assert.ok(app.includes("showYearReview();"));
+ assert.ok(app.includes("refreshYearReviewWhenReady();"));
+});
