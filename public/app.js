@@ -95,10 +95,15 @@ function renderCurrent(){
     const ttl=Date.parse(entry.expiresAt)-Date.now();
     const hours=Math.max(1,Math.ceil(ttl/3600000));
     const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
+    const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
+    const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
+    const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä odottaa";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
       '<span>MERKITTÄVÄ TAPAHTUMA '+String(i+1).padStart(2,"0")+'</span>'+
       '<span>Esillä vielä enintään '+hours+' h</span></div>'+
       card(item,i,true)+
+      (teaser?'<div class="briefing-summary"><span class="briefing-summary-label">'+esc(summaryLabel)+
+        '</span><p>'+esc(teaser)+'</p></div>':"")+
       '<p class="briefing-stability">Pysyvä tilannekuva'+details+'</p></div>';
   }).join("")
     :'<div class="empty">Merkittäviä uutistapahtumia haetaan. Uudet nostot tulevat näkyviin uutispäivityksen jälkeen.</div>';
