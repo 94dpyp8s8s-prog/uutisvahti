@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.4.0">
+  <link rel="stylesheet" href="/styles.css?v=1.4.1">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -57,6 +57,18 @@
         </p>
         <div id="daily-digest-meta" class="daily-digest-meta">
           Kooste perustuu Uutisvahdin seuraamien uutislähteiden tietoihin, ei kaikkiin maailman tapahtumiin.
+        </div>
+      </section>
+      <section id="year-review" class="daily-digest annual-digest" data-news-section="year" aria-labelledby="year-review-title">
+        <div class="daily-digest-heading">
+          <div><h2 id="year-review-title">Viimeiset 12 kuukautta</h2></div>
+          <span class="daily-digest-symbol" aria-hidden="true">12 kk</span>
+        </div>
+        <p id="year-review-text" class="daily-digest-text" aria-live="polite">
+          Haetaan merkittävien tapahtumien vuosiarkistoa…
+        </p>
+        <div id="year-review-meta" class="daily-digest-meta">
+          Kooste perustuu saatavilla olevaan historiatietoon ja uutisarkistoon.
         </div>
       </section>
     <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
@@ -282,7 +294,7 @@
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
   <script src="/news-experience.js?v=1.4.0"></script>
-  <script src="/app.js?v=1.4.0"></script>
+  <script src="/app.js?v=1.4.1"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
