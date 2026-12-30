@@ -6,6 +6,9 @@ const crypto=require("node:crypto");
 const DAY_MS=24*60*60*1000;
 const MAX_EVENTS=5;
 const REPLACEMENT_MARGIN=3.0;
+const AUTO_DAILY_LIMIT=Math.min(10,Math.max(0,Number(process.env.BRIEFING_AI_DAILY_LIMIT ?? 3)||0));
+const AUTO_MONTHLY_LIMIT=Math.min(200,Math.max(0,Number(process.env.BRIEFING_AI_MONTHLY_LIMIT ?? 60)||0));
+const AI_RETRY_MS=6*60*60*1000;
 const STOP_WORDS=new Set(("the a an and or to in on at for from with about after as of is are was were will says say said " +
   "että sekä myös joka ovat mukaan uusi uudet uutiset uutinen suomen suomi suomessa nyt tänään eilen " +
   "its their his her this that what how when into over under more less amid again continues live latest update " +
@@ -77,17 +80,21 @@ function publicEntry(entry){
     id:entry.id,pinnedAt:entry.pinnedAt,expiresAt:entry.expiresAt,
     score:entry.score,sourceCount:entry.sourceCount,
     article:entry.article,
-    sources:entry.sources
+    sources:entry.sources,
+    aiSummary:entry.aiSummary||null,
+    aiGeneratedAt:entry.aiGeneratedAt||null
   };
 }
 class StableBriefing {
   constructor({file=process.env.BRIEFING_STATE_FILE||path.join(process.cwd(),"data","briefing.json"),clock=Date.now}={}){
     this.file=file;this.clock=clock;this.slots=[];this.updatedAt=null;
+    this.aiUsage={day:"",dayCount:0,month:"",monthCount:0};this.enriching=null;
     this.load();
   }
   load(){
     try{
       const data=JSON.parse(fs.readFileSync(this.file,"utf8"));
+      if(data.aiUsage&&typeof data.aiUsage==="object")this.aiUsage=data.aiUsage;
       if(Array.isArray(data.slots)){
         this.slots=data.slots.filter(x=>x&&Number.isFinite(x.pinnedAt)&&Number.isFinite(x.expiresAt)
           &&x.article&&typeof x.article.url==="string"&&x.article.url.startsWith("http"))
@@ -99,7 +106,7 @@ class StableBriefing {
     try{
       fs.mkdirSync(path.dirname(this.file),{recursive:true});
       const tmp=this.file+".tmp-"+process.pid;
-      fs.writeFileSync(tmp,JSON.stringify({version:1,slots:this.slots}),{encoding:"utf8",mode:0o600});
+      fs.writeFileSync(tmp,JSON.stringify({version:2,slots:this.slots,aiUsage:this.aiUsage}),{encoding:"utf8",mode:0o600});
       fs.renameSync(tmp,this.file);
     }catch(error){console.warn("Tilannekuvan tallennus epäonnistui:",error.message);}
   }
@@ -156,6 +163,53 @@ class StableBriefing {
     this.updatedAt=new Date(now).toISOString();
     if(JSON.stringify(previous)!==JSON.stringify(this.slots))this.save();
     return this.get();
+  }
+  // Only pinned events are processed. All readers share the cached summary.
+  // Usage counters persist in the local state file. No AI call per page view.
+  async enrich(items,summarize){
+    if(this.enriching)return this.enriching;
+    if(!process.env.OPENAI_API_KEY?.trim()||!AUTO_DAILY_LIMIT||!AUTO_MONTHLY_LIMIT)
+      return this.get();
+    const run=async()=>{
+      const now=this.clock(),day=new Date(now).toISOString().slice(0,10),
+        month=day.slice(0,7);
+      if(this.aiUsage.day!==day){this.aiUsage.day=day;this.aiUsage.dayCount=0;}
+      if(this.aiUsage.month!==month){this.aiUsage.month=month;this.aiUsage.monthCount=0;}
+      const groups=eventGroups(items,now);
+      const eligible=this.slots.filter(s=>now<s.expiresAt&&!s.aiSummary&&
+        (!s.aiAttemptedAt||now-s.aiAttemptedAt>=AI_RETRY_MS));
+      let calls=0;
+      for(const slot of eligible){
+        if(calls>=2||this.aiUsage.dayCount>=AUTO_DAILY_LIMIT||
+           this.aiUsage.monthCount>=AUTO_MONTHLY_LIMIT)break;
+        const group=groups.find(g=>g.items.some(x=>sameEvent(x,slot.article)));
+        if(!group)continue;
+        const distinct=[...new Map(group.items.map(x=>[x.source,x])).values()].slice(0,3);
+        const description=distinct.map((x,i)=>
+          (i+1)+". "+String(x.source||"Uutislähde").slice(0,70)+": "+
+          String(x.title||"").slice(0,180)+" — "+
+          String(x.description||"").slice(0,400)).join("\n");
+        slot.aiAttemptedAt=now;
+        this.aiUsage.dayCount++;this.aiUsage.monthCount++;calls++;
+        this.save(); // claim quota before making a paid request
+        const result=await summarize({
+          url:"briefing:"+slot.id,title:slot.article.title,
+          description,source:"Uutisvahdin RSS-lähteet",summary:slot.article.summary,
+          briefing:true
+        });
+        if(result?.ai&&typeof result.summary==="string"){
+          const current=this.slots.find(x=>x.id===slot.id);
+          if(current&&this.clock()<current.expiresAt){
+            current.aiSummary=result.summary.slice(0,850);
+            current.aiGeneratedAt=new Date(this.clock()).toISOString();
+            this.save();
+          }
+        }
+      }
+      return this.get();
+    };
+    this.enriching=run().finally(()=>{this.enriching=null;});
+    return this.enriching;
   }
   get(){
     const now=this.clock();
