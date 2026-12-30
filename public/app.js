@@ -91,6 +91,9 @@ function showDailyDigest(){
   }else if(d.status==="no_api_key"){
     target.textContent="Tekoälykatsausta ei voi vielä muodostaa, koska palvelimen AI-yhteyttä ei ole määritetty.";
     meta.textContent="Tarkista ylläpitäjänä Renderin OPENAI_API_KEY. Muut uutiset toimivat myös ilman AI:ta.";
+  }else if(d.status==="error"){
+    target.textContent="AI-katsausta ei saatu muodostettua: "+String(d.message||"Tuntematon palveluvirhe.");
+    meta.textContent="Uutisia voi silti lukea alla olevista listoista. Uusi katsaus yritetään muodostaa myöhemmässä uutispäivityksessä.";
   }else{
     target.textContent=briefingStatus?.recent24h===0
       ?"Viimeiseltä 24 tunnilta ei ole riittävästi uutisia katsauksen muodostamiseen."
@@ -100,7 +103,7 @@ function showDailyDigest(){
 }
 function refreshDigestWhenReady(){
   if(digestTimer){clearTimeout(digestTimer);digestTimer=null;}
-  if(currentDigest?.status==="ready"||currentDigest?.status==="no_api_key"||digestPolls>=5)return;
+  if(["ready","no_api_key","error"].includes(currentDigest?.status)||digestPolls>=5)return;
   digestTimer=setTimeout(async()=>{
     digestTimer=null;digestPolls++;
     try{
