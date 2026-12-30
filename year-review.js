@@ -52,6 +52,23 @@ function coverage(archive){
   }
   return {start:new Date(min).toISOString(),end:new Date(max).toISOString(),months:months.size};
 }
+function evidenceFallback(archive,now){
+  // Clear, source-backed partial overview when AI or Wikipedia retrieval is
+  // unavailable. Never describe a few days' RSS as a complete 12-month recap.
+  const selected=selectYearEvents(archive,now);
+  const byMonth=new Map();
+  for(const item of selected){
+    const month=monthOf(item);
+    const list=byMonth.get(month)||[];
+    if(list.length<2)list.push(item);
+    byMonth.set(month,list);
+  }
+  const picked=[...byMonth.entries()].sort((a,b)=>a[0].localeCompare(b[0]))
+    .flatMap(([month,items])=>items.slice(0,1).map(item=>({
+      month,title:item.title.slice(0,170),source:item.source
+    }))).slice(-12);
+  return picked;
+}
 class YearReview {
   constructor({file=process.env.YEAR_REVIEW_STATE_FILE||path.join(process.cwd(),"data","year-review.json"),clock=Date.now}={}){
     this.file=file;this.clock=clock;this.archive=[];this.summary=null;this.generatedAt=null;
@@ -120,11 +137,15 @@ class YearReview {
     const range=coverage(this.archive),now=this.clock();
     const summaryValid=Boolean(this.summary&&this.generatedAt&&
       Date.parse(this.generatedAt)>now-35*24*3600000);
+    const fallback=summaryValid?[]:evidenceFallback(this.archive,now);
     const result={
-      status:summaryValid?"ready":!this.archive.length?"collecting":
+      status:summaryValid?"ready":fallback.length?"partial":
+        !this.archive.length?(this.externalErrors.length?"source_error":"collecting"):
         !process.env.OPENAI_API_KEY?.trim()?"no_api_key":this.active?"generating":
         this.lastError?"error":"pending",
       summary:summaryValid?this.summary:null,
+      keyEvents:summaryValid?[]:fallback,
+      aiGenerated:summaryValid,
       generatedAt:summaryValid?this.generatedAt:null,
       coverageStart:range?.start||null,
       coverageEnd:range?.end||null,
@@ -134,7 +155,7 @@ class YearReview {
       externalFetchedAt:this.externalFetchedAt,
       sourceErrors:this.externalErrors.slice(),
       partial:!range||range.start>new Date(now-YEAR_MS+35*24*3600000).toISOString(),
-      message:this.lastError
+      message:this.lastError||(this.externalErrors.length?this.externalErrors.join("; "):null)
     };
     return result;
   }

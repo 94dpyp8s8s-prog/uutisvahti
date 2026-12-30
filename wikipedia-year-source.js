@@ -5,13 +5,14 @@
 const cheerio=require("cheerio");
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const SOURCE_TTL=7*24*3600*1000;
-const MAX_HTML=2800000;
+const MAX_HTML=9000000;
 function parseAnnualEvents(html,year,now=Date.now()){
   const $=cheerio.load(html);
   const items=[];
   const headings=$("h2,h3,h4").toArray();
   for(const heading of headings){
-    const month=MONTHS.find(m=>$(heading).text().trim().replace(/\s*\[.*$/,"")===m);
+    const month=MONTHS.find(m=>$(heading).text().trim().replace(/\s*\[.*$/,"")
+      .replace(/\s*\[edit\]$/i,"").trim()===m);
     if(!month)continue;
     const monthIndex=MONTHS.indexOf(month);
     // Month headings inside the "Events" section are followed by bullet lists.
@@ -53,20 +54,32 @@ async function loadWikipediaYearEvents(now=Date.now(),fetcher=globalThis.fetch){
     const page="https://en.wikipedia.org/wiki/"+year;
     const url="https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&page="+year;
     try{
-      const response=await fetcher(url,{
-        headers:{"User-Agent":"Uutisvahti/1.0 (https://uutisvahti.onrender.com; annual news recap)",
-          "Accept":"application/json"},
-        signal:AbortSignal.timeout(10000)
-      });
-      if(!response.ok)throw Error("Wikipedia HTTP "+response.status);
-      const length=Number(response.headers?.get?.("content-length")||0);
-      if(length>MAX_HTML)throw Error("Wikipedia-vastaus liian suuri");
-      const data=await response.json();
-      const html=data?.parse?.text;
-      if(typeof html!=="string"||html.length>MAX_HTML||!html.trim())
-        throw Error("Wikipedia ei palauttanut tapahtumaluetteloa");
-      const parsed=parseAnnualEvents(html,year,now);
-      if(!parsed.length)throw Error("Wikipedia-sivun tapahtumia ei voitu jäsentää");
+      const headers={"User-Agent":"Uutisvahti/1.5 (https://uutisvahti.onrender.com; contact via site)",
+        "Api-User-Agent":"Uutisvahti/1.5 (https://uutisvahti.onrender.com; contact via site)"};
+      const requests=[
+        {url:"https://en.wikipedia.org/w/rest.php/v1/page/"+year+"/html",format:"html"},
+        {url,format:"json"}
+      ];
+      let parsed=[],lastError=null;
+      for(const request of requests){
+        try{
+          const response=await fetcher(request.url,{
+            headers:{...headers,"Accept":request.format==="html"?"text/html":"application/json"},
+            signal:AbortSignal.timeout(14000)
+          });
+          if(!response.ok)throw Error("Wikipedia HTTP "+response.status);
+          const length=Number(response.headers?.get?.("content-length")||0);
+          if(length>MAX_HTML)throw Error("Wikipedia-vastaus liian suuri");
+          const body=request.format==="html"?await response.text():await response.json();
+          const html=request.format==="html"?body:body?.parse?.text;
+          if(typeof html!=="string"||html.length>MAX_HTML||!html.trim())
+            throw Error("Wikipedia ei palauttanut tapahtumaluetteloa");
+          parsed=parseAnnualEvents(html,year,now);
+          if(!parsed.length)throw Error("Wikipedia-sivun tapahtumia ei voitu jäsentää");
+          break;
+        }catch(error){lastError=error;}
+      }
+      if(!parsed.length)throw lastError||Error("Wikipedian tapahtumia ei löydy");
       items.push(...parsed);urls.push(page);
     }catch(error){errors.push(year+": "+String(error.message||error).slice(0,140));}
   }

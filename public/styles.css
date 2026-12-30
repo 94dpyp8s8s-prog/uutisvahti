@@ -916,3 +916,27 @@ body.settings-visible{overflow:hidden}
 @media(max-width:700px){
   #news-layout>.annual-digest{grid-column:auto}
 }
+
+
+/* Editable personal RSS sections and graceful source-backed yearly highlights. */
+.custom-feed-editor{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.custom-feed-editor .source-choice{flex:1;min-width:160px}
+.custom-feed-editor .feed-edit{border:1px solid var(--line);border-radius:8px;
+  min-height:36px;padding:7px 10px;background:var(--paper);color:var(--ink);
+  font-size:12px;font-weight:800;cursor:pointer}
+.custom-feed-edit-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  flex:0 0 100%;width:100%;margin-top:7px;border-top:1px solid var(--line);padding-top:12px}
+.custom-feed-edit-form[hidden]{display:none!important}
+.custom-feed-edit-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;
+  font-weight:750;color:var(--ink);min-width:0}
+.custom-feed-edit-form input,.custom-feed-edit-form select{width:100%;min-width:0;
+  min-height:41px;border:1px solid var(--line);border-radius:8px;padding:8px;
+  background:var(--white);color:var(--ink)}
+.custom-feed-edit-form button{min-height:40px;border:1px solid var(--line);
+  border-radius:8px;padding:8px 10px;background:var(--paper);color:var(--ink);font-weight:750}
+.year-review-events{padding:0 0 0 23px;margin:12px 0 0;text-align:left}
+.year-review-events li{margin:8px 0;font-size:14px;line-height:1.55}
+@media(max-width:550px){
+ .custom-feed-edit-form{grid-template-columns:1fr}
+ .year-review-events li{font-size:13px}
+}
