@@ -205,7 +205,7 @@ test("annual timeline UI uses a single vertical line with month headings and sta
   assert.ok(styles.includes(".year-timeline-track:before"));
   assert.ok(styles.includes("flex-direction:column"));
   assert.ok(!styles.includes("grid-template-columns:repeat(12,"));
-  assert.ok(!styles.includes("overflow-x:auto"));
+  assert.ok(styles.includes(".year-timeline-scroll{width:100%;max-width:100%;min-width:0;overflow:visible}"));
   assert.equal($("#year-review-text").length,0);
   assert.ok(app.includes("function yearTimelineShortTitle"));
   assert.ok(app.includes('link.title=String(entry.title)'));
