@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192.png">
-  <link rel="stylesheet" href="/styles.css?v=2.1.1">
+  <link rel="stylesheet" href="/styles.css?v=2.2.0">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -23,10 +23,32 @@
   <main class="shell">
     
 
+    <nav class="app-tabs" aria-label="Uutisvahdin näkymät">
+      <button type="button" class="app-tab active" data-tab="news" aria-controls="view-news" aria-current="page"><span class="tab-symbol" aria-hidden="true">▤</span><span>Uutiset</span></button>
+      <button type="button" class="app-tab" data-tab="map" aria-controls="view-map"><span class="tab-symbol" aria-hidden="true">⌖</span><span>Kartta</span></button>
+      <button type="button" class="app-tab" data-tab="my" aria-controls="view-my"><span class="tab-symbol" aria-hidden="true">☆</span><span>Omat</span></button>
+    </nav>
+    <section id="view-news" class="view-panel" aria-label="Uutiset">
+      <p class="news-intro">Päivän tärkeimmät uutiset yhdellä silmäyksellä.</p>
     <section class="snapshot">
       <div class="section-head"><div><h2 id="snapshot-title">Kolme tärkeintä</h2></div><span class="counter">1–3</span></div>
       <div id="top" class="top-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
     </section>
+    <div class="news-columns">
+    <section class="news-section">
+      <div class="section-head"><div><div class="eyebrow">KOTIMAA</div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
+      <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
+      <button id="more-fi" class="more-news" type="button" hidden>Näytä lisää ↓</button>
+    </section>
+    <section class="news-section">
+      <div class="section-head"><div><div class="eyebrow">KANSAINVÄLINEN</div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
+      <div id="world" class="news-list"><div class="loading">Haetaan ulkomaan uutisia…</div></div>
+      <button id="more-world" class="more-news" type="button" hidden>Näytä lisää ↓</button>
+    </section>
+    </div>
+
+    </section>
+    <section id="view-map" class="view-panel" aria-label="Uutiskartta" hidden>
     <section class="map-section">
       <div class="section-head"><div><h2>Uutiskartta</h2></div></div>
       <div class="map-tools">
@@ -43,19 +65,13 @@
       <div id="map-note" class="map-note" role="status" hidden></div>
       <div id="map-results" class="map-results" aria-live="polite"></div>
     </section>
-    <div class="news-columns">
-    <section class="news-section">
-      <div class="section-head"><div><div class="eyebrow">KOTIMAA</div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
-      <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
-      <button id="more-fi" class="more-news" type="button" hidden>Näytä lisää ↓</button>
     </section>
-    <section class="news-section">
-      <div class="section-head"><div><div class="eyebrow">KANSAINVÄLINEN</div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
-      <div id="world" class="news-list"><div class="loading">Haetaan ulkomaan uutisia…</div></div>
-      <button id="more-world" class="more-news" type="button" hidden>Näytä lisää ↓</button>
-    </section>
-    </div>
-
+    <section id="view-my" class="view-panel" aria-label="Omat uutiset ja asetukset" hidden>
+      <section class="saved-section" aria-labelledby="saved-heading">
+        <div class="section-head"><div><h2 id="saved-heading">Tallennetut uutiset</h2></div><span class="counter" id="saved-count">0 UUTISTA</span></div>
+        <p class="saved-help">Tallenna kiinnostavat uutiset kirjanmerkistä. Ne säilyvät tässä laitteessa.</p>
+        <div id="saved-news" class="news-list"><div class="empty">Ei vielä tallennettuja uutisia.</div></div>
+      </section>
     <section class="ai-status-section" aria-labelledby="ai-status-title">
       <details class="ai-status-details">
         <summary id="ai-status-title">Tekoälytiivistelmien tila</summary>
@@ -86,12 +102,13 @@
       </details>
       <details class="feed-manager" id="source-catalog"><summary>Valitse aktiiviset uutislähteet</summary><div id="source-list">Ladataan lähdeluetteloa…</div></details>
     </section>
+    </section>
     <aside id="iphone-install" class="iphone-install" hidden aria-label="Asenna Uutisvahti iPhoneen">
       <div><strong>Uutisvahti iPhonen aloitusnäyttöön</strong><p>Avaa Safarin jakovalikko ja valitse Lisää Koti-valikkoon. Saat Uutisvahdin omalla sovelluskuvakkeella.</p></div>
       <button id="install-dismiss" type="button" aria-label="Sulje asennusohje">×</button>
     </aside>
-    <footer><span>UUTISVAHTI · v2.1.1</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille.</span></footer>
+    <footer><span>UUTISVAHTI · v2.2.0</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille.</span></footer>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=2.1.1"></script>
+  <script src="/app.js?v=2.2.0"></script>
 </body></html>
