@@ -626,7 +626,7 @@ function openNewsReader(key){
   const summary=directNewsText(response?.summary||item.offlineSummary||item.summary||item.description)||
     "Tiivistelmää ei ole saatavilla. Lue alkuperäinen uutinen.";
   const provenance=response?.ai?
-    (response.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä artikkelista":"AI-tiivistelmä RSS-kuvauksesta")
+    (response.scope==="Alkuperäinen artikkeli"?"Yhteenveto":"Yhteenveto")
     :item.offlineSummary?"Tallennettu tiivistelmä":"Kuvaus";
   const related=EXPERIENCE.eventTimeline(currentData?
     [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
@@ -665,13 +665,13 @@ function paintSummary(key,result){
     }
     if(label)label.textContent=result.ai
       ?result.scope==="Alkuperäinen artikkeli"
-        ?"AI-tiivistelmä alkuperäisestä uutisartikkelista"
+        ?"Yhteenveto"
         :"AI-tiivistelmä RSS-kuvauksesta · alkuperäistä artikkelia ei saatu luettua"
-      :"RSS-kuvaus · AI ei käytössä";
+      :"Kuvaus";
     const note=details.querySelector(".summary-error");
     if(note){
       note.textContent=result.articleUnavailable
-        ?"Alkuperäisen artikkelin lukeminen ei onnistunut ("+String(result.reason||"julkaisijan rajoitus").slice(0,160)+"). Tiivistelmä perustuu RSS-kuvaukseen."
+        ?"Alkuperäisen artikkelin lukeminen ei onnistunut ("+String(result.reason||"julkaisijan rajoitus").slice(0,160)+"). Tiivistelmä perustuu uutisen kuvaukseen."
         :result.ai?"":result.reason||"Tekoälytiivistystä ei ollut saatavilla.";
       note.hidden=Boolean(result.ai&&!result.articleUnavailable);
     }
