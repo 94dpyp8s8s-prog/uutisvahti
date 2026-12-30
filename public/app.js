@@ -97,7 +97,9 @@ function renderCurrent(){
     const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
     const provisional=entry.provisional===true;
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
-    if(aiReady)aiSummaries.set(articleKey(item),{ai:true,summary:entry.aiSummary,scope:"Usean RSS-lähteen tilannekuva"});
+    // A prepared RSS event brief is shown here as a preview. Do not store it
+    // in the article-expansion summary cache: opening the headline must fetch
+    // and summarize the original publisher article when available.
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
     const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä ei vielä saatavilla";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
@@ -243,11 +245,17 @@ function paintSummary(key,result){
     if(details.dataset.articleKey!==key)continue;
     const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
     if(text&&typeof result.summary==="string")text.textContent=result.summary;
-    if(label)label.textContent=result.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus · AI ei käytössä";
+    if(label)label.textContent=result.ai
+      ?result.scope==="Alkuperäinen artikkeli"
+        ?"AI-tiivistelmä alkuperäisestä uutisartikkelista"
+        :"AI-tiivistelmä RSS-kuvauksesta · alkuperäistä artikkelia ei saatu luettua"
+      :"RSS-kuvaus · AI ei käytössä";
     const note=details.querySelector(".summary-error");
     if(note){
-      note.textContent=result.ai?"":result.reason||"Tekoälytiivistystä ei ollut saatavilla.";
-      note.hidden=Boolean(result.ai);
+      note.textContent=result.articleUnavailable
+        ?"Alkuperäisen artikkelin lukeminen ei onnistunut. Tiivistelmä perustuu RSS-kuvaukseen."
+        :result.ai?"":result.reason||"Tekoälytiivistystä ei ollut saatavilla.";
+      note.hidden=Boolean(result.ai&&!result.articleUnavailable);
     }
   }
 }
@@ -312,7 +320,9 @@ function card(item,index,plainNumber=false){
   const cachedSummary=aiSummaries.get(key);
   const summary=cachedSummary?.summary||item.summary||item.description||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
-  const summaryLabel=cachedSummary?.ai?(cachedSummary.scope==="Usean RSS-lähteen tilannekuva"?"AI:n koostama RSS-tilannekuva":"AI-tiivistelmä RSS-kuvauksesta"):"RSS-kuvaus";
+  const summaryLabel=cachedSummary?.ai
+    ?(cachedSummary.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä uutisartikkelista":"AI-tiivistelmä RSS-kuvauksesta")
+    :"RSS-kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
   return `<article class="news-item${read?" is-read":""}">
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
