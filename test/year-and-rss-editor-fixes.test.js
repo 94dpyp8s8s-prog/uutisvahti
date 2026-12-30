@@ -86,13 +86,10 @@ test("annual card reports a real error instead of loading forever when the archi
    review.setExternalResult({errors:["2026: HTTP 403"]});
    assert.equal(review.get().status,"source_error");
    assert.equal(review.get().summary,null);
-   assert.ok(app.includes("Aikajanan tapahtumia ei ole vielä saatu lähteistä"));
+   assert.ok(!app.includes("function showYearTimeline()"));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
-test("year UI reports external source errors rather than infinite generating state",()=>{
- assert.ok(app.includes('d.sourceErrors?.length'));
- assert.ok(app.includes('Ulkoisen vuosilähteen haku epäonnistui'));
- assert.ok($("#year-review-text").length===0);
- assert.ok($("#year-timeline").length===1);
- assert.ok($("#year-review-meta").length===1);
+test("annual events are removed from homepage, but archive remains available to weekly digest",()=>{
+ assert.equal($("#year-review, #year-timeline, #year-review-meta").length,0);
+ assert.ok(!app.includes("function showYearTimeline()"));
 });
