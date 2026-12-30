@@ -92,13 +92,17 @@ function renderMap(items){
   allNewsForMap=items||[];
   if(!window.L){$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
   if(!newsMap){newsMap=L.map("news-map",{scrollWheelZoom:false}).setView([25,10],2);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(newsMap);mapLayers=L.layerGroup().addTo(newsMap);}
-  mapLayers.clearLayers();markers.clear();const groups=new Map();
+  mapLayers.clearLayers();markers.clear();const groups=new Map(),sourceOccurrences=new Map();
   for(const item of visibleNews()){
 
     if(item.sourceLocation && Number.isFinite(item.sourceLocation.lat) && Number.isFinite(item.sourceLocation.lon)){
-      const p=item.sourceLocation, pin=L.divIcon({
+      const p=item.sourceLocation;
+      const sk=`${p.lat},${p.lon}`,si=sourceOccurrences.get(sk)||0;
+      sourceOccurrences.set(sk,si+1);
+      const angle=si*2.39996323,dx=si===0?0:Math.round((13+Math.floor(si/8)*9)*Math.cos(angle)),dy=si===0?0:Math.round((13+Math.floor(si/8)*9)*Math.sin(angle));
+      const pin=L.divIcon({
         className:"",html:`<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`,
-        iconSize:[22,22],iconAnchor:[11,11]
+        iconSize:[22,22],iconAnchor:[11-dx,11-dy]
       });
       const marker=L.marker([p.lat,p.lon],{icon:pin,title:`Uutismedia: ${item.source} (${p.name})`}).addTo(mapLayers);
       marker.bindPopup(`<div class="map-popup"><strong>Uutismedia: ${esc(item.source)}</strong><p>Sijainti: ${esc(p.name)}</p><article><strong>${esc(item.title)}</strong><p>${esc(item.summary||item.description||"")}</p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></article></div>`);
@@ -122,7 +126,7 @@ function renderMap(items){
   const mapPositions=[...groups.values()].map(({p})=>[p.lat,p.lon]);
   for(const item of visibleNews())if(item.sourceLocation)mapPositions.push([item.sourceLocation.lat,item.sourceLocation.lon]);
   if(mapPositions.length)newsMap.fitBounds(L.latLngBounds(mapPositions).pad(.18),{maxZoom:5});else newsMap.setView([25,10],2);
-  $("map-note").textContent=`${groups.size} uutispaikkaa · ${visibleNews().length} lähdemerkintää. Täytetty = uutispaikka, rengas = uutismedia.`;
+  $("map-note").textContent=`${groups.size} uutispaikkaa · ${visibleNews().filter(x=>x.sourceLocation).length} mediapistettä. Täytetty = uutispaikka, rengas = uutismedia.`;
 
 }
 function setCategory(category){
