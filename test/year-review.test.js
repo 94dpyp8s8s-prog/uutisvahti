@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const os=require("node:os");
 const cheerio=require("cheerio");
-const {YearReview,selectYearEvents}=require("../year-review");
+const {YearReview,selectYearEvents,selectTimelineEvents}=require("../year-review");
 const {parseAnnualEvents,loadWikipediaYearEvents}=require("../wikipedia-year-source");
 const now=Date.parse("2026-12-30T12:00:00Z");
 function page(){
@@ -163,4 +163,41 @@ test("public Wikipedia HTML is used when both API endpoints fail",async()=>{
   assert.ok(calls.some(url=>url.endsWith("/wiki/2026")));
   assert.ok(result.items.some(item=>item.date.startsWith("2026-03-12")));
   assert.ok(result.urls.some(url=>url.endsWith("/wiki/2026")));
+});
+
+
+test("timeline shows at least 30 distinct dated events across 12 months when archive supports it",()=>{
+  const now=Date.parse("2026-12-30T12:00:00Z");
+  const items=[];
+  for(let month=1;month<=12;month++){
+    for(let n=1;n<=4;n++)items.push({
+      title:"Significant international event "+month+"-"+n+" brings a major policy change",
+      date:new Date(Date.UTC(2026,month-1,n+1)).toISOString(),
+      url:"https://en.wikipedia.org/wiki/2026",
+      source:"Wikipedia – 2026",importance:20-n
+    });
+  }
+  const picked=selectTimelineEvents(items,now);
+  assert.ok(picked.length>=30);
+  assert.equal(new Set(picked.map(item=>item.date.slice(0,7))).size,12);
+  assert.ok(picked.every(item=>item.title&&item.url&&item.source&&item.date));
+  assert.deepEqual(picked.map(item=>item.date),picked.map(item=>item.date).sort());
+});
+test("timeline never fabricates extra events to reach 30",()=>{
+  const now=Date.parse("2026-12-30T12:00:00Z");
+  const item={title:"A major international treaty was approved.",date:"2026-08-15T00:00:00Z",
+    source:"Archive",url:"https://example.com/event",importance:15};
+  assert.equal(selectTimelineEvents([item],now).length,1);
+});
+test("annual timeline UI has one scrollable bottom axis and collision-free month columns",()=>{
+  const styles=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
+  assert.equal($("#year-timeline[role='region']").length,1);
+  assert.equal($("#year-timeline-count").length,1);
+  assert.ok(app.includes("function showYearTimeline()"));
+  assert.ok(app.includes("showYearTimeline();"));
+  assert.ok(app.includes("year-timeline-track"));
+  assert.ok(app.includes("year-timeline-event"));
+  assert.ok(styles.includes("grid-template-columns:repeat(12,"));
+  assert.ok(styles.includes("overflow-x:auto"));
+  assert.ok(styles.includes("border-top:3px solid"));
 });
