@@ -17,6 +17,7 @@ function parseAnnualEvents(html,year,now=Date.now()){
     const wrapper=$(heading).parent().hasClass("mw-heading")
       ?$(heading).parent():$(heading);
     const siblings=wrapper.nextUntil("h2,h3,h4,.mw-heading2,.mw-heading3,.mw-heading4");
+    // Wikipedia may wrap the event lists inside divs or put them directly after the heading.
     const lists=siblings.find("ul,ol").add(siblings.filter("ul,ol"));
     const emit=(day,description)=>{
       const eventTime=Date.UTC(year,monthIndex,Number(day));
@@ -66,14 +67,15 @@ async function loadWikipediaYearEvents(now=Date.now(),fetcher=globalThis.fetch){
         {url:"https://en.wikipedia.org/w/rest.php/v1/page/"+year+"/html",format:"html"},
         {url,format:"json"},
         // Third path also works if Wikimedia disables both REST and Action APIs.
-        {url:page,format:"html"}
+        {url:page,format:"html"},
+        {url:"https://en.m.wikipedia.org/wiki/"+year,format:"html"}
       ];
       let parsed=[],lastError=null;
       for(const request of requests){
         try{
           const response=await fetcher(request.url,{
             headers:{...headers,"Accept":request.format==="html"?"text/html":"application/json"},
-            signal:AbortSignal.timeout(14000)
+            signal:AbortSignal.timeout(9000)
           });
           if(!response.ok)throw Error("Wikipedia HTTP "+response.status);
           const length=Number(response.headers?.get?.("content-length")||0);
