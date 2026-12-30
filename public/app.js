@@ -525,6 +525,7 @@ function applyNewsOrder(){
     const el=document.querySelector('[data-news-section="'+key+'"]');
     if(el){el.style.order=String(i);el.classList.toggle("news-layout-first",i===0);}
   });
+  $("news-layout").classList.toggle("news-layout-custom",newsOrder.some((key,i)=>key!==defaultNewsOrder[i]));
   const list=$("settings-news-order");
   if(!list)return;
   list.innerHTML=newsOrder.map((key,i)=>'<div class="settings-order-row">'+
@@ -579,7 +580,13 @@ function initializeSettings(){
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
   $("settings-overlay").addEventListener("click",()=>setSettingsOpen(false));
   document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&!$("settings-panel").hidden)setSettingsOpen(false);
+    if($("settings-panel").hidden)return;
+    if(event.key==="Escape"){setSettingsOpen(false);return;}
+    if(event.key!=="Tab")return;
+    const items=[...$("settings-panel").querySelectorAll('button:not(:disabled),select:not(:disabled)')];
+    const first=items[0],last=items[items.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   });
   $("theme-choice").addEventListener("change",e=>setTheme(e.target.value));
   $("settings-map-style").addEventListener("change",e=>updateMapStyle(e.target.value));
