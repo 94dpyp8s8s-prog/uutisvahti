@@ -15,6 +15,19 @@ const cityLocations={
 const customStorageKey="uutisvahti-custom-feeds-v1";
 const disabledSourceKey="uutisvahti-disabled-sources-v1";
 let availableSources=[];
+const SORT_KEY="uutisvahti-sort-order-v1";
+let sortMode=(()=>{try{return localStorage.getItem(SORT_KEY)==="latest"?"latest":"important";}catch{return "important";}})();
+const PAGE_SIZE=5;
+const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
+let currentData=null;
+const newsTimestamp=item=>Date.parse(item.date)||0;
+const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
+function compareNews(a,b){
+  return sortMode==="latest"
+    ? seenTimestamp(b)-seenTimestamp(a)||newsTimestamp(b)-newsTimestamp(a)
+    : (b.importance||0)-(a.importance||0)||newsTimestamp(b)-newsTimestamp(a);
+}
+
 function disabledSources(){
   try{const values=JSON.parse(localStorage.getItem(disabledSourceKey)||"[]");
     return new Set(Array.isArray(values)?values.filter(s=>typeof s==="string"):[]);}
@@ -51,13 +64,40 @@ async function loadPersonalNews(){
   }catch(e){return {items:[],errors:[e.message]};}
 }
 function normalizeNews(d,custom){
-  const combined=[...(d.fi||[]),...(d.world||[]),...(custom.items||[])].filter(item=>sourceActive(item.sourceUrl || (availableSources.find(s=>s.source===item.source)||customFeeds().find(s=>s.source===item.source))?.url || ""));
+  const combined=[...(d.fi||[]),...(d.world||[]),...(custom.items||[])]
+    .filter(item=>sourceActive(item.sourceUrl || (availableSources.find(s=>s.source===item.source)||customFeeds().find(s=>s.source===item.source))?.url || ""));
   const unique=[...new Map(combined.map(x=>[articleKey(x),x])).values()];
-  unique.sort((a,b)=>(b.importance||0)-(a.importance||0));
-  return {fi:unique.filter(x=>x.region==="fi").slice(0,5),
-    world:unique.filter(x=>x.region==="world").slice(0,5),
-    top:unique.slice(0,3)};
+  unique.sort(compareNews);
+  const recent=unique.filter(item=>Date.now()-newsTimestamp(item)<=24*3600*1000 && newsTimestamp(item)<=Date.now()+3600*1000);
+  return {
+    fi:unique.filter(x=>x.region==="fi"),
+    world:unique.filter(x=>x.region==="world"),
+    top:recent.slice(0,3)
+  };
 }
+function renderCurrent(){
+  if(!currentData)return;
+  const {fi,world,top}=currentData;
+  const visibleFi=fi.slice(0,visibleCounts.fi);
+  const visibleWorld=world.slice(0,visibleCounts.world);
+  const mapNews=[...new Map([...top,...visibleFi,...visibleWorld].map(item=>[articleKey(item),item])).values()];
+  articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
+  $("top").innerHTML=top.length?top.map((item,i)=>card(item,i,true)).join("")
+    :'<div class="empty">Viimeiseltä 24 tunnilta ei löytynyt uutisia valituista lähteistä.</div>';
+  renderList("fi",visibleFi);
+  renderList("world",visibleWorld);
+  const fiButton=$("more-fi"),worldButton=$("more-world");
+  fiButton.hidden=fi.length<=visibleCounts.fi;
+  worldButton.hidden=world.length<=visibleCounts.world;
+  fiButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,fi.length-visibleCounts.fi)} uutista) ↓`;
+  worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,world.length-visibleCounts.world)} uutista) ↓`;
+  $("fi-count").textContent=`${visibleFi.length} / ${fi.length} UUTISTA`;
+  $("world-count").textContent=`${visibleWorld.length} / ${world.length} UUTISTA`;
+  $("snapshot-title").textContent=sortMode==="latest"?"Kolme viimeisintä":"Kolme tärkeintä";
+  $("sort-order").value=sortMode;
+  renderMap(mapNews);
+}
+
 function setupFeedEditor(){
   renderCustomFeeds();
   $("feed-form").addEventListener("submit",e=>{
@@ -94,7 +134,7 @@ const articleKey=item=>String(item.url||item.title);
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
 const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
 function card(item,index,plainNumber=false){return `<article class="news-item"><div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div><div><h3 class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</h3><p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p><div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time>${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div><div class="meta">${(item.places||[]).map(p=>`<button class="place-link" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("")}</div></div></article>`;}
-function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Tähän osioon ei löytynyt riittävästi viimeisen 24 tunnin uutisia.</div>';}
+function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Valituista lähteistä ei löytynyt uutisia viimeisen seitsemän vuorokauden ajalta.</div>';}
 let newsMap;
 let allNewsForMap=[];
 let activeCategory="all";
@@ -142,34 +182,31 @@ function renderMap(items){
     if(item.sourceLocation)addPin(item.sourceLocation,item,"source");
   }
   let eventCount=0,sourceCount=0;
+  // Each geographic coordinate is the tip of a leader line; all markers
+  // are moved 44 CSS pixels LEFT of the actual city point, and stacked.
+  // This keeps the city label and anchor unobstructed at every zoom level.
   for(const group of groups.values()){
-    if(group.pins.length>1){
-      // A precise anchor on the map: every pin connector ends here.
-      L.circleMarker([group.p.lat,group.p.lon],{
-        radius:4,color:"#334155",weight:1.5,fillColor:"#ffffff",
-        fillOpacity:1,interactive:false,className:"pin-location-anchor"
-      }).addTo(mapLayers);
-    }
     const ordered=group.pins.sort((a,b)=>
       (a.type==="event"?0:1)-(b.type==="event"?0:1) ||
       (b.item.importance||0)-(a.item.importance||0));
     const total=ordered.length;
     ordered.forEach((pin,index)=>{
       const {p,item,type}=pin;
-      // 30 CSS pixels between dots, with the whole column centered on its location.
-      const offset=(index-(total-1)/2)*30;
+      const offset=(index-(total-1)/2)*27;
       const isSource=type==="source";
-      const size=isSource?22:20;
-      // The marker is visually shifted up/down from its real map coordinate.
-      // Draw a connector inside the marker's icon back to that true location.
-      const pinDot=isSource
+      const size=22,side=44,center=size/2;
+      const dot=isSource
         ? `<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`
         : `<span class="news-pin" style="background:${articleColor(item)}"></span>`;
-      const connector=offset===0?"":`<span aria-hidden="true" class="pin-connector" style="top:${Math.min(size/2,size/2-offset)}px;height:${Math.abs(offset)}px;background:${articleColor(item)}"></span>`;
-      const html=connector+pinDot;
+      // From the displaced dot center (center,center) to the exact city
+      // coordinate (center+side,center-offset), in local icon pixel space.
+      const svgTop=Math.min(0,-offset);
+      const svgHeight=size+Math.abs(offset);
+      const yShift=-svgTop;
+      const line=`<svg class="pin-leader" style="top:${svgTop}px" width="${side+size}" height="${svgHeight}" viewBox="0 0 ${side+size} ${svgHeight}" aria-hidden="true"><line x1="${center}" y1="${center+yShift}" x2="${center+side}" y2="${center-offset+yShift}" stroke="${articleColor(item)}" stroke-width="1.5" opacity=".8"/></svg>`;
       const icon=L.divIcon({
-        className:"news-pin-container",html,iconSize:[size,size],
-        iconAnchor:[size/2,size/2-offset]
+        className:"news-pin-container",html:line+dot,iconSize:[size,size],
+        iconAnchor:[center+side,center-offset]
       });
       const heading=isSource
         ? `Uutismedia: ${esc(item.source)} · ${esc(p.name)}`
@@ -181,10 +218,16 @@ function renderMap(items){
         markers.set(markerKey(item,p),marker);
       }
     });
+    // White center with dark outline marks the real geographic location,
+    // even when a city has just one news item.
+    L.circleMarker([group.p.lat,group.p.lon],{
+      radius:3,color:"#334155",weight:1.5,fillColor:"#fff",
+      fillOpacity:1,interactive:false,className:"pin-location-anchor"
+    }).addTo(mapLayers);
   }
   if(groups.size){
     const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
-    newsMap.fitBounds(bounds.pad(.18),{maxZoom:5});
+    newsMap.fitBounds(bounds.pad(.2),{maxZoom:5,padding:[75,65]});
   }else newsMap.setView([25,10],2);
   $("map-note").textContent=`${groups.size} sijaintia · ${eventCount} uutispaikkapistettä · ${sourceCount} mediapistettä. Saman sijainnin pisteet ja niiden yhdysviivat osoittavat kartan todelliseen sijaintiin.`;
 }
@@ -199,13 +242,19 @@ async function load(){
     const [r,custom]=await Promise.all([fetch("/api/news",{cache:"no-store"}),loadPersonalNews()]);
     if(!r.ok)throw Error("Uutisten haku epäonnistui");
     const d=await r.json();availableSources=d.sources||[];
-    const selected=normalizeNews(d,custom);
-    const mapNews=[...new Map([...selected.top,...selected.fi,...selected.world].map(item=>[articleKey(item),item])).values()];
-    articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
-    $("top").innerHTML=selected.top.length?selected.top.map((item,i)=>card(item,i,true)).join(""):'<div class="empty">Tilannekuvaa ei saatu muodostettua.</div>';
-    renderList("fi",selected.fi);renderList("world",selected.world);
-    // Include all top-three articles even if they are absent from the two five-item lists.
-    renderMap(mapNews);
+    // Personal feeds are fetched on demand. A first-seen timestamp is recorded
+    // locally to give the "latest added" choice a stable order within this browser.
+    const key="uutisvahti-personal-seen-v1";
+    let seen={};try{seen=JSON.parse(localStorage.getItem(key)||"{}");}catch{}
+    const now=new Date().toISOString();
+    for(const item of custom.items||[]){
+      const id=item.url;
+      if(!seen[id])seen[id]=now;
+      item.firstSeenAt=seen[id];
+    }
+    try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
+    currentData=normalizeNews(d,custom);
+    renderCurrent();
     renderSourceCatalog(d.sources,d.pendingSources);
     $("updated").textContent=d.updatedAt?"Viimeksi päivitetty "+fmt(d.updatedAt):"Päivitysaika ei saatavilla";
     $("status").textContent=d.error||custom.errors?.length?"Osa syötteistä ei vastannut":"Uutiskatsaus valmis";
@@ -215,10 +264,28 @@ async function load(){
     else if(customFeeds().length)msg.textContent="Omat RSS-syötteet haettu.";
   }catch(e){
     $("status").textContent="Yhteysvirhe";
-    $("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
+    if(!currentData)$("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
   }
 }
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
 $("refresh").addEventListener("click",async()=>{const b=$("refresh");b.disabled=true;b.textContent="Päivitetään…";try{await fetch("/api/refresh",{method:"POST"});}finally{await load();b.disabled=false;b.textContent="Päivitä nyt ↻";}});
+$("sort-order").value=sortMode;
+$("sort-order").addEventListener("change",e=>{
+  sortMode=e.target.value==="latest"?"latest":"important";
+  try{localStorage.setItem(SORT_KEY,sortMode);}catch{}
+  visibleCounts.fi=PAGE_SIZE;visibleCounts.world=PAGE_SIZE;
+  if(currentData){
+    currentData.fi.sort(compareNews);currentData.world.sort(compareNews);
+    const all=[...new Map([...currentData.fi,...currentData.world].map(x=>[articleKey(x),x])).values()];
+    currentData.top=all.filter(x=>Date.now()-newsTimestamp(x)<=24*3600*1000 && newsTimestamp(x)<=Date.now()+3600*1000).sort(compareNews).slice(0,3);
+  }
+  renderCurrent();
+});
+for(const region of ["fi","world"]){
+  $("more-"+region).addEventListener("click",()=>{
+    visibleCounts[region]+=PAGE_SIZE;
+    renderCurrent();
+  });
+}
 setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});

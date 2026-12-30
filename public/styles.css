@@ -117,3 +117,36 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
   position:relative;z-index:2;
 }
 .pin-location-anchor{pointer-events:none}
+
+/* v1.7: subtle map markers placed to the left of the city and connected by leaders */
+.news-pin-container{overflow:visible!important;background:transparent!important;border:none!important}
+.news-pin-container .pin-leader{position:absolute;left:0;pointer-events:none;overflow:visible;z-index:0}
+.news-pin-container .news-pin{
+  position:absolute;left:5px;top:5px;z-index:1;
+  box-sizing:border-box;width:12px;height:12px;
+  box-shadow:0 1px 5px #0005;border:1.5px solid white;
+}
+.news-pin-container .source-pin{
+  left:4px;top:4px;width:14px;height:14px;
+  background:#fff;border-width:3px;
+}
+.header-actions{flex-wrap:wrap}
+.sort-label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:750}
+.sort-label select{
+  border:1px solid var(--line);border-radius:8px;
+  background:#fff;padding:10px 12px;font:inherit;color:var(--ink);
+  max-width:210px;cursor:pointer
+}
+.more-news{display:block;width:100%;margin-top:14px;padding:12px 15px;
+  border:1px solid #b8d5c6;background:#edf5f0;color:var(--accent);
+  font-weight:800;border-radius:9px;font-size:13px;
+}
+.more-news:hover{background:#dcece3;border-color:var(--accent)}
+.more-news[hidden]{display:none}
+@media(max-width:700px){
+  .header{flex-wrap:wrap;justify-content:space-between}
+  .header-actions{gap:7px}
+  .sort-label{font-size:0}
+  .sort-label select{font-size:12px;max-width:175px;padding:9px 7px}
+  .header-actions #refresh{font-size:12px;padding:10px 9px}
+}

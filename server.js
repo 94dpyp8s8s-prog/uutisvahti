@@ -38,6 +38,9 @@ const PENDING_SOURCES = [
   {source:"NHK World",region:"world",location:{name:"Tokio",lat:35.6762,lon:139.6503}}
 ];
 
+// RSS feeds typically expose recent entries only. Retain up to 7 days in memory
+// while this server process is running. A restarted free-tier instance starts fresh.
+const HISTORY_MS=7*24*3600*1000;
 let cache = { updatedAt: null, items: [], error: null };
 let refreshing = false;
 const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -69,7 +72,10 @@ async function fetchFeed(feed) {
       region: feed.region,
       language: feed.language || (feed.region === "fi" ? "fi" : "en"),
       sourceLocation: feed.location
-    })).filter(x => x.title && x.url && Date.now() - new Date(x.date).getTime() <= 24 * 3600 * 1000);
+    })).filter(x => x.title && x.url &&
+      Number.isFinite(new Date(x.date).getTime()) &&
+      Date.now()-new Date(x.date).getTime()<=HISTORY_MS &&
+      new Date(x.date).getTime()<=Date.now()+3600*1000);
   } catch (e) {
     console.warn(`Syötteen haku epäonnistui (${feed.source}): ${e.message}`);
     return [];
@@ -139,7 +145,16 @@ async function refresh() {
   refreshing = true;
   try {
     const feeds = await Promise.all(FEEDS.map(fetchFeed));
-    const enriched = deduplicate(feeds.flat()).map(addFreeSummaryAndLocation).sort((a, b) => b.importance - a.importance);
+    const previous=new Map(cache.items.map(x=>[x.url,x]));
+    // Combine incoming RSS entries with still-valid older articles already seen.
+    const incoming=feeds.flat().map(x=>({
+      ...x,firstSeenAt:previous.get(x.url)?.firstSeenAt || new Date().toISOString()
+    }));
+    const currentUrls=new Set(incoming.map(x=>x.url));
+    const retained=cache.items.filter(x=>!currentUrls.has(x.url) &&
+      Date.now()-new Date(x.date).getTime()<=HISTORY_MS);
+    const enriched=deduplicate([...incoming,...retained])
+      .map(addFreeSummaryAndLocation).sort((a,b)=>b.importance-a.importance);
     cache = {
       updatedAt: new Date().toISOString(),
       items: enriched,
@@ -155,7 +170,7 @@ app.get("/api/news", async (_req, res) => {
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
-  const top = [...fi, ...world].sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,3);
+  const top = [...fi,...world].filter(x=>Date.now()-new Date(x.date).getTime()<=24*3600*1000).sort((a,b)=>(b.importance||0)-(a.importance||0)).slice(0,3);
   res.setHeader("Cache-Control","no-store");
   res.json({ updatedAt: cache.updatedAt, fi, world, top, error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
 });
