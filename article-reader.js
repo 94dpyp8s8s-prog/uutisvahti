@@ -61,11 +61,25 @@ async function resolvePublicHost(host){
     throw Error("Artikkelin osoite ei osoita julkiseen palvelimeen.");
   return records.find(r=>r.family===4)||records[0]; // Prefer IPv4 where IPv6 egress is unavailable.
 }
+// Node 20+ HTTPS may request DNS records using {all:true} (autoSelectFamily).
+// That callback MUST return an array of {address,family} records. Returning a
+// single string makes Node throw ERR_INVALID_IP_ADDRESS (address: undefined).
+// This helper keeps the validated public address pinned through connection.
+function pinnedLookup(record){
+  if(!record || !net.isIP(record.address) || !isPublicAddress(record.address) ||
+     net.isIP(record.address)!==record.family)
+    throw Error("Artikkelin DNS-vastaus oli virheellinen.");
+  return function(_hostname,options,callback){
+    if(typeof options==="function"){callback=options;options={};}
+    if(options?.all)callback(null,[{address:record.address,family:record.family}]);
+    else callback(null,record.address,record.family);
+  };
+}
 function fetchPage(url,hostRecord){
   return new Promise((resolve,reject)=>{
     const req=https.request(url,{
       method:"GET",
-      lookup(_hostname,_options,callback){callback(null,hostRecord.address,hostRecord.family);},
+      lookup:pinnedLookup(hostRecord),
       headers:{
         "User-Agent":"UutisvahtiNewsReader/1.1 (+https://uutisvahti.onrender.com; article summary)",
         "Accept":"text/html,application/xhtml+xml;q=0.9",
@@ -179,4 +193,4 @@ async function readOriginalArticle(value){
   }
   throw Error("Artikkelin haku epäonnistui.");
 }
-module.exports={readOriginalArticle,extractArticleText,allowedUrl,isPublicAddress,samePublisher};
+module.exports={readOriginalArticle,extractArticleText,allowedUrl,isPublicAddress,samePublisher,pinnedLookup};
