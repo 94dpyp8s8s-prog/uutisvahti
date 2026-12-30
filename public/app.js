@@ -135,10 +135,28 @@ function setSourceActive(url,active){
 
 function customFeeds(){try{const a=JSON.parse(localStorage.getItem(customStorageKey)||"[]");return Array.isArray(a)?a.slice(0,5):[];}catch{return [];}}
 function saveFeeds(feeds){localStorage.setItem(customStorageKey,JSON.stringify(feeds));renderCustomFeeds();}
+const feedCategories={
+  auto:"Automaattinen",politics:"Politiikka",economy:"Talous",
+  security:"Turvallisuus",technology:"Teknologia",environment:"Ympäristö",
+  health:"Terveys",sports:"Urheilu",culture:"Kulttuuri",other:"Muu"
+};
+const feedCategoryOptions=selected=>Object.entries(feedCategories).map(([id,label])=>
+  '<option value="'+id+'" '+(id===selected?'selected':'')+'>'+label+'</option>').join("");
 function renderCustomFeeds(){
   const target=$("custom-feed-list");if(!target)return;
   const feeds=customFeeds();
-  target.innerHTML=feeds.length?feeds.map((feed,i)=>`<div class="custom-feed-row"><label class="source-choice"><input type="checkbox" data-custom-toggle="${i}" ${sourceActive(feed.url)?"checked":""} aria-label="Aktivoi ${esc(feed.source)}"><span><strong>${esc(feed.source)}</strong><small>${esc(feed.location?.name||"")} · ${esc(feed.url)}</small></span></label><button type="button" class="feed-remove" data-remove-feed="${i}">Poista</button></div>`).join(""):"<p class='map-note'>Ei omia syötteitä.</p>";
+  target.innerHTML=feeds.length?feeds.map((feed,i)=>'<div class="custom-feed-row custom-feed-editor">'+
+    '<label class="source-choice"><input type="checkbox" data-custom-toggle="'+i+'" '+
+    (sourceActive(feed.url)?"checked":"")+' aria-label="Käytä lähdettä '+esc(feed.source)+'">'+
+    '<span><strong>'+esc(feed.source)+'</strong><small>'+esc(feed.location?.name||"")+' · '+esc(feed.url)+'</small></span></label>'+
+    '<button type="button" class="feed-edit" data-edit-feed="'+i+'" aria-label="Muokkaa RSS-lähdettä '+esc(feed.source)+'">Muokkaa</button>'+
+    '<button type="button" class="feed-remove" data-remove-feed="'+i+'">Poista</button>'+
+    '<form class="custom-feed-edit-form" data-feed-edit-form="'+i+'" hidden>'+
+      '<label>Uusi nimi<input name="name" maxlength="80" required value="'+esc(feed.source)+'"></label>'+
+      '<label>Osasto<select name="category">'+feedCategoryOptions(feed.category||"auto")+'</select></label>'+
+      '<button type="submit">Tallenna</button>'+
+      '<button type="button" data-cancel-feed="'+i+'">Peruuta</button>'+
+    '</form></div>').join(""):"<p class='map-note'>Ei omia syötteitä.</p>";
 }
 function renderSourceCatalog(sources,pending){
   const target=$("source-list");if(!target)return;
@@ -325,12 +343,13 @@ function setupFeedEditor(){
   $("feed-form").addEventListener("submit",e=>{
     e.preventDefault();
     const source=$("feed-name").value.trim(),url=$("feed-url").value.trim(),
-      region=$("feed-region").value,city=$("feed-location").value;
+      region=$("feed-region").value,city=$("feed-location").value,
+      category=$("feed-category").value;
     const message=$("feed-message"),existing=customFeeds(),coords=cityLocations[city];
     if(existing.length>=5){message.textContent="Enintään viisi omaa syötettä.";return;}
     if(!/^https:\/\/[^\s]+$/i.test(url)){message.textContent="Anna julkinen HTTPS-osoite.";return;}
     if(existing.some(f=>f.url===url)){message.textContent="Syöte on jo lisätty.";return;}
-    existing.push({source,url,region,language:region==="fi"?"fi":"en",location:{name:city,lat:coords[0],lon:coords[1]}});
+    existing.push({source,url,region,category,language:region==="fi"?"fi":"en",location:{name:city,lat:coords[0],lon:coords[1]}});
     try{saveFeeds(existing);$("feed-form").reset();message.textContent="Syöte lisätty tähän selaimeen. Haetaan uutisia…";load();}
     catch{message.textContent="Selaimen tallennustila ei ole käytettävissä.";}
   });
@@ -343,6 +362,30 @@ function setupFeedEditor(){
     const input=e.target.closest("[data-source-toggle]");if(!input)return;
     const feed=availableSources[Number(input.dataset.sourceToggle)];if(!feed)return;
     setSourceActive(feed.url,input.checked);load();
+  });
+  $("custom-feed-list").addEventListener("click",e=>{
+    const edit=e.target.closest("[data-edit-feed]");
+    const cancel=e.target.closest("[data-cancel-feed]");
+    const button=edit||cancel;if(!button)return;
+    const index=Number(edit?edit.dataset.editFeed:cancel.dataset.cancelFeed);
+    const form=$("custom-feed-list").querySelector('[data-feed-edit-form="'+index+'"]');
+    if(form)form.hidden=!edit;
+  });
+  $("custom-feed-list").addEventListener("submit",e=>{
+    const form=e.target.closest("[data-feed-edit-form]");
+    if(!form)return;
+    e.preventDefault();
+    const index=Number(form.dataset.feedEditForm),feeds=customFeeds();
+    const item=feeds[index];if(!item)return;
+    const name=String(form.elements.namedItem("name")?.value||"").trim().slice(0,80);
+    const category=String(form.elements.namedItem("category")?.value||"auto");
+    if(!name||!Object.hasOwn(feedCategories,category))return;
+    feeds[index]={...item,source:name,category};
+    try{
+      saveFeeds(feeds);
+      $("feed-message").textContent="Lähteen nimi ja osasto tallennettu.";
+      load();
+    }catch(error){$("feed-message").textContent="RSS-lähteen muokkaus ei tallentunut.";}
   });
   $("custom-feed-list").addEventListener("click",e=>{
     const button=e.target.closest("[data-remove-feed]");if(!button)return;
@@ -608,10 +651,13 @@ const categories=[
   {id:"security",label:"Turvallisuus",re:/war|military|attack|conflict|defen[cs]e|nato|ukraine|russia|sota|hyökkäys|puolustus|turvallisuus|asevoim/},
   {id:"economy",label:"Talous",re:/econom|business|market|finance|inflation|interest rate|trade|talous|yritys|pörssi|inflaatio|korko|kauppa/},
   {id:"technology",label:"Teknologia",re:/technolog|artificial intelligence|\bai\b|cyber|digital|technology|tekoäly|teknologia|digitaal|kyber/},
-  {id:"environment",label:"Ympäristö",re:/climate|environment|weather|energy|nature|ilmasto|ympäristö|sää|energia|luonto/}
+  {id:"environment",label:"Ympäristö",re:/climate|environment|weather|energy|nature|ilmasto|ympäristö|sää|energia|luonto/},
+  {id:"health",label:"Terveys",re:/health|sairau|tervey|terveys|medical|lääke|hospital/},
+  {id:"sports",label:"Urheilu",re:/sport|urheil|football|jääkiekko|olympic|olympia|kilpailu/},
+  {id:"culture",label:"Kulttuuri",re:/culture|kulttuur|elokuva|musiikki|taide|kirja|festival/}
 ];
 function categoryOf(item){
-  if(item.category && categories.some(c=>c.id===item.category)) return item.category;
+  if(item.category && (categories.some(c=>c.id===item.category)||["health","sports","culture","other"].includes(item.category))) return item.category;
   const text=`${item.title||""} ${item.summary||""} ${item.description||""}`.toLowerCase();
   return (categories.find(c=>c.re.test(text))||{id:"other"}).id;
 }
