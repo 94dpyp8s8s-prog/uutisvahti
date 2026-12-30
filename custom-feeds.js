@@ -71,7 +71,7 @@ async function readCustomFeed(feed) {
     sourceLocation:feed.location
   })).filter(x=>x.title && /^https?:\/\//i.test(x.url||"") && x.date &&
     !Number.isNaN(new Date(x.date).getTime()) &&
-    Date.now()-new Date(x.date).getTime()<=86400000 &&
+    Date.now()-new Date(x.date).getTime()<=7*86400000 &&
     new Date(x.date).getTime()<=Date.now()+3600000);
 }
 module.exports = {readCustomFeed,validateUrl};
