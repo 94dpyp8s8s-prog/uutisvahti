@@ -190,6 +190,8 @@ test("timeline never fabricates extra events to reach 30",()=>{
   assert.equal(selectTimelineEvents([item],now).length,1);
 });
 test("annual timeline UI uses a single vertical line with month headings and stacked event cards",()=>{
+  const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
   const $=cheerio.load(html);
   const styles=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
   assert.equal($("#year-timeline[role='region']").length,1);
