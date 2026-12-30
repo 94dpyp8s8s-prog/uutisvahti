@@ -117,43 +117,65 @@ const placeKey=p=>`${p.lat},${p.lon}`;
 function renderMap(items){
   allNewsForMap=items||[];
   if(!window.L){$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
-  if(!newsMap){newsMap=L.map("news-map",{scrollWheelZoom:false}).setView([25,10],2);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(newsMap);mapLayers=L.layerGroup().addTo(newsMap);}
-  mapLayers.clearLayers();markers.clear();const groups=new Map(),sourceOccurrences=new Map();
-  for(const item of visibleNews()){
-
-    if(item.sourceLocation && Number.isFinite(item.sourceLocation.lat) && Number.isFinite(item.sourceLocation.lon)){
-      const p=item.sourceLocation;
-      const sk=`${p.lat},${p.lon}`,si=sourceOccurrences.get(sk)||0;
-      sourceOccurrences.set(sk,si+1);
-      const angle=si*2.39996323,dx=si===0?0:Math.round((13+Math.floor(si/8)*9)*Math.cos(angle)),dy=si===0?0:Math.round((13+Math.floor(si/8)*9)*Math.sin(angle));
-      const pin=L.divIcon({
-        className:"",html:`<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`,
-        iconSize:[22,22],iconAnchor:[11-dx,11-dy]
-      });
-      const marker=L.marker([p.lat,p.lon],{icon:pin,title:`Uutismedia: ${item.source} (${p.name})`}).addTo(mapLayers);
-      marker.bindPopup(`<div class="map-popup"><strong>Uutismedia: ${esc(item.source)}</strong><p>Sijainti: ${esc(p.name)}</p><article><strong>${esc(item.title)}</strong><p>${esc(item.summary||item.description||"")}</p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></article></div>`);
-    }
-    for(const p of item.places||[]){
-      const key=placeKey(p);if(!groups.has(key))groups.set(key,{p,items:new Map()});groups.get(key).items.set(articleKey(item),item);
-    }
+  if(!newsMap){
+    newsMap=L.map("news-map",{scrollWheelZoom:false}).setView([25,10],2);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
+      maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(newsMap);
+    mapLayers=L.layerGroup().addTo(newsMap);
   }
-  for(const {p,items} of groups.values()){
-    const entries=[...items.values()];
-    entries.forEach((item,i)=>{
-      const angle=2*Math.PI*i/entries.length;
-      const radius=entries.length===1?0:Math.max(13,entries.length*3.5);
-      const dx=Math.round(radius*Math.cos(angle)),dy=Math.round(radius*Math.sin(angle));
-      const icon=L.divIcon({className:"",html:`<span class="news-pin" style="background:${articleColor(item)}"></span>`,iconSize:[18,18],iconAnchor:[9-dx,9-dy]});
-      const marker=L.marker([p.lat,p.lon],{icon,title:`${p.name}: ${item.title}`}).addTo(mapLayers);
-      marker.bindPopup(`<div class="map-popup"><strong>${esc(p.name)} · ${esc(p.country)}</strong><article><strong>${esc(item.title)}</strong><p>${esc(item.summary||item.description||"")}</p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></article></div>`,{maxHeight:280});
-      markers.set(markerKey(item,p),marker);
+  mapLayers.clearLayers();markers.clear();
+  // Each geographic coordinate gets a single vertical column of independent clickable markers.
+  // Source and event pins share the same column, never overlapping in a circle.
+  const groups=new Map(),itemsVisible=visibleNews();
+  function addPin(p,item,type){
+    if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return;
+    const key=placeKey(p);
+    if(!groups.has(key))groups.set(key,{p,pins:[]});
+    const group=groups.get(key);
+    const id=articleKey(item)+"|"+type;
+    if(group.pins.some(x=>x.id===id))return;
+    group.pins.push({p,item,type,id});
+  }
+  for(const item of itemsVisible){
+    for(const p of item.places||[])addPin(p,item,"event");
+    if(item.sourceLocation)addPin(item.sourceLocation,item,"source");
+  }
+  let eventCount=0,sourceCount=0;
+  for(const group of groups.values()){
+    const ordered=group.pins.sort((a,b)=>
+      (a.type==="event"?0:1)-(b.type==="event"?0:1) ||
+      (b.item.importance||0)-(a.item.importance||0));
+    const total=ordered.length;
+    ordered.forEach((pin,index)=>{
+      const {p,item,type}=pin;
+      // 30 CSS pixels between dots, with the whole column centered on its location.
+      const offset=(index-(total-1)/2)*30;
+      const isSource=type==="source";
+      const size=isSource?22:20;
+      const html=isSource
+        ? `<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`
+        : `<span class="news-pin" style="background:${articleColor(item)}"></span>`;
+      const icon=L.divIcon({
+        className:"news-pin-container",html,iconSize:[size,size],
+        iconAnchor:[size/2,size/2-offset]
+      });
+      const heading=isSource
+        ? `Uutismedia: ${esc(item.source)} · ${esc(p.name)}`
+        : `${esc(p.name)} · ${esc(p.country||"")}`;
+      const marker=L.marker([p.lat,p.lon],{icon,title:`${isSource?"Uutismedia":"Uutispaikka"}: ${p.name} – ${item.title}`}).addTo(mapLayers);
+      marker.bindPopup(`<div class="map-popup"><strong>${heading}</strong><article><strong>${esc(item.title)}</strong><p>${esc(item.summary||item.description||"")}</p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></article></div>`,{maxHeight:280});
+      if(isSource)sourceCount++;else {
+        eventCount++;
+        markers.set(markerKey(item,p),marker);
+      }
     });
   }
-  const mapPositions=[...groups.values()].map(({p})=>[p.lat,p.lon]);
-  for(const item of visibleNews())if(item.sourceLocation)mapPositions.push([item.sourceLocation.lat,item.sourceLocation.lon]);
-  if(mapPositions.length)newsMap.fitBounds(L.latLngBounds(mapPositions).pad(.18),{maxZoom:5});else newsMap.setView([25,10],2);
-  $("map-note").textContent=`${groups.size} uutispaikkaa · ${visibleNews().filter(x=>x.sourceLocation).length} mediapistettä. Täytetty = uutispaikka, rengas = uutismedia.`;
-
+  if(groups.size){
+    const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
+    newsMap.fitBounds(bounds.pad(.18),{maxZoom:5});
+  }else newsMap.setView([25,10],2);
+  $("map-note").textContent=`${groups.size} sijaintia · ${eventCount} uutispaikkapistettä · ${sourceCount} mediapistettä. Saman sijainnin pisteet ovat pystyrivissä.`;
 }
 function setCategory(category){
   activeCategory=category;
