@@ -1034,20 +1034,30 @@ function setTheme(value){
 const defaultNewsOrder=["top","fi","world","digest","year"];
 const sectionNames={digest:"Viimeiset 7 päivää",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
+const NEWS_ORDER_WEEK_MIGRATION_KEY="uutisvahti-week-after-regions-v1";
 function savedOrder(){
-  // Move only the known old default to the new editorial order.
-  // Keep the user's genuinely customized arrangement.
+  // Apply the requested editorial position once to old browser preferences.
+  // Subsequent reordering in Settings remains the user's choice.
   const legacy=["digest","year","top","fi","world"];
+  let order=defaultNewsOrder.slice();
   try{
     const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
-    if(!Array.isArray(old)||new Set(old).size!==old.length)return defaultNewsOrder.slice();
-    if(old.length===5&&old.every(key=>defaultNewsOrder.includes(key))){
-      return old.every((key,i)=>key===legacy[i])?defaultNewsOrder.slice():old;
+    if(Array.isArray(old)&&new Set(old).size===old.length&&old.every(key=>defaultNewsOrder.includes(key))){
+      if(old.length===5){
+        order=old.every((key,i)=>key===legacy[i])?defaultNewsOrder.slice():old.slice();
+      }else{
+        order=[...old,...defaultNewsOrder.filter(key=>!old.includes(key))];
+      }
     }
-    const retained=old.filter(key=>defaultNewsOrder.includes(key));
-    if(retained.length===old.length)return [...retained,...defaultNewsOrder.filter(key=>!retained.includes(key))];
+    if(localStorage.getItem(NEWS_ORDER_WEEK_MIGRATION_KEY)!=="1"){
+      order=order.filter(key=>key!=="digest");
+      const afterRegions=Math.max(order.indexOf("fi"),order.indexOf("world"));
+      order.splice(afterRegions+1,0,"digest");
+      localStorage.setItem(NEWS_ORDER_KEY,JSON.stringify(order));
+      localStorage.setItem(NEWS_ORDER_WEEK_MIGRATION_KEY,"1");
+    }
   }catch{}
-  return defaultNewsOrder.slice();
+  return order;
 }
 function savedHidden(){
   try{
