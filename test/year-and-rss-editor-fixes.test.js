@@ -57,8 +57,8 @@ test("12-month overview has a truthful source-backed fallback when AI is unavail
    assert.equal(result.keyEvents.length,2);
    assert.equal(result.aiGenerated,false);
    assert.ok(result.partial);
-   assert.ok(app.includes('d.status==="partial"'));
-   assert.ok(app.includes('document.createElement("ol")'));
+   assert.ok(app.includes("function showYearTimeline()"));
+   assert.ok(app.includes("timelineEvents"));
  }finally{
    if(before!==undefined)process.env.OPENAI_API_KEY=before;
    fs.rmSync(dir,{recursive:true,force:true});
@@ -86,12 +86,13 @@ test("annual card reports a real error instead of loading forever when the archi
    review.setExternalResult({errors:["2026: HTTP 403"]});
    assert.equal(review.get().status,"source_error");
    assert.equal(review.get().summary,null);
-   assert.ok(app.includes('d.status==="source_error"'));
+   assert.ok(app.includes("Aikajanan tapahtumia ei ole vielä saatu lähteistä"));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test("year UI reports external source errors rather than infinite generating state",()=>{
  assert.ok(app.includes('d.sourceErrors?.length'));
  assert.ok(app.includes('Ulkoisen vuosilähteen haku epäonnistui'));
- assert.ok($("#year-review-text").length===1);
+ assert.ok($("#year-review-text").length===0);
+ assert.ok($("#year-timeline").length===1);
  assert.ok($("#year-review-meta").length===1);
 });
