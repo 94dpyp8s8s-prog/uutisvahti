@@ -214,73 +214,70 @@ function showDailyDigest(){
 function showYearTimeline(){
   const target=$("year-timeline"),count=$("year-timeline-count");
   if(!target||!count)return;
-  const now=new Date(),start=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-11,1));
-  const events=Array.isArray(currentYearReview?.timelineEvents)
-    ?currentYearReview.timelineEvents.filter(item=>item&&Number.isFinite(Date.parse(item.date))):[];
-  const byMonth=new Map();
-  for(const item of events){
-    const key=String(item.date).slice(0,7);
-    if(!byMonth.has(key))byMonth.set(key,[]);
-    byMonth.get(key).push(item);
-  }
+  // Latest events appear first, with one continuous vertical axis.
+  const now=Date.now();
+  const earliest=now-365*24*3600000;
+  const events=(Array.isArray(currentYearReview?.timelineEvents)
+    ?currentYearReview.timelineEvents:[])
+    .filter(item=>item&&item.title&&Number.isFinite(Date.parse(item.date))&&
+      Date.parse(item.date)>earliest&&Date.parse(item.date)<=now+3600000)
+    .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   target.replaceChildren();
   count.textContent=events.length+" tapahtumaa"+(events.length<30?" · aineistoa on alle 30":"");
+  if(!events.length){
+    const empty=document.createElement("p");
+    empty.className="year-timeline-note";
+    empty.textContent="Aikajanan tapahtumia ei ole vielä saatu lähteistä. Näkymä täydentyy, kun historiallisen aineiston haku onnistuu.";
+    target.appendChild(empty);
+    return;
+  }
   const track=document.createElement("div");
   track.className="year-timeline-track";
-  for(let i=0;i<12;i++){
-    const date=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1));
-    const key=date.toISOString().slice(0,7);
-    const column=document.createElement("section");
-    column.className="year-timeline-month";
-    column.setAttribute("aria-label",date.toLocaleDateString("fi-FI",{month:"long",year:"numeric",timeZone:"UTC"}));
-    const cards=document.createElement("div");
-    cards.className="year-timeline-cards";
-    const monthEvents=byMonth.get(key)||[];
-    if(!monthEvents.length){
-      const empty=document.createElement("div");
-      empty.className="year-timeline-empty";
-      empty.textContent="Ei kirjattuja tapahtumia";
-      cards.appendChild(empty);
+  let lastMonth="";
+  for(const entry of events){
+    const date=new Date(entry.date);
+    const monthKey=entry.date.slice(0,7);
+    if(monthKey!==lastMonth){
+      lastMonth=monthKey;
+      const heading=document.createElement("h4");
+      heading.className="year-timeline-month-heading";
+      heading.textContent=date.toLocaleDateString("fi-FI",{
+        month:"long",year:"numeric",timeZone:"UTC"
+      });
+      track.appendChild(heading);
     }
-    for(const entry of monthEvents){
-      const card=document.createElement("article");
-      card.className="year-timeline-event";
-      const dot=document.createElement("span");
-      dot.className="year-timeline-event-dot";
-      dot.setAttribute("aria-hidden","true");
-      const time=document.createElement("time");
-      time.dateTime=entry.date;
-      time.textContent=new Date(entry.date).toLocaleDateString("fi-FI",{day:"numeric",month:"numeric",year:"numeric"});
-      const link=document.createElement("a");
-      link.className="year-timeline-link";
-      link.textContent=String(entry.title||"Tapahtuma");
-      const url=String(entry.url||"");
-      if(/^https?:\/\//i.test(url)){link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
-      else {link.removeAttribute("href");}
-      const source=document.createElement("span");
-      source.className="year-timeline-source";
-      source.textContent=String(entry.source||"Lähde");
-      card.append(dot,time,link,source);
-      cards.appendChild(card);
+    const card=document.createElement("article");
+    card.className="year-timeline-event";
+    const dot=document.createElement("span");
+    dot.className="year-timeline-event-dot";
+    dot.setAttribute("aria-hidden","true");
+    const content=document.createElement("div");
+    content.className="year-timeline-event-content";
+    const time=document.createElement("time");
+    time.dateTime=entry.date;
+    time.textContent=date.toLocaleDateString("fi-FI",{
+      day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"
+    });
+    let link=document.createElement("a");
+    link.className="year-timeline-link";
+    link.textContent=String(entry.title);
+    const url=String(entry.url||"");
+    if(/^https?:\/\//i.test(url)){
+      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+    }else{
+      const title=document.createElement("strong");
+      title.className="year-timeline-link";
+      title.textContent=link.textContent;
+      link=title;
     }
-    const axis=document.createElement("div");
-    axis.className="year-timeline-axis";
-    const marker=document.createElement("span");
-    marker.className="year-timeline-month-marker";
-    marker.textContent=String(date.getUTCMonth()+1);
-    const year=document.createElement("small");
-    year.textContent=String(date.getUTCFullYear());
-    axis.append(marker,year);
-    column.append(cards,axis);
-    track.appendChild(column);
+    const source=document.createElement("span");
+    source.className="year-timeline-source";
+    source.textContent=String(entry.source||"Lähde");
+    content.append(time,link,source);
+    card.append(dot,content);
+    track.appendChild(card);
   }
   target.appendChild(track);
-  if(!events.length){
-    const note=document.createElement("p");
-    note.className="year-timeline-note";
-    note.textContent="Historiallisia tapahtumia ei ole vielä saatu lähteistä. Aikajana täydentyy, kun arkiston haku onnistuu.";
-    target.prepend(note);
-  }
 }
 
 function showYearReview(){

@@ -48,7 +48,7 @@ test("one request per year and partial source failure is disclosed",async()=>{
    throw Error("Source blocked");
  };
  const result=await loadWikipediaYearEvents(now,fake);
- assert.ok(seen.length>=2&&seen.length<=4,"both years attempted with REST and API fallback");
+ assert.ok(seen.length>=2&&seen.length<=6,"both years attempted with REST, API and HTML fallback");
  assert.equal(result.urls.length,1);
  assert.ok(result.items.length>0);
  assert.equal(result.errors.length,1);
@@ -189,15 +189,22 @@ test("timeline never fabricates extra events to reach 30",()=>{
     source:"Archive",url:"https://example.com/event",importance:15};
   assert.equal(selectTimelineEvents([item],now).length,1);
 });
-test("annual timeline UI has one scrollable bottom axis and collision-free month columns",()=>{
+test("annual timeline UI uses a single vertical line with month headings and stacked event cards",()=>{
+  const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
+  const $=cheerio.load(html);
   const styles=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
   assert.equal($("#year-timeline[role='region']").length,1);
   assert.equal($("#year-timeline-count").length,1);
   assert.ok(app.includes("function showYearTimeline()"));
   assert.ok(app.includes("showYearTimeline();"));
-  assert.ok(app.includes("year-timeline-track"));
-  assert.ok(app.includes("year-timeline-event"));
-  assert.ok(styles.includes("grid-template-columns:repeat(12,"));
-  assert.ok(styles.includes("overflow-x:auto"));
-  assert.ok(styles.includes("border-top:3px solid"));
+  assert.ok(app.includes('track.className="year-timeline-track"'));
+  assert.ok(app.includes('heading.className="year-timeline-month-heading"'));
+  assert.ok(app.includes('card.className="year-timeline-event"'));
+  assert.ok(app.includes("Date.parse(b.date)-Date.parse(a.date)"));
+  assert.ok(styles.includes(".year-timeline-track:before"));
+  assert.ok(styles.includes("flex-direction:column"));
+  assert.ok(!styles.includes("grid-template-columns:repeat(12,"));
+  assert.ok(!styles.includes("overflow-x:auto"));
+  assert.ok(html.includes("Selaa tapahtumia ylhäältä alas"));
 });
