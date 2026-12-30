@@ -150,8 +150,7 @@ const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
 let currentBriefing=[];
-let currentDigest=null,currentYearReview=null,briefingStatus=null,digestPolls=0,digestTimer=null;
-let yearReviewPolls=0,yearReviewTimer=null,yearTimelineExpanded=false;
+let currentDigest=null,briefingStatus=null,digestPolls=0,digestTimer=null;
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
 function compareNews(a,b){
@@ -226,6 +225,16 @@ function normalizeNews(d,custom){
   };
 }
 
+// Remove generic source-introductions from already cached AI summaries.
+// Keep the news claim and any attribution that affects its certainty.
+function directNewsText(value){
+  const original=String(value||"").trim();
+  const cleaned=original.replace(
+    /^(?:(?:käytettävissä olevien|saatavilla olevien)\s+)?(?:rss[- ](?:uutis)?lähteiden|uutislähteiden|uutisaineiston|lähteiden)\s+(?:mukaan|perusteella)\s*(?:on\s+(?:havaittavissa|nähtävissä|todettavissa),?\s*että\s*)?[,:\s]*/iu,""
+  ).replace(/^(?:uutisista|aineistosta)\s+(?:käy\s+ilmi|ilmenee|on\s+havaittavissa),?\s*että\s*/iu,"");
+  return cleaned.replace(/^\p{Ll}/u,letter=>letter.toLocaleUpperCase("fi"));
+}
+
 function showDailyDigest(){
   const target=$("daily-digest-text"),meta=$("daily-digest-meta");
   if(!target||!meta)return;
@@ -251,7 +260,7 @@ function showDailyDigest(){
     const status=document.createElement("p");status.className="weekly-digest-note";
     status.textContent=d.status==="error"
       ?"Viikon uutiskatsausta ei saatu haettua. Uutisten latausta yritetään uudelleen."
-      :"Viimeisten 7 päivän merkittäviä uutisia haetaan lähteistä.";
+      :"Viimeisten 7 päivän uutisia haetaan…";
     target.appendChild(status);
   }
   if(d.status==="ready"&&typeof d.summary==="string"){
@@ -260,145 +269,14 @@ function showDailyDigest(){
     const summary=document.createElement("summary");
     summary.textContent="Lue viikon yhteenveto";
     const paragraph=document.createElement("p");
-    paragraph.textContent=d.summary;
+    paragraph.textContent=directNewsText(d.summary);
     details.append(summary,paragraph);
     target.appendChild(details);
   }
-  meta.textContent=available.length+" lähdeuutista viimeisten 7 päivän ajalta"+
-    (d.generatedAt?" · Kooste päivitetty "+fmt(d.generatedAt):"")+
-    ". Lähteiden RSS-arkisto ei välttämättä kata kaikkia viikon uutisia.";
+  meta.textContent=available.length+" uutista · Viimeiset 7 päivää"+
+    (d.generatedAt?" · Päivitetty "+fmt(d.generatedAt):"");
 }
 
-// An excerpt, never a fabricated or reworded headline. Full title remains available.
-function yearTimelineShortTitle(title,maxWords=9){
-  const words=String(title||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean);
-  if(words.length<=maxWords)return words.join(" ");
-  return words.slice(0,maxWords).join(" ").replace(/[,:;–—-]+$/,"")+"…";
-}
-
-function showYearTimeline(){
-  const target=$("year-timeline"),count=$("year-timeline-count");
-  if(!target||!count)return;
-  // Latest events appear first, with one continuous vertical axis.
-  const now=Date.now();
-  const earliest=now-365*24*3600000;
-  const events=(Array.isArray(currentYearReview?.timelineEvents)
-    ?currentYearReview.timelineEvents:[])
-    .filter(item=>item&&item.title&&Number.isFinite(Date.parse(item.date))&&
-      Date.parse(item.date)>earliest&&Date.parse(item.date)<=now+3600000)
-    .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
-  target.replaceChildren();
-  count.textContent=events.length+" tapahtumaa"+(events.length<30?" · lähdeaineistoa on alle 30":"");
-  const expand=$("year-timeline-expand"),retry=$("year-timeline-retry");
-  expand.hidden=events.length<=5;
-  expand.setAttribute("aria-expanded",String(yearTimelineExpanded));
-  expand.textContent=yearTimelineExpanded?"Näytä vähemmän":"Näytä koko aikajana ("+events.length+")";
-  retry.hidden=events.length>=30;
-  if(!events.length){
-    const empty=document.createElement("p");
-    empty.className="year-timeline-note";
-    empty.textContent=currentYearReview?.sourceErrors?.length
-      ?"12 kuukauden historia-aineiston haku epäonnistui. Uusi yritys tehdään automaattisesti; RSS-arkistossa ei ole vielä päivättyjä tapahtumia."
-      :"Aikajanan tapahtumia ei ole vielä saatu lähteistä. Näkymä täydentyy, kun historiallisen aineiston haku onnistuu.";
-    target.appendChild(empty);
-    return;
-  }
-  const track=document.createElement("div");
-  track.className="year-timeline-track";
-  let lastMonth="";
-  for(const entry of events.slice(0,yearTimelineExpanded?events.length:5)){
-    const date=new Date(entry.date);
-    const monthKey=entry.date.slice(0,7);
-    if(monthKey!==lastMonth){
-      lastMonth=monthKey;
-      const heading=document.createElement("h4");
-      heading.className="year-timeline-month-heading";
-      heading.textContent=date.toLocaleDateString("fi-FI",{
-        month:"long",year:"numeric",timeZone:"UTC"
-      });
-      track.appendChild(heading);
-    }
-    const card=document.createElement("article");
-    card.className="year-timeline-event";
-    const dot=document.createElement("span");
-    dot.className="year-timeline-event-dot";
-    dot.setAttribute("aria-hidden","true");
-    const content=document.createElement("div");
-    content.className="year-timeline-event-content";
-    const time=document.createElement("time");
-    time.dateTime=entry.date;
-    time.textContent=date.toLocaleDateString("fi-FI",{
-      day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"
-    });
-    let link=document.createElement("a");
-    link.className="year-timeline-link";
-    link.textContent=yearTimelineShortTitle(entry.title);
-    link.title=String(entry.title);
-    link.setAttribute("aria-label",String(entry.title));
-    const url=String(entry.url||"");
-    if(/^https?:\/\//i.test(url)){
-      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
-    }else{
-      const title=document.createElement("strong");
-      title.className="year-timeline-link";
-      title.textContent=link.textContent;
-      title.title=String(entry.title);
-      title.setAttribute("aria-label",String(entry.title));
-      link=title;
-    }
-    const source=document.createElement("span");
-    source.className="year-timeline-source";
-    source.textContent=String(entry.source||"Lähde");
-    content.append(time,link,source);
-    card.append(dot,content);
-    track.appendChild(card);
-  }
-  target.appendChild(track);
-}
-
-function showYearReview(){
-  const meta=$("year-review-meta");
-  if(!meta)return;
-  showYearTimeline();
-  const d=currentYearReview||{},months=Number(d.monthsCovered)||0;
-  let label=months+" kuukauden aineisto.";
-  if(d.partial)label+=" Kattavuus on osittainen.";
-  if(d.sourceErrors?.length)label+=" Ulkoisen vuosilähteen haku epäonnistui; näytetään saatavilla oleva aineisto.";
-  meta.textContent=label+" Lähteet: ";
-  const sources=Array.isArray(d.externalSources)?d.externalSources:[];
-  let shown=0;
-  for(const url of sources){
-    if(!/^https:\/\/en\.wikipedia\.org\/wiki\/20\d\d$/.test(url))continue;
-    if(shown++)meta.append(" · ");
-    const a=document.createElement("a");
-    a.href=url;a.textContent="Wikipedia "+url.slice(-4);
-    a.target="_blank";a.rel="noopener noreferrer";
-    meta.appendChild(a);
-  }
-  if(shown){
-    meta.append(" (");
-    const license=document.createElement("a");
-    license.href="https://creativecommons.org/licenses/by-sa/4.0/";
-    license.textContent="CC BY-SA 4.0";license.target="_blank";license.rel="noopener noreferrer";
-    meta.appendChild(license);meta.append(").");
-  }else meta.append("Uutisvahdin RSS-arkisto; ulkoisen vuosilähteen saatavuus vaihtelee.");
-}
-
-function refreshYearReviewWhenReady(){
-  if(yearReviewTimer){clearTimeout(yearReviewTimer);yearReviewTimer=null;}
-  if((currentYearReview?.timelineEvents?.length>=30&&currentYearReview?.externalFetchedAt)||yearReviewPolls>=30)return;
-  yearReviewTimer=setTimeout(async()=>{
-    yearReviewTimer=null;yearReviewPolls++;
-    try{
-      const response=await fetch("/api/news",{cache:"no-store"});
-      if(response.ok){
-        const d=await response.json();
-        currentYearReview=d.yearReview||null;showYearReview();
-      }
-    }catch(error){console.warn("Vuosikatsauksen tilan tarkistus epäonnistui:",error.message);}
-    refreshYearReviewWhenReady();
-  },12000);
-}
 function refreshDigestWhenReady(){
   if(digestTimer){clearTimeout(digestTimer);digestTimer=null;}
   if(["ready","no_api_key","error"].includes(currentDigest?.status)||digestPolls>=5)return;
@@ -443,8 +321,8 @@ function renderCurrent(){
     // A prepared RSS event brief is shown here as a preview. Do not store it
     // in the article-expansion summary cache: opening the headline must fetch
     // and summarize the original publisher article when available.
-    const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
-    const summaryLabel=aiReady?"AI-yhteenveto · RSS-lähteet":"RSS-kuvaus";
+    const teaser=aiReady?directNewsText(entry.aiSummary):String(item.description||item.summary||"").slice(0,320);
+    const summaryLabel=aiReady?"Yhteenveto":"Kuvaus";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
       '<span>'+String(i+1).padStart(2,"0")+(older?" · Vanhempi uutinen":provisional?" · Tilapäinen":"")+'</span>'+
       '<span>'+(provisional?"Julkaistu "+fmt(item.date):"Esillä vielä enintään "+hours+" h")+'</span></div>'+
@@ -614,11 +492,11 @@ function openNewsReader(key){
   const dialog=$("reader-dialog"),content=$("reader-content");
   if(!dialog||!content)return;
   const response=aiSummaries.get(key);
-  const summary=response?.summary||item.offlineSummary||item.summary||item.description||
+  const summary=directNewsText(response?.summary||item.offlineSummary||item.summary||item.description)||
     "Tiivistelmää ei ole saatavilla. Lue alkuperäinen uutinen.";
   const provenance=response?.ai?
-    (response.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä artikkelista":"AI-tiivistelmä RSS-kuvauksesta")
-    :item.offlineSummary?"Tallennettu tiivistelmä":"RSS-kuvaus";
+    (response.scope==="Alkuperäinen artikkeli"?"Yhteenveto":"Yhteenveto")
+    :item.offlineSummary?"Tallennettu tiivistelmä":"Kuvaus";
   const related=EXPERIENCE.eventTimeline(currentData?
     [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
     .filter(x=>articleKey(x)!==key);
@@ -648,21 +526,21 @@ function paintSummary(key,result){
   for(const details of document.querySelectorAll("details.news-details")){
     if(details.dataset.articleKey!==key)continue;
     const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
-    if(text&&typeof result.summary==="string")text.textContent=result.summary;
+    if(text&&typeof result.summary==="string")text.textContent=directNewsText(result.summary);
     const reader=$("reader-content");
     if(reader?.dataset.articleKey===key&&typeof result.summary==="string"){
       const body=reader.querySelector(".reader-body");
-      if(body)body.textContent=result.summary;
+      if(body)body.textContent=directNewsText(result.summary);
     }
     if(label)label.textContent=result.ai
       ?result.scope==="Alkuperäinen artikkeli"
-        ?"AI-tiivistelmä alkuperäisestä uutisartikkelista"
+        ?"Yhteenveto"
         :"AI-tiivistelmä RSS-kuvauksesta · alkuperäistä artikkelia ei saatu luettua"
-      :"RSS-kuvaus · AI ei käytössä";
+      :"Kuvaus";
     const note=details.querySelector(".summary-error");
     if(note){
       note.textContent=result.articleUnavailable
-        ?"Alkuperäisen artikkelin lukeminen ei onnistunut ("+String(result.reason||"julkaisijan rajoitus").slice(0,160)+"). Tiivistelmä perustuu RSS-kuvaukseen."
+        ?"Alkuperäisen artikkelin lukeminen ei onnistunut ("+String(result.reason||"julkaisijan rajoitus").slice(0,160)+"). Tiivistelmä perustuu uutisen kuvaukseen."
         :result.ai?"":result.reason||"Tekoälytiivistystä ei ollut saatavilla.";
       note.hidden=Boolean(result.ai&&!result.articleUnavailable);
     }
@@ -739,11 +617,11 @@ function card(item,index,plainNumber=false){
   const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
   const saved=bookmarks.has(key),read=readNews.has(key);
   const cachedSummary=aiSummaries.get(key);
-  const summary=cachedSummary?.summary||item.offlineSummary||item.summary||item.description||
+  const summary=directNewsText(cachedSummary?.summary||item.offlineSummary||item.summary||item.description)||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
   const summaryLabel=cachedSummary?.ai
     ?(cachedSummary.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä uutisartikkelista":"AI-tiivistelmä RSS-kuvauksesta")
-    :"RSS-kuvaus";
+    :"Kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
   const isNew=!read&&EXPERIENCE.isNewSince(item,previousVisit);
   const related=EXPERIENCE.eventTimeline(currentData?
@@ -973,9 +851,7 @@ async function load(){
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
     briefingStatus=d.briefingStatus||null;
     currentDigest=d.dailyDigest||null;
-    currentYearReview=d.yearReview||null;
-    showDailyDigest();showYearReview();
-    yearReviewPolls=0;refreshYearReviewWhenReady();
+    showDailyDigest();
     digestPolls=0;
     refreshDigestWhenReady();
     if(!currentBriefing.length && currentData.top.length){
@@ -1031,23 +907,19 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["top","fi","world","digest","year"];
-const sectionNames={digest:"Viimeiset 7 päivää",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
+const defaultNewsOrder=["top","fi","world","digest"];
+const sectionNames={digest:"Viimeiset 7 päivää",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
 const NEWS_ORDER_WEEK_MIGRATION_KEY="uutisvahti-week-after-regions-v1";
 function savedOrder(){
-  // Apply the requested editorial position once to old browser preferences.
-  // Subsequent reordering in Settings remains the user's choice.
-  const legacy=["digest","year","top","fi","world"];
+  // Retire the 12-month section from old saved arrangements, without resetting
+  // the reader's ordering of the four remaining sections.
   let order=defaultNewsOrder.slice();
   try{
     const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
-    if(Array.isArray(old)&&new Set(old).size===old.length&&old.every(key=>defaultNewsOrder.includes(key))){
-      if(old.length===5){
-        order=old.every((key,i)=>key===legacy[i])?defaultNewsOrder.slice():old.slice();
-      }else{
-        order=[...old,...defaultNewsOrder.filter(key=>!old.includes(key))];
-      }
+    if(Array.isArray(old)&&new Set(old).size===old.length){
+      const kept=old.filter(key=>defaultNewsOrder.includes(key));
+      order=[...kept,...defaultNewsOrder.filter(key=>!kept.includes(key))];
     }
     if(localStorage.getItem(NEWS_ORDER_WEEK_MIGRATION_KEY)!=="1"){
       order=order.filter(key=>key!=="digest");
@@ -1193,25 +1065,6 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
-$("year-timeline-expand").addEventListener("click",()=>{
-  yearTimelineExpanded=!yearTimelineExpanded;
-  showYearTimeline();
-});
-$("year-timeline-retry").addEventListener("click",async()=>{
-  const button=$("year-timeline-retry");
-  button.disabled=true;button.textContent="Haetaan…";
-  try{
-    const response=await fetch("/api/year-review/refresh",{method:"POST",cache:"no-store"});
-    if(!response.ok)throw Error("Historia-arkiston haku ei käynnistynyt");
-    yearReviewPolls=0;
-    refreshYearReviewWhenReady();
-  }catch(error){
-    const target=$("year-timeline");
-    const note=document.createElement("p");note.className="year-timeline-note";
-    note.textContent="Tapahtumien uudelleenhaku epäonnistui. Yritä uudelleen myöhemmin.";
-    target.prepend(note);
-  }finally{button.disabled=false;button.textContent="Päivitä aikajana";}
-});
 // Button and pull gesture always share one in-flight update. An automatic
 // five-minute load is separate and does not issue the /api/refresh POST.
 let manualRefreshPromise=null;

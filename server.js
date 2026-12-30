@@ -183,7 +183,7 @@ function addFreeSummaryAndLocation(item) {
   })).map(p => ({name:p.names[0],lat:p.lat,lon:p.lon,country:p.country}));
   return {
     ...item,
-    summary: item.description || "Lähde ei tarjoa erillistä uutiskuvausta. Avaa alkuperäinen uutinen lisätietoja varten.",
+    summary: item.description || "Avaa alkuperäinen uutinen lisätietoja varten.",
     importance: score(item),
     region:location.region,
     regionEvidence:location.evidence,
