@@ -267,7 +267,12 @@ function showYearTimeline(){
       Date.parse(item.date)>earliest&&Date.parse(item.date)<=now+3600000)
     .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   target.replaceChildren();
-  count.textContent=events.length+" tapahtumaa"+(events.length<30?" · aineistoa on alle 30":"");
+  count.textContent=events.length+" tapahtumaa"+(events.length<30?" · lähdeaineistoa on alle 30":"");
+  const expand=$("year-timeline-expand"),retry=$("year-timeline-retry");
+  expand.hidden=events.length<=5;
+  expand.setAttribute("aria-expanded",String(yearTimelineExpanded));
+  expand.textContent=yearTimelineExpanded?"Näytä vähemmän":"Näytä koko aikajana ("+events.length+")";
+  retry.hidden=events.length>=30;
   if(!events.length){
     const empty=document.createElement("p");
     empty.className="year-timeline-note";
@@ -280,7 +285,7 @@ function showYearTimeline(){
   const track=document.createElement("div");
   track.className="year-timeline-track";
   let lastMonth="";
-  for(const entry of events){
+  for(const entry of events.slice(0,yearTimelineExpanded?events.length:5)){
     const date=new Date(entry.date);
     const monthKey=entry.date.slice(0,7);
     if(monthKey!==lastMonth){
@@ -1158,6 +1163,25 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
+$("year-timeline-expand").addEventListener("click",()=>{
+  yearTimelineExpanded=!yearTimelineExpanded;
+  showYearTimeline();
+});
+$("year-timeline-retry").addEventListener("click",async()=>{
+  const button=$("year-timeline-retry");
+  button.disabled=true;button.textContent="Haetaan…";
+  try{
+    const response=await fetch("/api/year-review/refresh",{method:"POST",cache:"no-store"});
+    if(!response.ok)throw Error("Historia-arkiston haku ei käynnistynyt");
+    yearReviewPolls=0;
+    refreshYearReviewWhenReady();
+  }catch(error){
+    const target=$("year-timeline");
+    const note=document.createElement("p");note.className="year-timeline-note";
+    note.textContent="Tapahtumien uudelleenhaku epäonnistui. Yritä uudelleen myöhemmin.";
+    target.prepend(note);
+  }finally{button.disabled=false;button.textContent="Päivitä aikajana";}
+});
 // Button and pull gesture always share one in-flight update. An automatic
 // five-minute load is separate and does not issue the /api/refresh POST.
 let manualRefreshPromise=null;
