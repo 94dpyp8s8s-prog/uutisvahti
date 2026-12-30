@@ -6,22 +6,26 @@ Hyväksy Uutisvahdin ylläpito- ja Cloudflare-päivityksen pull request. Renderi
 
 **Ylläpito löytyy** osoitteesta https://uutisvahti.onrender.com/admin.
 
-## 2. Määritä ylläpitosalaisuus Renderissä
+## 2. Ylläpidon kirjautuminen Renderissä
 
 Avaa https://dashboard.render.com/ → Uutisvahdin Web Service → **Environment**.
 
-Lisää kaksi erillistä ympäristömuuttujaa:
+Lisää tai säilytä asetus:
 
-- `ADMIN_PASSWORD` = vain sinun tuntemasi pitkä ja yksilöllinen ylläpitosalasana, **vähintään 16 merkkiä**.
-- `ADMIN_SESSION_SECRET` = **eri arvo kuin salasana**, vähintään 32 täysin satunnaista merkkiä. Tämä allekirjoittaa kirjautumisevästeet. Voit luoda arvon luotettavalla salasanojen hallintaohjelmalla.
+- `ADMIN_PASSWORD` = vain sinun tuntemasi pitkä ja yksilöllinen salasana, **vähintään 16 merkkiä**.
 
-Älä kirjoita salasanaa tai allekirjoitussalaisuutta GitHubiin, lähdekoodiin, Cloudflareen tai chat-keskusteluun. Tallenna Renderissä valitsemalla **Save, rebuild and deploy** tai vastaava uudelleenjulkaisun tekevä asetus.
+**Ylläpito ei enää käytä kirjautumisevästeitä eikä tarvitse `ADMIN_SESSION_SECRET`-asetusta.** Vanha asetus saa jäädä Renderiin, mutta se ei vaikuta kirjautumiseen. Älä koskaan kirjoita salasanaa GitHubiin tai keskusteluun.
 
-Kun molemmat arvot ovat asetettu, avaa https://uutisvahti.onrender.com/admin ja kirjaudu `ADMIN_PASSWORD`-salasanalla. Kirjautumisen kesto on enintään 12 tuntia. Kirjaudu lopuksi ulos.
+Julkaisun jälkeen avaa **https://uutisvahti.onrender.com/admin** suoraan tavallisessa selaimessa (Chrome, Firefox tai Safari). Selain näyttää oman kirjautumisikkunansa.
 
-**Jos näet "Ylläpito ei ole vielä käytössä"**, toinen arvoista puuttuu tai on liian lyhyt. Näkymä ei paljasta mitään salaisia arvoja.
+- **Käyttäjätunnus:** `admin`
+- **Salasana:** Renderiin asetettu `ADMIN_PASSWORD`
 
-Ylläpidon kirjautumistunnus on pelkkä salasana, ei erillistä sähköpostia. Koska julkiseen verkkoon avattu kirjautumissivu on turvallisuuskriittinen, käytä vahvaa satunnaista salasanaa ja Renderin HTTPS-osoitetta. Kirjautumisyrityksiä rajoitetaan palvelimen muistissa; rajoitin nollautuu, kun palvelin käynnistyy uudelleen.
+Kun tunnukset ovat oikein, sama `/admin`-osoite näyttää tilastosivun. Salasana tarkistetaan jokaisella pyynnöllä, joten istuntoevästeen estyminen ei voi enää palauttaa kirjautumislomakkeeseen.
+
+**Uloskirjautuminen:** HTTP Basic -tunnistautumisessa selaimet saattavat säilyttää käyttäjätunnuksen ja salasanan avoimen selainistunnon ajan. Ylläpitoon kannattaa kirjautua yksityisessä/Incognito-ikkunassa ja sulkea se käytön jälkeen. Erillistä uloskirjautumispainiketta ei ole. Käytä aina Renderin HTTPS-osoitetta.
+
+Jos kirjautumisikkuna ei avaudu, sulje vanha välilehti ja avaa ylläpito erillisessä normaalissa selaimessa. Jos käyttäjätunnus/salasana hylätään, tarkista Renderin oikea Environment-arvo ja julkaisu.
 
 ## 3. Cloudflare Web Analytics on jo lisätty
 
@@ -50,17 +54,14 @@ Renderin ilmaisversiossa palvelimen muisti nollautuu uudelleenkäynnistyksessä.
 
 ## Turvallisuus
 
-- Ylläpitosivu ja kirjautuminen eivät sisälly julkisen sivuston navigaatioon.
-- Salasanoja ei aseteta lähdekoodiin eikä selaimelle lähetettävään JavaScriptiin.
-- Kirjautumiseväste allekirjoitetaan palvelimen salaisuudella ja merkitään HttpOnly / SameSite=Strict / Secure HTTPS-palvelussa. Kirjautumisen voimassaolo on 12 tuntia.
-- Ylläpitosivun robots- ja välimuistiasetukset estävät tavanomaista indeksointia ja välimuistiin tallentamista.
-- Kirjautuminen ja uloskirjautuminen edellyttävät saman alkuperän POST-pyyntöä.
-- Liiallisia virheellisiä kirjautumisyrityksiä rajoitetaan palvelimen muistissa.
-- Ylläpidon ulkoasuun ei ladata Cloudflare-seurantaskriptiä.
+- `/admin` on suojattu HTTP Basic -tunnistautumisella, joka toimii **vain suojatussa HTTPS-yhteydessä turvallisesti**.
+- Salasanaa ei tallenneta lähdekoodiin eikä Uutisvahdin julkiselle verkkosivulle.
+- Virheellisiä kirjautumisyrityksiä rajoitetaan palvelimen muistissa (10 yritystä 15 minuutissa per IP).
+- Ylläpitosivu estää välimuistiin tallentamisen ja tavanomaista indeksointia.
+- Tunnistautumisessa ei käytetä selaimen istuntoevästeitä. Sulje yksityinen selainikkuna käytön jälkeen.
 
 Tietosuoja: Cloudflare Web Analytics kerää vierailujen teknisiä tietoja. Lisää ennen käyttöönottoa sivustolle asianmukainen tietosuojaseloste ja varmista, että käsittely täyttää sovellettavat tietosuojavaatimukset.
 
 Viitteet:
 - https://developers.cloudflare.com/web-analytics/get-started/
 - https://render.com/docs/configure-environment-variables
-- https://render.com/docs/free
