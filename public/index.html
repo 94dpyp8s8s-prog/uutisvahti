@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.2.9">
+  <link rel="stylesheet" href="/styles.css?v=1.3.0">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -29,15 +29,15 @@
     <nav class="app-tabs" aria-label="Uutisvahdin näkymät">
       <button type="button" class="app-tab active" data-tab="news" aria-controls="view-news" aria-current="page"><span class="tab-symbol" aria-hidden="true">▤</span><span>Uutiset</span></button>
       <button type="button" class="app-tab" data-tab="map" aria-controls="view-map"><span class="tab-symbol" aria-hidden="true">⌖</span><span>Kartta</span></button>
-      <button type="button" class="app-tab" data-tab="my" aria-controls="view-my"><span class="tab-symbol" aria-hidden="true">☆</span><span>Omat</span></button>
+      
       <button id="settings-open" class="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Avaa asetukset"><span aria-hidden="true">⚙</span><span class="settings-open-text">Asetukset</span></button>
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
       <p class="news-intro">Päivän tärkeimmät uutiset yhdellä silmäyksellä.</p>
-      <section id="daily-digest" class="daily-digest" aria-labelledby="daily-digest-title">
+    <div id="news-layout" class="news-layout">
+      <section id="daily-digest" class="daily-digest" data-news-section="digest" aria-labelledby="daily-digest-title">
         <div class="daily-digest-heading">
-          <div><div class="eyebrow">AI:N KOKOAMA UUTISKATSAUS</div>
-            <h2 id="daily-digest-title">Viimeiset 24 tuntia</h2></div>
+          <div><h2 id="daily-digest-title">Viimeiset 24 tuntia</h2></div>
           <span class="daily-digest-symbol" aria-hidden="true">24h</span>
         </div>
         <p id="daily-digest-text" class="daily-digest-text" aria-live="polite">
@@ -47,19 +47,18 @@
           Kooste perustuu Uutisvahdin seuraamien uutislähteiden tietoihin, ei kaikkiin maailman tapahtumiin.
         </div>
       </section>
-    <div id="news-layout" class="news-layout">
     <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
-      <div class="section-head"><div><div class="eyebrow">PYSYVÄ TILANNEKUVA</div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
+      <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
       <p class="briefing-description">Tärkeimmät uutistapahtumat pysyvät esillä enintään 24 tuntia. Uusi nosto syrjäyttää vanhan vain, jos se on selvästi merkittävämpi.</p>
       <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
     </section>
     <section class="news-section" data-news-section="fi">
-      <div class="section-head"><div><div class="eyebrow">KOTIMAA</div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
+      <div class="section-head"><div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
       <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
       <button id="more-fi" class="more-news" type="button" hidden>Näytä lisää ↓</button>
     </section>
     <section class="news-section" data-news-section="world">
-      <div class="section-head"><div><div class="eyebrow">KANSAINVÄLINEN</div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
+      <div class="section-head"><div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
       <div id="world" class="news-list"><div class="loading">Haetaan ulkomaan uutisia…</div></div>
       <button id="more-world" class="more-news" type="button" hidden>Näytä lisää ↓</button>
     </section>
@@ -101,36 +100,6 @@
       </section>
     </section>
     </section>
-    <section id="view-my" class="view-panel" aria-label="Omat uutiset ja asetukset" hidden>
-      <section class="saved-section" aria-labelledby="saved-heading">
-        <div class="section-head"><div><h2 id="saved-heading">Tallennetut uutiset</h2></div><span class="counter" id="saved-count">0 UUTISTA</span></div>
-        <p class="saved-help">Tallenna kiinnostavat uutiset kirjanmerkistä. Ne säilyvät tässä laitteessa.</p>
-        <div id="saved-news" class="news-list"><div class="empty">Ei vielä tallennettuja uutisia.</div></div>
-      </section>
-    <section class="feed-section" aria-labelledby="feeds-heading">
-      <div class="section-head"><div><div class="eyebrow">OMA UUTISSEURANTA</div><h2 id="feeds-heading">RSS-lähteet</h2></div></div>
-      <p class="map-intro">Valitse alta, mitkä uutislähteet ovat käytössä. Voit lisätä myös enintään viisi omaa RSS-syötettä. Valinnat tallennetaan vain tähän selaimeen.</p>
-      <details class="feed-manager">
-        <summary>Lisää oma RSS-syöte</summary>
-        <form id="feed-form" class="feed-form">
-          <label>Uutismedian nimi<input id="feed-name" maxlength="80" required placeholder="Esim. Paikallislehti"></label>
-          <label>RSS-osoite (HTTPS)<input id="feed-url" type="url" required pattern="https://.*" placeholder="https://esimerkki.fi/rss.xml"></label>
-          <label>Ryhmä<select id="feed-region"><option value="fi">Kotimaa</option><option value="world">Ulkomaat</option></select></label>
-          <label>Median sijainti<select id="feed-location">
-            <option value="Helsinki">Helsinki</option><option value="Tampere">Tampere</option><option value="Turku">Turku</option>
-            <option value="Tallinna">Tallinna</option><option value="Tukholma">Tukholma</option>
-            <option value="Lontoo">Lontoo</option><option value="Pariisi">Pariisi</option>
-            <option value="Berliini">Berliini</option><option value="New York">New York</option>
-            <option value="Washington">Washington</option><option value="Doha">Doha</option><option value="Tokio">Tokio</option>
-          </select></label>
-          <button type="submit">Lisää RSS-syöte</button>
-        </form>
-        <p id="feed-message" class="map-note" role="status"></p>
-        <div id="custom-feed-list"></div>
-      </details>
-      <details class="feed-manager" id="source-catalog"><summary>Valitse aktiiviset uutislähteet</summary><div id="source-list">Ladataan lähdeluetteloa…</div></details>
-    </section>
-    </section>
     <aside id="iphone-install" class="iphone-install" hidden aria-label="Asenna Uutisvahti iPhoneen">
       <div><strong>Uutisvahti iPhonen aloitusnäyttöön</strong><p>Avaa Safarin jakovalikko ja valitse Lisää Koti-valikkoon. Saat Uutisvahdin omalla sovelluskuvakkeella.</p></div>
       <button id="install-dismiss" type="button" aria-label="Sulje asennusohje">×</button>
@@ -161,14 +130,45 @@
         <option value="latest">Viimeisimmät ensin</option>
       </select>
       <h3 class="settings-label" id="section-order-heading">Uutisosioiden järjestys</h3>
-      <p class="settings-help">Siirrä tilannekuvaa, kotimaan ja ulkomaan uutisia ylöspäin tai alaspäin.</p>
+      <p class="settings-help">Valitse näkyvät osiot ja muuta niiden järjestystä nuolipainikkeilla. Valinnat säilyvät tässä laitteessa.</p>
       <div id="settings-news-order" class="settings-news-order" aria-labelledby="section-order-heading"></div>
       <button id="settings-reset" class="settings-reset" type="button">Palauta oletusasetukset</button>
+      <div class="settings-separator"></div>
+      <h3 class="settings-group-heading">Omat uutiset ja RSS-lähteet</h3>
+            <section class="saved-section" aria-labelledby="saved-heading">
+        <div class="section-head"><div><h2 id="saved-heading">Tallennetut uutiset</h2></div><span class="counter" id="saved-count">0 UUTISTA</span></div>
+        <p class="saved-help">Tallenna kiinnostavat uutiset kirjanmerkistä. Ne säilyvät tässä laitteessa.</p>
+        <div id="saved-news" class="news-list"><div class="empty">Ei vielä tallennettuja uutisia.</div></div>
+      </section>
+    <section class="feed-section" aria-labelledby="feeds-heading">
+      <div class="section-head"><div><h2 id="feeds-heading">RSS-lähteet</h2></div></div>
+      <p class="map-intro">Valitse alta, mitkä uutislähteet ovat käytössä. Voit lisätä myös enintään viisi omaa RSS-syötettä. Valinnat tallennetaan vain tähän selaimeen.</p>
+      <details class="feed-manager">
+        <summary>Lisää oma RSS-syöte</summary>
+        <form id="feed-form" class="feed-form">
+          <label>Uutismedian nimi<input id="feed-name" maxlength="80" required placeholder="Esim. Paikallislehti"></label>
+          <label>RSS-osoite (HTTPS)<input id="feed-url" type="url" required pattern="https://.*" placeholder="https://esimerkki.fi/rss.xml"></label>
+          <label>Ryhmä<select id="feed-region"><option value="fi">Kotimaa</option><option value="world">Ulkomaat</option></select></label>
+          <label>Median sijainti<select id="feed-location">
+            <option value="Helsinki">Helsinki</option><option value="Tampere">Tampere</option><option value="Turku">Turku</option>
+            <option value="Tallinna">Tallinna</option><option value="Tukholma">Tukholma</option>
+            <option value="Lontoo">Lontoo</option><option value="Pariisi">Pariisi</option>
+            <option value="Berliini">Berliini</option><option value="New York">New York</option>
+            <option value="Washington">Washington</option><option value="Doha">Doha</option><option value="Tokio">Tokio</option>
+          </select></label>
+          <button type="submit">Lisää RSS-syöte</button>
+        </form>
+        <p id="feed-message" class="map-note" role="status"></p>
+        <div id="custom-feed-list"></div>
+      </details>
+      <details class="feed-manager" id="source-catalog"><summary>Valitse aktiiviset uutislähteet</summary><div id="source-list">Ladataan lähdeluetteloa…</div></details>
+    </section>
+
     </div>
   </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/briefing-time.js?v=1.2.9"></script>
-  <script src="/app.js?v=1.2.9"></script>
+  <script src="/app.js?v=1.3.0"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
