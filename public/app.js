@@ -192,23 +192,44 @@ function showDailyDigest(){
   const target=$("daily-digest-text"),meta=$("daily-digest-meta");
   if(!target||!meta)return;
   const d=currentDigest||{};
+  target.replaceChildren();
+  const available=Array.isArray(d.highlights)?d.highlights:[];
   if(d.status==="ready"&&typeof d.summary==="string"){
     target.textContent=d.summary;
     meta.textContent="Päivitetty "+(d.generatedAt?fmt(d.generatedAt):"aika ei tiedossa")+
       " · "+(d.articleCount||0)+" uutista, "+(d.sourceCount||0)+
-      " uutislähdettä · Perustuu Uutisvahdin seuraamiin uutislähteisiin.";
-  }else if(d.status==="no_api_key"){
-    target.textContent="Tekoälykatsausta ei voi vielä muodostaa, koska palvelimen AI-yhteyttä ei ole määritetty.";
-    meta.textContent="Tarkista ylläpitäjänä Renderin OPENAI_API_KEY. Muut uutiset toimivat myös ilman AI:ta.";
-  }else if(d.status==="error"){
-    target.textContent="AI-katsausta ei saatu muodostettua: "+String(d.message||"Tuntematon palveluvirhe.");
-    meta.textContent="Uutisia voi silti lukea alla olevista listoista. Uusi katsaus yritetään muodostaa myöhemmässä uutispäivityksessä.";
-  }else{
-    target.textContent=briefingStatus?.recent24h===0
-      ?"Viimeiseltä 24 tunnilta ei ole riittävästi uutisia katsauksen muodostamiseen."
-      :"Kuluneen vuorokauden tekoälykatsausta muodostetaan. Kooste ilmestyy tähän valmistuttuaan.";
-    meta.textContent="Uutisvahdin seuraamien RSS-lähteiden perusteella · päivittyy automaattisesti.";
+      " uutislähdettä · Viimeisten 7 vuorokauden aineistosta.";
+    return;
   }
+  const status=document.createElement("p");
+  status.className="weekly-digest-note";
+  status.textContent=available.length
+    ?"Viimeisten 7 päivän merkittäviä uutisia käytettävissä olevista lähteistä:"
+    :d.status==="no_api_key"
+      ?"Viikon AI-kooste ei ole käytössä. Lähteistä ei ole vielä saatavilla riittävästi uutisia."
+      :d.status==="error"
+        ?"Viikon AI-katsausta ei saatu muodostettua: "+String(d.message||"Tuntematon virhe.")
+        :"Viimeisten 7 päivän uutisia haetaan. Kooste täydentyy automaattisesti.";
+  target.appendChild(status);
+  if(available.length){
+    const list=document.createElement("ul");
+    list.className="weekly-digest-highlights";
+    for(const entry of available){
+      if(!entry||!entry.title)continue;
+      const li=document.createElement("li"),link=document.createElement("a");
+      link.textContent=String(entry.title);
+      const url=String(entry.url||"");
+      if(/^https?:\/\//i.test(url)){link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
+      const date=Date.parse(entry.date);
+      const dateLabel=Number.isFinite(date)?new Date(date).toLocaleDateString("fi-FI"):"";
+      const small=document.createElement("small");
+      small.textContent=[dateLabel,entry.source].filter(Boolean).join(" · ");
+      li.append(link,small);list.appendChild(li);
+    }
+    target.appendChild(list);
+  }
+  meta.textContent="Perustuu viimeisen 7 vuorokauden RSS-arkistoon. "+
+    (d.status==="no_api_key"?"AI-yhteyttä ei ole määritetty.":d.status==="error"?"AI ei ole tällä hetkellä käytettävissä.":"");
 }
 
 // An excerpt, never a fabricated or reworded headline. Full title remains available.
@@ -234,7 +255,9 @@ function showYearTimeline(){
   if(!events.length){
     const empty=document.createElement("p");
     empty.className="year-timeline-note";
-    empty.textContent="Aikajanan tapahtumia ei ole vielä saatu lähteistä. Näkymä täydentyy, kun historiallisen aineiston haku onnistuu.";
+    empty.textContent=currentYearReview?.sourceErrors?.length
+      ?"12 kuukauden historia-aineiston haku epäonnistui. Uusi yritys tehdään automaattisesti; RSS-arkistossa ei ole vielä päivättyjä tapahtumia."
+      :"Aikajanan tapahtumia ei ole vielä saatu lähteistä. Näkymä täydentyy, kun historiallisen aineiston haku onnistuu.";
     target.appendChild(empty);
     return;
   }
@@ -321,7 +344,7 @@ function showYearReview(){
 
 function refreshYearReviewWhenReady(){
   if(yearReviewTimer){clearTimeout(yearReviewTimer);yearReviewTimer=null;}
-  if(["ready","no_api_key"].includes(currentYearReview?.status)||yearReviewPolls>=8)return;
+  if((currentYearReview?.timelineEvents?.length>=30&&currentYearReview?.externalFetchedAt)||yearReviewPolls>=30)return;
   yearReviewTimer=setTimeout(async()=>{
     yearReviewTimer=null;yearReviewPolls++;
     try{
@@ -936,7 +959,7 @@ async function load(){
   }catch(e){
     console.error("Uutisten näkymän päivitys epäonnistui:",e);
     $("status").textContent="Yhteysvirhe";
-    if($("daily-digest-text"))$("daily-digest-text").textContent="Vuorokauden katsausta ei voitu hakea. Päivitä sivu.";
+    if($("daily-digest-text"))$("daily-digest-text").textContent="7 päivän katsausta ei voitu hakea. Päivitä sivu.";
     if(!currentData)$("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
   }
 }
@@ -967,7 +990,7 @@ function setTheme(value){
   $("theme-choice").value=value;
 }
 const defaultNewsOrder=["digest","year","top","fi","world"];
-const sectionNames={digest:"Viimeiset 24 tuntia",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
+const sectionNames={digest:"Viimeiset 7 päivää",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
 function savedOrder(){
   // Migrate old 3-section preference without losing a user's chosen order.
