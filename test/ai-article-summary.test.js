@@ -86,3 +86,18 @@ test("7-day digest uses RSS headlines only and a larger, dedicated AI output bud
  assert.ok(requests[0].max_output_tokens>=800);
  assert.ok(JSON.parse(requests[0].input).rss_kuvaus.includes("Maailman tapahtuma"));
 });
+
+
+test("all AI summary modes demand direct factual writing without RSS disclaimers",async()=>{
+ const {summarize,requests}=harness(async()=>{throw Error("Publisher unavailable");});
+ await summarize({...item,url:"briefing:direct-prose",briefing:true});
+ await summarize({...item,url:"digest:direct-prose",dailyDigest:true});
+ await summarize({...item,url:"year:direct-prose",yearlyReview:true});
+ await summarize({...item,url:"https://example.com/direct-prose"});
+ assert.equal(requests.length,4);
+ for(const request of requests){
+   assert.ok(request.instructions.includes("Aloita suoraan tapahtumalla"));
+   assert.ok(request.instructions.includes("Älä selosta lähdeaineiston olemassaoloa"));
+   assert.ok(request.instructions.includes("Säilytä epävarmuus"));
+ }
+});
