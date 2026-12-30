@@ -498,3 +498,11 @@ body.settings-visible{overflow:hidden}
   .brand-mark{width:30px;height:30px}
   .header-actions{gap:4px}
 }
+
+/* Settings are reachable on the fixed upper tab row, also while reading long articles. */
+.app-tabs>.settings-open{flex:0 0 auto;align-self:stretch;margin-left:2px;min-height:44px;
+  border-radius:8px!important;white-space:nowrap;box-shadow:none}
+@media(max-width:700px){
+ .app-tabs>.settings-open{width:44px;min-width:44px;height:44px;margin-left:0;padding:5px!important}
+ .app-tabs>.settings-open>span:first-child{font-size:21px}
+}
