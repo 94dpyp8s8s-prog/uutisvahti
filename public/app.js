@@ -481,7 +481,19 @@ for(const region of ["fi","world"]){
   });
 }
 setupFeedEditor();load();checkAIStatus();setInterval(load,5*60*1000);
-document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");showView("map");if(!newsMap)renderMap(allNewsForMap);const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});
+document.addEventListener("click",e=>{
+  const button=e.target.closest("[data-place]");if(!button)return;
+  if(activeCategory!=="all")setCategory("all");
+  const key=button.dataset.place;
+  showView("map");
+  // Wait until Leaflet has resized/redrawn its newly opened tab.
+  setTimeout(()=>{
+    const marker=markers.get(key);
+    if(!marker||!newsMap)return;
+    $("news-map").scrollIntoView({behavior:"smooth",block:"center"});
+    newsMap.setView(marker.getLatLng(),5);marker.openPopup();
+  },110);
+});
 
 /* iPhone PWA: no news API responses are cached by the service worker. */
 function setupIphoneInstall(){
