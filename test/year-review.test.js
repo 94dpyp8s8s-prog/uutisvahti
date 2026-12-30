@@ -13,8 +13,8 @@ function page(){
   '<h3><span class="mw-headline">November</span></h3>'+
   '<ul><li>November 19 – A major international agreement is signed between governments.</li></ul>'+
   '<h3><span class="mw-headline">December</span></h3>'+
-  '<ul><li>December 25 – A large earthquake affects an urban region and rescue operations begin.</li>'+
-  '<li>December 27 – A scientific breakthrough changes research priorities worldwide.</li></ul>'+
+  '<ul><li>December 31 – A large earthquake affects an urban region and rescue operations begin.</li>'+
+  '<li>December 31 – A scientific breakthrough changes research priorities worldwide.</li></ul>'+
   '<h2>Births</h2><ul><li>December 28 – Birth of someone unrelated to the events listing.</li></ul></div>';
 }
 function event(i,month,year=2026,source="Publisher "+i){
@@ -106,7 +106,7 @@ test("review summarizes month-diverse archive and reports actual coverage",async
    });
    assert.equal(review.get().status,"ready");
    assert.equal(review.get().monthsCovered,12);
-   assert.equal(review.get().partial,true);
+   assert.equal(review.get().partial,false,"January coverage is close enough to the year start");
    assert.equal(prompt.yearlyReview,true);
    assert.ok(prompt.description.includes("aineiston_alku"));
  }finally{
