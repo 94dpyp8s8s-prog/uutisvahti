@@ -191,3 +191,8 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
 @keyframes news-expand{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.news-chevron{transition:none}.news-expanded{animation:none}}
 @media(max-width:700px){.news-item{padding:12px 0}.snapshot .news-item{padding:14px}.news-toggle{gap:9px}.news-toggle .news-title{font-size:15px}}
+
+/* v2.1: distinguish AI-generated text from source-provided RSS descriptions */
+.summary-label{font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;
+ color:var(--accent);margin-bottom:6px}
+.news-expanded .summary{line-height:1.6}
