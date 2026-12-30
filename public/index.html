@@ -4,21 +4,24 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="Uutisvahti: uutiset, uutiskartta, tallennetut uutiset ja suomenkieliset tiivistelmät iPhonessa.">
   <title>Uutisvahti – 24 tunnin uutiskatsaus</title>
-  <meta name="theme-color" content="#12664e">
+  <meta name="theme-color" content="#f7f8f6">
+  <meta name="color-scheme" content="light dark">
+  <script>try{const t=localStorage.getItem("uutisvahti-theme-v1")||"system";document.documentElement.dataset.theme=t==="dark"?"dark":t==="light"?"light":window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{document.documentElement.dataset.theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Uutisvahti">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192.png">
-  <link rel="stylesheet" href="/styles.css?v=1.2.1">
+  <link rel="manifest" href="/manifest.webmanifest?v=1.2.2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
+  <link rel="stylesheet" href="/styles.css?v=1.2.2">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
   <header class="shell header">
-    <a class="brand" href="/" aria-label="Uutisvahti etusivu"><span class="brand-mark">U</span><span>uutisvahti <small class="brand-version">v1.2</small></span></a>
-    <div class="header-actions"><label class="sort-label" for="sort-order">Järjestä <select id="sort-order" aria-label="Uutisten järjestys"><option value="important">Tärkeimmät uutiset</option><option value="latest">Viimeisimmät uutiset</option></select></label><button id="refresh" type="button">Päivitä nyt ↻</button><div class="header-meta"><span class="live-dot"></span><span id="status">Haetaan uutisia…</span><div class="updated" id="updated">Päivitetään…</div></div></div>
+    <a class="brand" href="/" aria-label="Uutisvahti etusivu"><img class="brand-mark" src="/icons/uutisvahti-logo.svg" alt="" width="34" height="34"><span>uutisvahti <small class="brand-version">v1.2</small></span></a>
+    <div class="header-actions"><button id="settings-open" class="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Avaa asetukset"><span aria-hidden="true">⚙</span><span class="settings-open-text">Asetukset</span></button><label class="sort-label" for="sort-order">Järjestä <select id="sort-order" aria-label="Uutisten järjestys"><option value="important">Tärkeimmät uutiset</option><option value="latest">Viimeisimmät uutiset</option></select></label><button id="refresh" type="button">Päivitä nyt ↻</button><div class="header-meta"><span class="live-dot"></span><span id="status">Haetaan uutisia…</span><div class="updated" id="updated">Päivitetään…</div></div></div>
   </header>
   <main class="shell">
     
@@ -30,17 +33,17 @@
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
       <p class="news-intro">Päivän tärkeimmät uutiset yhdellä silmäyksellä.</p>
-    <section class="snapshot">
+    <div id="news-layout" class="news-layout">
+    <section class="snapshot" data-news-section="top">
       <div class="section-head"><div><h2 id="snapshot-title">Kolme tärkeintä</h2></div><span class="counter">1–3</span></div>
       <div id="top" class="top-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
     </section>
-    <div class="news-columns">
-    <section class="news-section">
+    <section class="news-section" data-news-section="fi">
       <div class="section-head"><div><div class="eyebrow">KOTIMAA</div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
       <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
       <button id="more-fi" class="more-news" type="button" hidden>Näytä lisää ↓</button>
     </section>
-    <section class="news-section">
+    <section class="news-section" data-news-section="world">
       <div class="section-head"><div><div class="eyebrow">KANSAINVÄLINEN</div><h2>Ulkomaan uutiset</h2></div><span id="world-count" class="counter">5 UUTISTA</span></div>
       <div id="world" class="news-list"><div class="loading">Haetaan ulkomaan uutisia…</div></div>
       <button id="more-world" class="more-news" type="button" hidden>Näytä lisää ↓</button>
@@ -119,8 +122,37 @@
     </aside>
     <footer><span>UUTISVAHTI · v1.2</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille. <a href="/tietosuoja.html">Tietosuoja</a></span></footer>
   </main>
+  <div id="settings-overlay" class="settings-overlay" hidden></div>
+  <aside id="settings-panel" class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-heading" hidden>
+    <div class="settings-panel-head"><h2 id="settings-heading">Asetukset</h2><button id="settings-close" type="button" aria-label="Sulje asetukset">✕</button></div>
+    <div class="settings-panel-body">
+      <label class="settings-label" for="theme-choice">Ulkoasu</label>
+      <select id="theme-choice" class="settings-select">
+        <option value="system">Laitteen teema (oletus)</option>
+        <option value="light">Vaalea</option>
+        <option value="dark">Tumma</option>
+      </select>
+      <p class="settings-help">Laitteen teema seuraa myös iPhonen vaalean ja tumman tilan asetuksia.</p>
+      <label class="settings-label" for="settings-map-style">Kartan oletuspohja</label>
+      <select id="settings-map-style" class="settings-select">
+        <option value="road">Tiekartta</option>
+        <option value="terrain">Maastokartta</option>
+        <option value="satellite">Satelliittikartta</option>
+      </select>
+      <p class="settings-help">Valinta päivittyy myös Kartta-välilehdelle.</p>
+      <label class="settings-label" for="settings-sort">Uutisten järjestys</label>
+      <select id="settings-sort" class="settings-select">
+        <option value="important">Tärkeimmät ensin</option>
+        <option value="latest">Viimeisimmät ensin</option>
+      </select>
+      <h3 class="settings-label" id="section-order-heading">Uutisosioiden järjestys</h3>
+      <p class="settings-help">Siirrä tilannekuvaa, kotimaan ja ulkomaan uutisia ylöspäin tai alaspäin.</p>
+      <div id="settings-news-order" class="settings-news-order" aria-labelledby="section-order-heading"></div>
+      <button id="settings-reset" class="settings-reset" type="button">Palauta oletusasetukset</button>
+    </div>
+  </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.2.1"></script>
+  <script src="/app.js?v=1.2.2"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
