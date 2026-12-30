@@ -55,7 +55,7 @@ function csrfToken(action){
 function csrfValid(value,action){
   if(typeof value!=="string"||value.length>240)return false;
   const parts=value.split(".");
-  if(parts.length!==3||!/^\\d{13}$/.test(parts[0])||!/^[a-f0-9]{32}$/.test(parts[1]))return false;
+  if(parts.length!==3||!/^\d{13}$/.test(parts[0])||!/^[a-f0-9]{32}$/.test(parts[1]))return false;
   const expires=Number(parts[0]);
   if(!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+CSRF_TTL+60000)return false;
   const expected=sign("csrf:"+action+":"+parts[0]+":"+parts[1]);
