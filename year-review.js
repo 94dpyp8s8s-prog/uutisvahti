@@ -146,7 +146,9 @@ class YearReview {
     if(this.month!==month){this.month=month;this.monthCalls=0;}
     if(this.summary&&this.generatedAt&&Date.parse(this.generatedAt)>now-UPDATE_INTERVAL)return this.get();
     const selected=selectYearEvents(this.archive,now);
-    if(selected.length<3)return this.get();
+    // Do not generate a misleading "12 months" recap from only recent RSS.
+    // Historical sources must represent at least six separate months.
+    if((coverage(this.archive)?.months||0)<6||selected.length<6)return this.get();
     if(this.monthCalls>=AI_MONTHLY_LIMIT){
       this.lastError="12 kuukauden katsauksen AI-päivitysraja on täyttynyt.";
       return this.get();
