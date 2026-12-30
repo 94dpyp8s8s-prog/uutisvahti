@@ -36,9 +36,9 @@
     const world=worldTitle.total*3+worldDesc.total;
     // Keep an explicit Finnish impact/actor when foreign politics are involved
     // (e.g. "Suomen presidentti tapasi Yhdysvaltain presidentin").
-    const finnishCore=/\b(?:suom(?:i|en|essa|esta|een)|suomala\w*|finland|finnish|eduskun\w*|valtioneuvosto|kela|hyvinvointialue\w*)\b/iu.test(title);
+    const finnishCore=/\b(?:suom(?:i|en|essa|esta|een)|suomala\w*|finland|finnish|eduskun\w*|valtioneuvosto|kela|hyvinvointialue\w*|helsin\w*|tampere\w*|turun|turku|oulu\w*|espoo\w*|vantaa\w*)\b/iu.test(title);
     let region=null;
-    if(finnishCore&&fiTitle.total>=7&&fi>=world*.58)region="fi";
+    if(finnishCore&&fiTitle.total>=6&&fi>=world*.58)region="fi";
     else if(fi>=6&&fi>world+3)region="fi";
     else if(world>=6&&world>fi+2)region="world";
     else if(fi>=6&&world===0)region="fi";
