@@ -369,23 +369,33 @@ function updateBaseLayer(){
   const style=mapStyles[mapStyle]||mapStyles.road;
   baseLayer=L.tileLayer(style.url,style.options).addTo(newsMap);
 }
+// In city mode the list displays all matched stories for one exact location.
+// In area mode it follows the map viewport, zoom level and category filters.
+let selectedCityKey=null;
 function renderViewportNews(){
-  const target=$("map-results"),counter=$("map-results-count");
+  const target=$("map-results"),counter=$("map-results-count"),heading=$("map-results-heading"),hint=$("map-results-hint");
   if(!target||!counter||!newsMap)return;
   const bounds=newsMap.getBounds(),matched=[];
+  let cityName="";
   for(const item of visibleNews()){
-    // Exclude the publisher's headquarters: only actual detected event places.
+    // An event location is different from the publisher's headquarters.
     const places=(item.places||[]).filter(p=>
-      Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&bounds.contains([p.lat,p.lon]));
-    if(places.length)matched.push({item,places});
+      Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&
+      (selectedCityKey?placeKey(p)===selectedCityKey:bounds.contains([p.lat,p.lon])));
+    if(places.length){matched.push({item,places});if(selectedCityKey&&!cityName)cityName=places[0].name;}
   }
   matched.sort((a,b)=>compareNews(a.item,b.item));
-  counter.textContent=matched.length+" uutista · zoom "+newsMap.getZoom();
+  if(selectedCityKey&&!cityName)selectedCityKey=null;
+  if(heading)heading.textContent=selectedCityKey?cityName+" – uutiset":"Alueen uutiset";
+  counter.textContent=matched.length+" uutista"+(selectedCityKey?"":" · zoom "+newsMap.getZoom());
+  target.scrollTop=0;
   if(!matched.length){
     target.innerHTML='<p class="empty">Tällä kartta-alueella ei ole paikannettuja uutisia. Loitonna tai siirrä karttaa.</p>';
+    if(hint)hint.hidden=true;
     return;
   }
-  const LIMIT=50;
+  // Do not truncate city results; the compact scroll area displays about five rows.
+  const LIMIT=selectedCityKey?matched.length:Math.min(50,matched.length);
   target.innerHTML=matched.slice(0,LIMIT).map(({item,places})=>
     `<article class="map-area-item">
       <span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span>
@@ -395,6 +405,16 @@ function renderViewportNews(){
       </div>
     </article>`).join("")+
     (matched.length>LIMIT?`<p class="map-area-more">Näytetään ensimmäiset ${LIMIT} uutista. Lähennä karttaa rajataksesi aluetta.</p>`:"");
+  if(hint){
+    hint.hidden=matched.length<=5;
+    hint.textContent="Näytetään noin viisi uutista kerrallaan. Vieritä listaa nähdäksesi loput ("+matched.length+" uutista).";
+  }
+}
+function selectCityNews(cityKey){
+  selectedCityKey=cityKey;
+  renderViewportNews();
+  // On a phone the list is below a tall map; bring the selected city news into view.
+  $("map-results-heading")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function renderMap(items){
   allNewsForMap=items||[];
