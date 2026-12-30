@@ -59,7 +59,7 @@ const PENDING_SOURCES = [
 const HISTORY_MS=7*24*3600*1000;
 let cache = { updatedAt: null, items: [], error: null };
 const briefing=new StableBriefing();
-let refreshing = false;
+let refreshTask = null;
 const customArticleIndex=new Map(); // Publicly fetchable verified RSS entries, 24-hour TTL.
 const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
@@ -159,8 +159,9 @@ function addFreeSummaryAndLocation(item) {
 }
 
 async function refresh() {
-  if (refreshing) return;
-  refreshing = true;
+  // Concurrent readers must await the same RSS refresh instead of receiving an empty cache.
+  if(refreshTask)return refreshTask;
+  refreshTask=(async()=>{
   try {
     const feeds = await Promise.all(FEEDS.map(fetchFeed));
     const previous=new Map(cache.items.map(x=>[x.url,x]));
@@ -187,7 +188,10 @@ async function refresh() {
   } catch (e) {
     cache.error = "Uutisten päivitys epäonnistui.";
     console.error(e);
-  } finally { refreshing = false; }
+  }
+  })();
+  try{return await refreshTask;}
+  finally{refreshTask=null;}
 }
 
 app.get("/api/news", async (_req, res) => {
