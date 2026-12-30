@@ -5,6 +5,7 @@ const Parser = require("rss-parser");
 const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
 const {summarize, status: aiStatus} = require("./ai-summaries");
+const {installAdmin} = require("./admin");
 
 const app = express();
 const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });
@@ -15,8 +16,18 @@ if (!fs.existsSync(indexFile)) {
   console.error("Virhe: public/index.html puuttuu. Tarkista GitHubin kansiorakenne.");
   process.exit(1);
 }
-app.use(express.static(publicDir, {setHeaders: (res, file) => { if (/\.(?:html|js|css)$/.test(file)) res.setHeader("Cache-Control", "no-store"); }}));
-app.get("/", (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.sendFile(indexFile); });
+// Separate ephemeral page-load count: not unique visitors and resets on Render restart.
+const stats={since:Date.now(),views:0};
+installAdmin(app,()=>({since:stats.since,views:stats.views,articles:cache.items.length}));
+const serveHome=(_req,res)=>{
+  stats.views++;
+  res.setHeader("Cache-Control","no-store");
+  res.sendFile(indexFile);
+};
+app.get(["/","/index.html"],serveHome);
+app.use(express.static(publicDir,{index:false,setHeaders:(res,file)=>{
+  if(/\.(?:html|js|css)$/.test(file))res.setHeader("Cache-Control","no-store");
+}}));
 
 const FEEDS = [
   { region: "fi", source: "Yle", url: "https://yle.fi/rss/uutiset/paauutiset", location: {name:"Helsinki",lat:60.1699,lon:24.9384}, language:"fi" },
