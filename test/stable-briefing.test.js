@@ -151,3 +151,28 @@ test("AI summaries respect the automatic daily budget, not one call per page vie
     io.cleanup();
   }
 });
+
+
+test("quiet news day still displays strongest current RSS event instead of an empty briefing",()=>{
+  const io=fixture();
+  try{
+    const b=new StableBriefing({file:io.file,clock:()=>base});
+    const low=[
+      news("Paikallinen joukkoliikenne laajentaa viikonloppureittejä",2,"bus"),
+      news("Museo avasi uuden näyttelyn keskustassa",3,"museum"),
+      news("Urheilukeskus julkaisi kauden aikataulun",2,"sport")
+    ];
+    const result=b.update(low);
+    assert.ok(result.entries.length>0);
+    assert.equal(result.entries[0].article.title,low[1].title);
+    assert.ok(result.entries.every(e=>e.expiresAt-e.pinnedAt===DAY_MS));
+  }finally{io.cleanup();}
+});
+test("no invented important news when there are no fresh RSS headlines",()=>{
+  const io=fixture();
+  try{
+    const b=new StableBriefing({file:io.file,clock:()=>base});
+    const older=news("Viime viikon vanha tapahtuma",30,"old",base-DAY_MS-1000);
+    assert.equal(b.update([older]).entries.length,0);
+  }finally{io.cleanup();}
+});
