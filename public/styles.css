@@ -942,41 +942,42 @@ body.settings-visible{overflow:hidden}
 }
 
 
-/* Accessible year timeline: month numbers remain on a single bottom axis.
-   Each month is its own layout column; cards never occupy overlapping coordinates. */
+/* One continuous vertical timeline; chronological cards never overlap. */
 .year-timeline-header{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:24px}
 .year-timeline-header h3{font-size:clamp(16px,2vw,21px);margin:0;color:var(--ink)}
 #year-timeline-count{font-size:12px;color:var(--muted);font-weight:750}
 .year-timeline-help{font-size:12px;color:var(--muted);margin:7px 0 12px}
-.year-timeline-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
-  padding:12px 0 16px;scrollbar-width:thin;scroll-snap-type:x proximity}
-.year-timeline-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.year-timeline-track{display:grid;grid-template-columns:repeat(12,minmax(210px,1fr));min-width:max-content;align-items:stretch}
-.year-timeline-month{width:clamp(210px,22vw,265px);display:flex;flex-direction:column;
-  min-width:0;scroll-snap-align:start}
-.year-timeline-cards{display:flex;flex-direction:column;justify-content:flex-end;gap:11px;
-  padding:10px 12px 20px;flex:1;min-width:0}
-.year-timeline-event{position:relative;display:flex;flex-direction:column;gap:4px;
-  min-width:0;padding:10px 10px 10px 16px;border:1px solid var(--line);
-  background:var(--paper);border-radius:10px;text-align:left;overflow-wrap:anywhere}
-.year-timeline-event:before{content:"";position:absolute;left:5px;top:17px;
-  height:calc(100% - 5px);border-left:1px solid var(--muted);opacity:.45}
-.year-timeline-event-dot{position:absolute;left:1px;top:13px;width:9px;height:9px;
-  border-radius:50%;background:var(--ink);border:2px solid var(--paper);box-sizing:content-box}
-.year-timeline-event time,.year-timeline-source{font-size:11px;line-height:1.35;color:var(--muted)}
-.year-timeline-link{font-size:13px;font-weight:750;line-height:1.4;color:var(--ink);
-  text-decoration:none;overflow-wrap:anywhere}
+.year-timeline-scroll{width:100%;max-width:100%;overflow-x:visible;overflow-y:visible;min-width:0}
+.year-timeline-track{position:relative;display:flex;flex-direction:column;gap:12px;
+  padding:12px 0 8px;max-width:840px;margin:0 auto}
+.year-timeline-track:before{content:"";position:absolute;top:15px;bottom:15px;
+  left:15px;width:3px;background:var(--ink);border-radius:3px}
+.year-timeline-month-heading{position:relative;margin:14px 0 2px;padding:8px 12px 8px 41px;
+  font-size:14px;font-weight:850;line-height:1.35;color:var(--ink);
+  text-align:left;text-transform:capitalize}
+.year-timeline-month-heading:before{content:"";position:absolute;top:50%;left:10px;
+  width:13px;height:13px;transform:translateY(-50%);border-radius:50%;
+  background:var(--ink);box-shadow:0 0 0 4px var(--paper)}
+.year-timeline-event{position:relative;min-width:0;padding:0 0 0 42px;text-align:left}
+.year-timeline-event:before{content:"";position:absolute;left:15px;top:20px;
+  width:27px;border-top:2px solid var(--ink);opacity:.55}
+.year-timeline-event-dot{position:absolute;left:9px;top:14px;width:15px;height:15px;
+  background:var(--ink);border:3px solid var(--paper);border-radius:50%;box-sizing:border-box;z-index:1}
+.year-timeline-event-content{display:flex;flex-direction:column;gap:5px;
+  min-width:0;padding:12px 15px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);overflow-wrap:anywhere}
+.year-timeline-event time,.year-timeline-source{font-size:11px;line-height:1.4;color:var(--muted)}
+.year-timeline-link{display:block;color:var(--ink);font-size:14px;font-weight:800;
+  line-height:1.5;text-decoration:none;overflow-wrap:anywhere}
 .year-timeline-link[href]:hover,.year-timeline-link[href]:focus{text-decoration:underline}
-.year-timeline-empty{font-size:12px;color:var(--muted);padding:12px}
-.year-timeline-axis{position:relative;display:flex;align-items:center;justify-content:center;
-  gap:6px;min-height:45px;padding:12px 0 0;border-top:3px solid var(--ink);color:var(--ink)}
-.year-timeline-axis:before{content:"";position:absolute;top:-7px;left:50%;width:11px;height:11px;
-  transform:translateX(-50%);border-radius:50%;background:var(--ink)}
-.year-timeline-month-marker{font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
-.year-timeline-axis small{font-size:10px;color:var(--muted)}
-.year-timeline-note{font-size:13px;color:var(--muted);margin:0 12px 12px}
-@media(max-width:700px){
- .year-timeline-month{width:235px}
- .year-timeline-event{padding:10px 9px 10px 16px}
+.year-timeline-note{font-size:13px;color:var(--muted);margin:12px 0}
+@media(max-width:550px){
+ .year-timeline-track:before{left:11px}
+ .year-timeline-month-heading{padding-left:34px}
+ .year-timeline-month-heading:before{left:6px}
+ .year-timeline-event{padding-left:34px}
+ .year-timeline-event:before{left:11px;width:23px}
+ .year-timeline-event-dot{left:5px}
+ .year-timeline-event-content{padding:10px 12px}
  .year-timeline-link{font-size:13px}
 }
