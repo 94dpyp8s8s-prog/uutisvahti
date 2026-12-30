@@ -126,7 +126,7 @@ test("homepage includes matching 12-month card and saved section preference",()=
  const app=fs.readFileSync(path.join(__dirname,"..","public","app.js"),"utf8");
  const $=cheerio.load(html);
  assert.equal($("#year-review.daily-digest[data-news-section='year']").length,1);
- assert.equal($("#year-review-text").length,1);
+ assert.equal($("#year-review-text").length,0);
  assert.equal($("#year-review-meta").length,1);
  assert.ok(app.includes('year:"Viimeiset 12 kuukautta"'));
  assert.ok(app.includes("showYearReview();"));
@@ -206,5 +206,20 @@ test("annual timeline UI uses a single vertical line with month headings and sta
   assert.ok(styles.includes("flex-direction:column"));
   assert.ok(!styles.includes("grid-template-columns:repeat(12,"));
   assert.ok(!styles.includes("overflow-x:auto"));
-  assert.ok(html.includes("Selaa tapahtumia ylhäältä alas"));
+  assert.equal($("#year-review-text").length,0);
+  assert.ok(app.includes("function yearTimelineShortTitle"));
+  assert.ok(app.includes('link.title=String(entry.title)'));
+  assert.ok(styles.includes("gap:3px"));
+  assert.ok(styles.includes("padding:5px 8px"));
+});
+
+test("short event titles use verbatim words and preserve full title in linked element",()=>{
+  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
+  const source=app.match(/function yearTimelineShortTitle\([\s\S]*?\n\}/);
+  assert.ok(source);
+  const shorten=new Function(source[0]+"; return yearTimelineShortTitle;")();
+  const full="An important international agreement was reached after extensive diplomatic negotiations today";
+  assert.equal(shorten(full),"An important international agreement was reached after extensive diplomatic…");
+  assert.equal(shorten("Important treaty signed"),"Important treaty signed");
+  assert.ok(app.includes('link.setAttribute("aria-label",String(entry.title))'));
 });
