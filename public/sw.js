@@ -1,5 +1,5 @@
 /* Uutisvahti: offline navigation fallback without caching live news APIs. */
-const CACHE="uutisvahti-shell-v2.2.0";
+const CACHE="uutisvahti-shell-v2.3.0";
 const CORE=["/offline.html","/icons/uutisvahti-192.png","/icons/uutisvahti-512.png","/icons/uutisvahti-180.png"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
