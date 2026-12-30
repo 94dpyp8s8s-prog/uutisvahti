@@ -9,38 +9,44 @@ const MAX_HTML=9000000;
 function parseAnnualEvents(html,year,now=Date.now()){
   const $=cheerio.load(html);
   const items=[];
-  const headings=$("h2,h3,h4").toArray();
-  for(const heading of headings){
+  for(const heading of $("h2,h3,h4").toArray()){
     const month=MONTHS.find(m=>$(heading).text().trim().replace(/\s*\[.*$/,"")
       .replace(/\s*\[edit\]$/i,"").trim()===m);
     if(!month)continue;
     const monthIndex=MONTHS.indexOf(month);
-    // Month headings inside the "Events" section are followed by bullet lists.
-    // Stop at the next heading, rather than collecting unrelated births/deaths.
     const wrapper=$(heading).parent().hasClass("mw-heading")
       ?$(heading).parent():$(heading);
     const siblings=wrapper.nextUntil("h2,h3,h4,.mw-heading2,.mw-heading3,.mw-heading4");
-    const lists=siblings.find("li").add(siblings.filter("li"));
-    lists.each((_i,li)=>{
-      const clone=$(li).clone();
-      clone.find("li,ul,ol,sup,.reference,.mw-editsection").remove();
-      const raw=clone.text().replace(/\[\d+\]/g,"").replace(/\s+/g," ").trim();
-      const m=raw.match(new RegExp("^"+month+"\\s+(\\d{1,2})(?:\\s*[-–—]\\s*\\d{1,2})?\\s*[-–—:]\\s*(.+)$","i"));
-      if(!m)return;
-      const day=Number(m[1]);
-      const eventTime=Date.UTC(year,monthIndex,day);
-      if(!day||day>31||new Date(eventTime).getUTCMonth()!==monthIndex||
+    const lists=siblings.find("ul,ol").add(siblings.filter("ul,ol"));
+    const emit=(day,description)=>{
+      const eventTime=Date.UTC(year,monthIndex,Number(day));
+      if(!day||Number(day)>31||new Date(eventTime).getUTCMonth()!==monthIndex||
          eventTime<=now-365*24*3600000||eventTime>now+86400000)return;
-      const title=m[2].trim().slice(0,480);
+      const title=String(description||"").replace(/\[\d+\]/g,"").replace(/\s+/g," ").trim().slice(0,480);
       if(title.length<30)return;
       const politics=/war|invasion|attack|earthquake|election|president|parliament|assassin|disaster|treaty|agreement|conflict|crisis|protest|death|killed|sanctions|military|government|peace|coup/i.test(title);
-      const sourceUrl="https://en.wikipedia.org/wiki/"+year;
       items.push({
-        url:sourceUrl,title,description:title,
+        url:"https://en.wikipedia.org/wiki/"+year,title,description:title,
         date:new Date(eventTime).toISOString(),
         source:"Wikipedia – "+year,region:"world",
-        importance:politics?16:12,
-        origin:"wikipedia_year"
+        importance:politics?16:12,origin:"wikipedia_year"
+      });
+    };
+    // Parent list entries can be dates with nested bullets, e.g.
+    // <li>January 1<ul><li>Event one</li><li>Event two</li></ul></li>.
+    lists.filter((_i,list)=>!$(list).parents("ul,ol").length).each((_i,list)=>{
+      $(list).children("li").each((_j,li)=>{
+        const clone=$(li).clone();
+        clone.find("ul,ol,sup,.reference,.mw-editsection").remove();
+        const raw=clone.text().replace(/\[\d+\]/g,"").replace(/\s+/g," ").trim();
+        const m=raw.match(new RegExp("^"+month+"\\s+(\\d{1,2})(?:\\s*[-–—]\\s*\\d{1,2})?(?:\\s*[-–—:]\\s*(.+))?$","i"));
+        if(!m)return;
+        if(m[2])emit(m[1],m[2]);
+        $(li).children("ul,ol").children("li").each((_k,child)=>{
+          const detail=$(child).clone();
+          detail.find("ul,ol,sup,.reference,.mw-editsection").remove();
+          emit(m[1],detail.text());
+        });
       });
     });
   }

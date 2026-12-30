@@ -132,3 +132,19 @@ test("homepage includes matching 12-month card and saved section preference",()=
  assert.ok(app.includes("showYearReview();"));
  assert.ok(app.includes("refreshYearReviewWhenReady();"));
 });
+
+
+test("real Wikipedia nested same-day events are inherited and kept separately",()=>{
+  const html='<h2>Events</h2><h3>January</h3>'+
+    '<ul><li>January 1<ul>'+
+    '<li>Country A adopts a new currency as part of a regional integration agreement.</li>'+
+    '<li>A major international earthquake causes a nationwide emergency response.</li>'+
+    '</ul></li><li>January 3 – A historic treaty is signed between two governments.</li></ul>'+
+    '<h2>Births</h2><ul><li>January 4 – This is not an event and must be excluded.</li></ul>';
+  const items=parseAnnualEvents(html,2026,Date.parse("2026-12-30T12:00:00Z"));
+  assert.equal(items.length,3);
+  assert.equal(items.filter(x=>x.date==="2026-01-01T00:00:00.000Z").length,2);
+  assert.ok(items.some(x=>x.title.includes("new currency")));
+  assert.ok(items.some(x=>x.title.includes("earthquake")));
+  assert.ok(!items.some(x=>x.title.includes("not an event")));
+});
