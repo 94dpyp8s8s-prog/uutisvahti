@@ -160,3 +160,22 @@ test("polished filter menu has grouped fields, wrapped quick topics and reliable
  assert.ok(app.includes('filterPanel.querySelector(".header-filter-backdrop").addEventListener("click",closeFilters)'));
  assert.ok(app.includes('$("header-filter-done").addEventListener("click",closeFilters)'));
 });
+
+
+test("AI prose starts with news rather than source-processing introductions",()=>{
+ const helper=app.match(/function directNewsText\(value\)\{[\s\S]*?\n\}/);
+ assert.ok(helper,"direct-news display helper must exist");
+ const format=new Function(helper[0]+";return directNewsText;")();
+ assert.equal(format("RSS-lähteiden mukaan hallitus hyväksyi lakiesityksen."),
+   "Hallitus hyväksyi lakiesityksen.");
+ assert.equal(format("Uutislähteiden perusteella on havaittavissa, että myrsky sulki koulut."),
+   "Myrsky sulki koulut.");
+ assert.equal(format("Uutisista käy ilmi, että eduskunta äänesti asiasta."),
+   "Eduskunta äänesti asiasta.");
+ assert.equal(format("Ministeriön mukaan päätös astuu voimaan huomenna."),
+   "Ministeriön mukaan päätös astuu voimaan huomenna.");
+ assert.ok(app.includes("paragraph.textContent=directNewsText(d.summary)"));
+ assert.ok(app.includes("const teaser=aiReady?directNewsText(entry.aiSummary)"));
+ assert.ok(app.includes("text.textContent=directNewsText(result.summary)"));
+ assert.ok(!html.includes("Kooste perustuu Uutisvahdin seuraamien uutislähteiden"));
+});
