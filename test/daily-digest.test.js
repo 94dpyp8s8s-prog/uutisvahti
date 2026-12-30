@@ -15,8 +15,8 @@ function fixture(){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"uutisvahti-digest-"));
  return {file:path.join(dir,"digest.json"),cleanup:()=>fs.rmSync(dir,{recursive:true,force:true})};
 }
-test("only articles within the previous 24h are admitted, with source diversity",()=>{
- const items=[sample(1),sample(2,"fi"),sample(3,"world",start-WINDOW-1),
+test("only articles within the previous seven days are admitted, with source diversity",()=>{
+ const items=[sample(1),sample(2,"fi",start-4*24*3600000),sample(3,"world",start-WINDOW-1),
    sample(4,"world",start+2*3600000)];
  const selected=recentItems(items,start);
  assert.deepEqual(selected.map(i=>i.url).sort(),[sample(1).url,sample(2).url].sort());
@@ -34,7 +34,7 @@ test("shared digest generated once, persisted, and refreshed after eight hours",
      calls++;assert.equal(article.dailyDigest,true);
      assert.equal(article.briefing,undefined);
      assert.equal(JSON.parse(article.description).length,8);
-     return {ai:true,summary:"Kuluneen 24 tunnin aikana tapahtui useita uutisissa mainittuja merkittäviä muutoksia ja viranomaispäätöksiä eri puolilla maailmaa."};
+     return {ai:true,summary:"Kuluneen seitsemän päivän aikana tapahtui useita uutisissa mainittuja merkittäviä muutoksia ja viranomaispäätöksiä eri puolilla maailmaa."};
    };
    await d.update(items,fake);
    assert.equal(d.get().status,"ready");
@@ -65,5 +65,45 @@ test("digest is not fabricated when there are no fresh sources",async()=>{
    if(old===undefined)delete process.env.OPENAI_API_KEY;
    else process.env.OPENAI_API_KEY=old;
    io.cleanup();
+ }
+});
+
+test("a previous 24-hour cached summary is not reused as a seven-day summary",async()=>{
+ const io=fixture(),before=process.env.OPENAI_API_KEY;
+ delete process.env.OPENAI_API_KEY;
+ try{
+   fs.writeFileSync(io.file,JSON.stringify({state:{
+     summary:"Old day-only summary that must not be shown after moving to seven days.",
+     generatedAt:new Date(start).toISOString(),from:new Date(start-24*3600000).toISOString(),
+     to:new Date(start).toISOString(),articles:4,sources:["Old source"]
+   }}));
+   const digest=new DailyDigest({file:io.file,clock:()=>start});
+   assert.notEqual(digest.get().status,"ready");
+   assert.equal(digest.get().summary,null);
+   await digest.update([sample(1,"world",start-3*24*3600000)],async()=>{throw Error("AI should not run");});
+   assert.equal(digest.get().period,"7d");
+   assert.equal(digest.get().highlights.length,1);
+   assert.equal(digest.get().summary,null);
+ }finally{
+   if(before===undefined)delete process.env.OPENAI_API_KEY;
+   else process.env.OPENAI_API_KEY=before;
+   io.cleanup();
+ }
+});
+test("weekly highlights retain real dates and links when AI is unavailable",async()=>{
+ const io=fixture(),before=process.env.OPENAI_API_KEY;
+ delete process.env.OPENAI_API_KEY;
+ try{
+  const digest=new DailyDigest({file:io.file,clock:()=>start});
+  const older=sample(1,"world",start-6*24*3600000),tooOld=sample(2,"world",start-WINDOW-60000);
+  await digest.update([older,tooOld],async()=>{throw Error("Should not call AI");});
+  const data=digest.get();
+  assert.equal(data.highlights.length,1);
+  assert.equal(data.highlights[0].url,older.url);
+  assert.equal(data.highlights[0].date,older.date);
+ }finally{
+  if(before===undefined)delete process.env.OPENAI_API_KEY;
+  else process.env.OPENAI_API_KEY=before;
+  io.cleanup();
  }
 });
