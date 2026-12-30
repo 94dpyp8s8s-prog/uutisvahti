@@ -57,8 +57,8 @@ test("12-month overview has a truthful source-backed fallback when AI is unavail
    assert.equal(result.keyEvents.length,2);
    assert.equal(result.aiGenerated,false);
    assert.ok(result.partial);
-   assert.ok(app.includes("function showYearTimeline()"));
-   assert.ok(app.includes("timelineEvents"));
+   assert.ok(!app.includes("function showYearTimeline()"));
+   assert.ok(Array.isArray(result.timelineEvents));
  }finally{
    if(before!==undefined)process.env.OPENAI_API_KEY=before;
    fs.rmSync(dir,{recursive:true,force:true});
