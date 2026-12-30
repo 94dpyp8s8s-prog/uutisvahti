@@ -156,7 +156,8 @@ async function loadSummary(key){
       if(!response.ok)throw Error("Tiivistelmän haku epäonnistui");
       const data=await response.json();
       if(typeof data.summary==="string"&&data.summary.trim()){
-        aiSummaries.set(key,data);paintSummary(key,data);
+        if(data.ai)aiSummaries.set(key,data);
+        paintSummary(key,data);
       }
     }catch(error){
       // Keep RSS fallback visible and informative even without an API key.
