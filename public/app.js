@@ -211,6 +211,13 @@ function showDailyDigest(){
   }
 }
 
+// An excerpt, never a fabricated or reworded headline. Full title remains available.
+function yearTimelineShortTitle(title,maxWords=9){
+  const words=String(title||"").replace(/\s+/g," ").trim().split(" ").filter(Boolean);
+  if(words.length<=maxWords)return words.join(" ");
+  return words.slice(0,maxWords).join(" ").replace(/[,:;–—-]+$/,"")+"…";
+}
+
 function showYearTimeline(){
   const target=$("year-timeline"),count=$("year-timeline-count");
   if(!target||!count)return;
@@ -260,7 +267,9 @@ function showYearTimeline(){
     });
     let link=document.createElement("a");
     link.className="year-timeline-link";
-    link.textContent=String(entry.title);
+    link.textContent=yearTimelineShortTitle(entry.title);
+    link.title=String(entry.title);
+    link.setAttribute("aria-label",String(entry.title));
     const url=String(entry.url||"");
     if(/^https?:\/\//i.test(url)){
       link.href=url;link.target="_blank";link.rel="noopener noreferrer";
@@ -268,6 +277,8 @@ function showYearTimeline(){
       const title=document.createElement("strong");
       title.className="year-timeline-link";
       title.textContent=link.textContent;
+      title.title=String(entry.title);
+      title.setAttribute("aria-label",String(entry.title));
       link=title;
     }
     const source=document.createElement("span");
@@ -281,40 +292,12 @@ function showYearTimeline(){
 }
 
 function showYearReview(){
-  const target=$("year-review-text"),meta=$("year-review-meta");
-  if(!target||!meta)return;
+  const meta=$("year-review-meta");
+  if(!meta)return;
   showYearTimeline();
   const d=currentYearReview||{},months=Number(d.monthsCovered)||0;
-  const yearStart=d.coverageStart?fmt(d.coverageStart):"ei vielä tiedossa";
-  const yearEnd=d.coverageEnd?fmt(d.coverageEnd):"ei vielä tiedossa";
-  let label=months+" kuukauden aineisto · "+(d.articleCount||0)+" tapahtuma-/uutismerkintää.";
-  if(months>0)label+=" Aineiston ajanjakso "+yearStart+" – "+yearEnd+".";
-  if(d.partial)label+=" Kattavuus on osittainen – kaikkien 12 kuukauden tapahtumia ei ole mukana.";
-  if(d.status==="ready"&&typeof d.summary==="string"){
-    target.textContent=d.summary;
-    label+=" Kooste laadittu "+fmt(d.generatedAt)+".";
-  }else if(d.status==="partial"&&Array.isArray(d.keyEvents)&&d.keyEvents.length){
-    target.textContent="Saatavilla olevista lähteistä poimittuja tapahtumia (ei valmis AI-vuosikatsaus):";
-    const list=document.createElement("ol");
-    list.className="year-review-events";
-    for(const entry of d.keyEvents){
-      if(!entry||typeof entry.title!=="string")continue;
-      const li=document.createElement("li");
-      li.textContent=String(entry.month||"")+" · "+entry.title+" ("+String(entry.source||"lähde")+")";
-      list.appendChild(li);
-    }
-    target.appendChild(list);
-  }else if(d.status==="no_api_key"){
-    target.textContent="Vuoden AI-katsaus ei ole käytössä. Lähdeaineisto kerätään mahdollisuuksien mukaan.";
-  }else if(d.status==="source_error"){
-    target.textContent="12 kuukauden tapahtuma-arkistoa ei saatu haettua. Näytämme koonnoksen vasta, kun lähteistä on saatavilla todellisia tapahtumia.";
-  }else if(d.status==="error"){
-    target.textContent="Vuoden yhteenvedon muodostus epäonnistui: "+String(d.message||"Tuntematon virhe.");
-  }else if(months<6){
-    target.textContent="Haetaan vuosittaista tapahtuma-arkistoa. Koostetta ei tehdä ennen kuin vähintään kuuden eri kuukauden lähdeaineisto on käytettävissä.";
-  }else{
-    target.textContent="Merkittävien tapahtumien vuosi­koostetta muodostetaan arkistoitujen lähteiden perusteella.";
-  }
+  let label=months+" kuukauden aineisto.";
+  if(d.partial)label+=" Kattavuus on osittainen.";
   if(d.sourceErrors?.length)label+=" Ulkoisen vuosilähteen haku epäonnistui; näytetään saatavilla oleva aineisto.";
   meta.textContent=label+" Lähteet: ";
   const sources=Array.isArray(d.externalSources)?d.externalSources:[];
@@ -335,6 +318,7 @@ function showYearReview(){
     meta.appendChild(license);meta.append(").");
   }else meta.append("Uutisvahdin RSS-arkisto; ulkoisen vuosilähteen saatavuus vaihtelee.");
 }
+
 function refreshYearReviewWhenReady(){
   if(yearReviewTimer){clearTimeout(yearReviewTimer);yearReviewTimer=null;}
   if(["ready","no_api_key"].includes(currentYearReview?.status)||yearReviewPolls>=8)return;
