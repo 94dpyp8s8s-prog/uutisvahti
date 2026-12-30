@@ -112,7 +112,10 @@ function renderCurrent(){
   $("world-count").textContent=`${visibleWorld.length} / ${world.length} UUTISTA`;
   $("snapshot-title").textContent=sortMode==="latest"?"Kolme viimeisintä":"Kolme tärkeintä";
   $("sort-order").value=sortMode;
-  renderMap(mapNews);
+  // Update marker data even when the map tab is hidden.
+  allNewsForMap=mapNews;
+  if(!$("view-map").hidden)renderMap(mapNews);
+  refreshSaved();
 }
 
 function setupFeedEditor(){
@@ -148,6 +151,84 @@ function setupFeedEditor(){
 }
 
 const articleKey=item=>String(item.url||item.title);
+const BOOKMARK_KEY="uutisvahti-bookmarks-v1",READ_KEY="uutisvahti-read-news-v1";
+function loadStoredArray(key){
+  try{const items=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(items)?items:[];}catch{return [];}
+}
+// A bounded snapshot makes bookmarked stories available after an RSS feed rotates.
+const bookmarks=new Map(loadStoredArray(BOOKMARK_KEY).filter(x=>x&&typeof x.url==="string"&&x.url.startsWith("http")).slice(0,100).map(x=>[x.url,x]));
+const readNews=new Set(loadStoredArray(READ_KEY).filter(x=>typeof x==="string").slice(-1200));
+function storeBookmarks(){try{localStorage.setItem(BOOKMARK_KEY,JSON.stringify([...bookmarks.values()].slice(-100)));}catch{}}
+function storeRead(){try{localStorage.setItem(READ_KEY,JSON.stringify([...readNews].slice(-1200)));}catch{}}
+function findArticle(url){
+  if(currentData){
+    const article=[...currentData.top,...currentData.fi,...currentData.world].find(x=>articleKey(x)===url);
+    if(article)return article;
+  }
+  return bookmarks.get(url);
+}
+function refreshSaved(){
+  const target=$("saved-news");if(!target)return;
+  const items=[...bookmarks.values()].reverse();
+  $("saved-count").textContent=items.length+" UUTISTA";
+  target.innerHTML=items.length?items.map((item,index)=>card(item,index)).join("")
+    :'<div class="empty">Ei vielä tallennettuja uutisia. Napauta uutisen vieressä olevaa kirjanmerkkiä.</div>';
+}
+function setBookmarked(url){
+  if(bookmarks.has(url))bookmarks.delete(url);
+  else{
+    const article=findArticle(url);if(!article)return;
+    const {url:link,title,description,summary,date,source,region,places,sourceLocation,importance}=article;
+    bookmarks.set(url,{url:link,title,description,summary,date,source,region,places,sourceLocation,importance});
+  }
+  while(bookmarks.size>100)bookmarks.delete(bookmarks.keys().next().value);
+  storeBookmarks();refreshSaved();
+  for(const button of document.querySelectorAll("[data-bookmark]")){
+    if(button.dataset.bookmark!==url)continue;
+    const saved=bookmarks.has(url);
+    button.classList.toggle("saved",saved);
+    button.setAttribute("aria-pressed",String(saved));
+    button.setAttribute("aria-label",saved?"Poista uutinen tallennetuista":"Tallenna uutinen");
+    button.textContent=saved?"★":"☆";
+  }
+}
+function markRead(url){
+  readNews.delete(url);readNews.add(url);
+  while(readNews.size>1200)readNews.delete(readNews.values().next().value);
+  storeRead();
+  for(const node of document.querySelectorAll(".news-item")){
+    if(node.querySelector("details[data-article-key]")?.dataset.articleKey===url)
+      node.classList.add("is-read");
+  }
+}
+function showView(name){
+  if(!["news","map","my"].includes(name))name="news";
+  for(const panel of document.querySelectorAll(".view-panel")){
+    panel.hidden=panel.id!=="view-"+name;
+  }
+  for(const button of document.querySelectorAll(".app-tab")){
+    const selected=button.dataset.tab===name;
+    button.classList.toggle("active",selected);
+    if(selected)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+  if(name==="my")refreshSaved();
+  if(name==="map"&&newsMap){
+    // Leaflet must recalculate its map size after a hidden tab becomes visible.
+    setTimeout(()=>newsMap.invalidateSize(),70);
+  }
+  if(name==="map"&&!newsMap&&allNewsForMap.length)renderMap(allNewsForMap);
+  window.scrollTo({top:0,behavior:"instant"});
+}
+document.querySelector(".app-tabs")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-tab]");
+  if(button)showView(button.dataset.tab);
+});
+document.addEventListener("click",event=>{
+  const bookmark=event.target.closest("[data-bookmark]");
+  if(bookmark){event.preventDefault();event.stopPropagation();setBookmarked(bookmark.dataset.bookmark);}
+});
+
 // Summary requests are triggered only when a reader expands a headline.
 const aiSummaries=new Map(),summaryRequests=new Map();
 function paintSummary(key,result){
@@ -211,7 +292,7 @@ document.addEventListener("click",event=>{
   // Browser toggles details after the click, so remember the next state.
   const key=details.dataset.articleKey;
   if(details.open)expandedArticleKeys.delete(key);
-  else expandedArticleKeys.add(key);
+  else {expandedArticleKeys.add(key);markRead(key);}
 });
 
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
@@ -220,12 +301,13 @@ const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
 let expandedArticleKeys=new Set();
 function card(item,index,plainNumber=false){
   const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
+  const saved=bookmarks.has(key),read=readNews.has(key);
   const cachedSummary=aiSummaries.get(key);
   const summary=cachedSummary?.summary||item.summary||item.description||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
   const summaryLabel=cachedSummary?.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
-  return `<article class="news-item">
+  return `<article class="news-item${read?" is-read":""}">
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
@@ -240,6 +322,8 @@ function card(item,index,plainNumber=false){
         ${places?`<div class="meta">${places}</div>`:""}
       </div>
     </details>
+    <button class="bookmark-toggle${saved?" saved":""}" type="button" data-bookmark="${esc(key)}"
+      aria-label="${saved?"Poista uutinen tallennetuista":"Tallenna uutinen"}" aria-pressed="${saved}">${saved?"★":"☆"}</button>
   </article>`;
 }
 function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Valituista lähteistä ei löytynyt uutisia viimeisen seitsemän vuorokauden ajalta.</div>';}
@@ -397,7 +481,7 @@ for(const region of ["fi","world"]){
   });
 }
 setupFeedEditor();load();checkAIStatus();setInterval(load,5*60*1000);
-document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");showView("map");if(!newsMap)renderMap(allNewsForMap);const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});
 
 /* iPhone PWA: no news API responses are cached by the service worker. */
 function setupIphoneInstall(){
