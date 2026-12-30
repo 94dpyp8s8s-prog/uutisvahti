@@ -96,3 +96,58 @@ test("unrelated same-city stories do not collapse into one event",()=>{
   const y=news("Helsingissä käynnistyy uusi joukkoliikennehanke",13,"transport",base,"Helsinki");
   assert.equal(sameEvent(x,y),false);
 });
+
+
+test("AI event briefs are generated once, cached, and shared across visitors",async()=>{
+  const io=fixture(),previousKey=process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY="test-key-no-network";
+  try{
+    const b=new StableBriefing({file:io.file,clock:()=>base});
+    b.update([
+      news("Eduskunta hyväksyi merkittävän uuden lainsäädännön",15,"law"),
+      news("Maanjäristys aiheutti vakavia tuhoja rannikkoseudulla",14,"quake")
+    ]);
+    let calls=0;
+    const fake=async item=>{
+      calls++;assert.equal(item.briefing,true);
+      assert.match(item.description,/Lähde/);
+      return {ai:true,summary:"RSS-lähteiden perusteella laadittu neutraali tilannekuva tapahtumasta."};
+    };
+    await b.enrich(b.slots.map(x=>x.article),fake);
+    assert.equal(calls,2);
+    assert.equal(b.get().entries.filter(e=>e.aiSummary).length,2);
+    await b.enrich(b.slots.map(x=>x.article),fake);
+    assert.equal(calls,2);
+    const restored=new StableBriefing({file:io.file,clock:()=>base+5000});
+    assert.equal(restored.get().entries.filter(e=>e.aiSummary).length,2);
+  }finally{
+    if(previousKey===undefined)delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY=previousKey;
+    io.cleanup();
+  }
+});
+test("AI summaries respect the automatic daily budget, not one call per page view",async()=>{
+  const io=fixture(),previousKey=process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY="test-key-no-network";
+  try{
+    const b=new StableBriefing({file:io.file,clock:()=>base});
+    b.update([
+      news("Turvallisuustilanteesta julkaistiin uusi kansainvälinen raportti",16,"security"),
+      news("Valtiovarainministerit tekivät merkittävän talouspäätöksen",15,"economy"),
+      news("Tutkimusryhmä kertoi ilmaston poikkeuksellisesta kehityksestä",14,"climate"),
+      news("Julkinen terveydenhuolto valmistautui laajaan uudistukseen",13,"health")
+    ]);
+    let calls=0;
+    const fake=async()=>{calls++;return {ai:true,summary:"Yhteenvedon sisältö RSS-otsikoista ja kuvauksista."};};
+    const items=b.slots.map(x=>x.article);
+    await b.enrich(items,fake);
+    await b.enrich(items,fake);
+    await b.enrich(items,fake);
+    assert.ok(calls<=3);
+    assert.equal(calls,3);
+  }finally{
+    if(previousKey===undefined)delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY=previousKey;
+    io.cleanup();
+  }
+});
