@@ -71,7 +71,8 @@ let yearSourcePromise=null;
 function refreshYearSource(){
   if(yearSourcePromise)return yearSourcePromise;
   const now=Date.now(),last=Date.parse(yearReview.externalFetchedAt)||0;
-  const minInterval=yearReview.externalSources.length?SOURCE_TTL:3*3600000;
+  const minInterval=yearReview.archive.some(item=>String(item.source||"").startsWith("Wikipedia"))
+    ?SOURCE_TTL:5*60000;
   if(now-last<minInterval)return Promise.resolve(yearReview.get());
   yearSourcePromise=(async()=>{
     try{
@@ -227,8 +228,11 @@ async function refresh() {
       void briefing.enrich(enriched,summarize).catch(error=>
         console.warn("Tilannekuvan AI-tiivistelmä epäonnistui:",error.message));
       // Shared across all readers; generated only every 8 hours, never per visit.
-      void dailyDigest.update(enriched,summarize).catch(error=>
-        console.warn("24 tunnin AI-katsauksen alustus epäonnistui:",error.message));
+      const weekStart=Date.now()-7*24*3600000;
+      const weeklyArchive=yearReview.archive.filter(item=>
+        !String(item.source||"").startsWith("Wikipedia")&&Date.parse(item.date)>weekStart);
+      void dailyDigest.update(weeklyArchive,summarize).catch(error=>
+        console.warn("7 päivän AI-katsauksen alustus epäonnistui:",error.message));
       void yearReview.update(enriched,summarize).catch(error=>
         console.warn("12 kuukauden AI-katsauksen alustus epäonnistui:",error.message));
     }
