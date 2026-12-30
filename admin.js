@@ -88,8 +88,14 @@ function installAdmin(app,getStats){
     }
     if(!authenticated(req)){
       const failed=req.query.failed==="1";
+      const cookieIssue=req.query.login==="success";
+      const warning=cookieIssue
+        ?'<p class="error" role="alert">Salasana hyväksyttiin, mutta kirjautumisistuntoa ei tunnistettu. Tarkista, että selaimen evästeet ovat sallittuja tällä sivustolla, ja kokeile avata ylläpito tavallisessa selaimessa.</p>'
+        :failed
+          ?'<p class="error" role="alert">Antamasi salasana ei vastannut Renderin ADMIN_PASSWORD-asetusta. Tarkista oikea Render-palvelu ja käytä täsmälleen samaa salasanaa (myös isot kirjaimet ja mahdolliset välilyönnit).</p>'
+          :'';
       return res.send(page("Kirjaudu ylläpitoon",'<section><h1>Uutisvahti · ylläpito</h1><p>Tämä näkymä on vain ylläpitäjälle.</p>'+
-        (failed?'<p class="error" role="alert">Kirjautuminen epäonnistui. Tarkista salasana tai yritä myöhemmin.</p>':'')+
+        warning+
         '<form method="post" action="/admin/login"><input type="hidden" name="csrf" value="'+csrfToken("login")+'"><label for="password">Ylläpitosalasana</label><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="256"><button type="submit">Kirjaudu</button></form></section>'));
     }
     const stats=getStats();
@@ -132,7 +138,9 @@ function installAdmin(app,getStats){
     attempts.delete(key);
     const value=String(now+MAX_AGE*1000)+":"+crypto.randomBytes(16).toString("hex");
     res.cookie(COOKIE_NAME,value+"."+sign(value),cookieOptions(req));
-    res.redirect(303,"/admin");
+    // A redirect with a diagnostic marker distinguishes a rejected password
+    // from a successful login whose signed cookie the browser does not retain.
+    res.redirect(303,"/admin?login=success");
   });
   app.post("/admin/logout",(req,res)=>{
     if(!authenticated(req)||!allowedOrigin(req)||!csrfValid(req.body?.csrf,"logout"))
