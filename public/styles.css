@@ -151,20 +151,6 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
   .header-actions #refresh{font-size:12px;padding:10px 9px}
 }
 
-/* v1.8: clean map and optional X trend report */
+/* v1.8: map explanations hidden, filter options stay visible */
 #map-note[hidden]{display:none}
 .map-tools{justify-content:flex-end}
-.x-trends-section{padding:38px 0 18px;margin-top:24px;border-top:1px solid var(--line)}
-.x-trends-section .section-head{gap:15px;align-items:center}
-.x-explore{font-size:12px;font-weight:750;color:var(--accent);text-decoration:none}
-.x-explore:hover{text-decoration:underline}
-.x-trends-status{font-size:13px;color:var(--muted);margin:8px 0 16px}
-.x-trends-summary{font-size:15px;font-weight:650;line-height:1.55;max-width:760px;margin:12px 0 20px}
-.x-trends-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.x-trend-item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:13px 15px;text-decoration:none;color:var(--ink);min-width:0}
-.x-trend-item:hover{border-color:var(--accent);background:var(--soft)}
-.x-trend-rank{color:var(--accent);font-weight:850;font-size:13px}
-.x-trend-item strong{font-size:13px;overflow-wrap:anywhere;flex:1}
-.x-trend-item small{font-size:11px;color:var(--muted);text-align:right}
-.x-trends-disclaimer{font-size:11px;color:var(--muted);line-height:1.55;margin-top:15px}
-@media(max-width:700px){.x-trends-list{grid-template-columns:1fr}.x-trend-item{padding:11px}.x-trends-section .section-head{align-items:flex-start}}
