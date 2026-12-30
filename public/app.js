@@ -134,7 +134,7 @@ const articleKey=item=>String(item.url||item.title);
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
 const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
 function card(item,index,plainNumber=false){return `<article class="news-item"><div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div><div><h3 class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</h3><p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p><div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time>${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div><div class="meta">${(item.places||[]).map(p=>`<button class="place-link" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("")}</div></div></article>`;}
-function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Tähän osioon ei löytynyt riittävästi viimeisen 24 tunnin uutisia.</div>';}
+function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Valituista lähteistä ei löytynyt uutisia viimeisen seitsemän vuorokauden ajalta.</div>';}
 let newsMap;
 let allNewsForMap=[];
 let activeCategory="all";
@@ -182,34 +182,31 @@ function renderMap(items){
     if(item.sourceLocation)addPin(item.sourceLocation,item,"source");
   }
   let eventCount=0,sourceCount=0;
+  // Each geographic coordinate is the tip of a leader line; all markers
+  // are moved 44 CSS pixels LEFT of the actual city point, and stacked.
+  // This keeps the city label and anchor unobstructed at every zoom level.
   for(const group of groups.values()){
-    if(group.pins.length>1){
-      // A precise anchor on the map: every pin connector ends here.
-      L.circleMarker([group.p.lat,group.p.lon],{
-        radius:4,color:"#334155",weight:1.5,fillColor:"#ffffff",
-        fillOpacity:1,interactive:false,className:"pin-location-anchor"
-      }).addTo(mapLayers);
-    }
     const ordered=group.pins.sort((a,b)=>
       (a.type==="event"?0:1)-(b.type==="event"?0:1) ||
       (b.item.importance||0)-(a.item.importance||0));
     const total=ordered.length;
     ordered.forEach((pin,index)=>{
       const {p,item,type}=pin;
-      // 30 CSS pixels between dots, with the whole column centered on its location.
-      const offset=(index-(total-1)/2)*30;
+      const offset=(index-(total-1)/2)*27;
       const isSource=type==="source";
-      const size=isSource?22:20;
-      // The marker is visually shifted up/down from its real map coordinate.
-      // Draw a connector inside the marker's icon back to that true location.
-      const pinDot=isSource
+      const size=22,side=44,center=size/2;
+      const dot=isSource
         ? `<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`
         : `<span class="news-pin" style="background:${articleColor(item)}"></span>`;
-      const connector=offset===0?"":`<span aria-hidden="true" class="pin-connector" style="top:${Math.min(size/2,size/2-offset)}px;height:${Math.abs(offset)}px;background:${articleColor(item)}"></span>`;
-      const html=connector+pinDot;
+      // From the displaced dot center (center,center) to the exact city
+      // coordinate (center+side,center-offset), in local icon pixel space.
+      const svgTop=Math.min(0,-offset);
+      const svgHeight=size+Math.abs(offset);
+      const yShift=-svgTop;
+      const line=`<svg class="pin-leader" style="top:${svgTop}px" width="${side+size}" height="${svgHeight}" viewBox="0 0 ${side+size} ${svgHeight}" aria-hidden="true"><line x1="${center}" y1="${center+yShift}" x2="${center+side}" y2="${center-offset+yShift}" stroke="${articleColor(item)}" stroke-width="1.5" opacity=".8"/></svg>`;
       const icon=L.divIcon({
-        className:"news-pin-container",html,iconSize:[size,size],
-        iconAnchor:[size/2,size/2-offset]
+        className:"news-pin-container",html:line+dot,iconSize:[size,size],
+        iconAnchor:[center+side,center-offset]
       });
       const heading=isSource
         ? `Uutismedia: ${esc(item.source)} · ${esc(p.name)}`
@@ -221,10 +218,16 @@ function renderMap(items){
         markers.set(markerKey(item,p),marker);
       }
     });
+    // White center with dark outline marks the real geographic location,
+    // even when a city has just one news item.
+    L.circleMarker([group.p.lat,group.p.lon],{
+      radius:3,color:"#334155",weight:1.5,fillColor:"#fff",
+      fillOpacity:1,interactive:false,className:"pin-location-anchor"
+    }).addTo(mapLayers);
   }
   if(groups.size){
     const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
-    newsMap.fitBounds(bounds.pad(.18),{maxZoom:5});
+    newsMap.fitBounds(bounds.pad(.2),{maxZoom:5,padding:[75,65]});
   }else newsMap.setView([25,10],2);
   $("map-note").textContent=`${groups.size} sijaintia · ${eventCount} uutispaikkapistettä · ${sourceCount} mediapistettä. Saman sijainnin pisteet ja niiden yhdysviivat osoittavat kartan todelliseen sijaintiin.`;
 }
