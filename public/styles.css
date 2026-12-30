@@ -506,3 +506,98 @@ body.settings-visible{overflow:hidden}
  .app-tabs>.settings-open{width:44px;min-width:44px;height:44px;margin-left:0;padding:5px!important}
  .app-tabs>.settings-open>span:first-child{font-size:21px}
 }
+
+
+/* Monochrome dark mode: true black canvas, white typography, neutral grays.
+   Intentionally overrides the older dark-green palette without changing light mode. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#f7f7f7;
+  --muted:#b3b3b3;
+  --line:#363636;
+  --paper:#000000;
+  --white:#101010;
+  --accent:#ffffff;
+  --accent-dark:#ffffff;
+  --soft:#202020;
+  --gold:#dddddd;
+  --blue:#ffffff;
+  --shadow:0 12px 34px rgba(0,0,0,.4);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .header{background:#000;color:#f7f7f7}
+:root[data-theme="dark"] .app-tabs{
+  background:rgba(15,15,15,.98);
+  border-color:#363636;
+  box-shadow:0 3px 14px #000b
+}
+:root[data-theme="dark"] .app-tab{color:#d4d4d4}
+:root[data-theme="dark"] .app-tab.active,
+:root[data-theme="dark"] .filter.active{
+  background:#fff;color:#000;border-color:#fff
+}
+:root[data-theme="dark"] .header-actions button:not(.settings-open){
+  background:#fff;color:#000
+}
+:root[data-theme="dark"] .settings-open,
+:root[data-theme="dark"] .app-tabs>.settings-open{
+  background:#202020!important;color:#fff!important;border-color:#4b4b4b!important
+}
+:root[data-theme="dark"] .settings-panel,
+:root[data-theme="dark"] .map-section,
+:root[data-theme="dark"] .snapshot .news-item,
+:root[data-theme="dark"] .feed-manager,
+:root[data-theme="dark"] .iphone-install,
+:root[data-theme="dark"] .ai-status-details{background:#101010;color:#f7f7f7;border-color:#363636}
+:root[data-theme="dark"] .settings-select,
+:root[data-theme="dark"] .settings-order-row,
+:root[data-theme="dark"] .feed-form input,
+:root[data-theme="dark"] .feed-form select,
+:root[data-theme="dark"] #sort-order{background:#080808;color:#f7f7f7;border-color:#4c4c4c}
+:root[data-theme="dark"] .settings-order-controls button,
+:root[data-theme="dark"] .settings-panel-head button,
+:root[data-theme="dark"] .settings-reset,
+:root[data-theme="dark"] .feed-remove,
+:root[data-theme="dark"] .filter,
+:root[data-theme="dark"] .place-link,
+:root[data-theme="dark"] .more-news,
+:root[data-theme="dark"] .map-style-choice select,
+:root[data-theme="dark"] .map-result,
+:root[data-theme="dark"] .bookmark-toggle{
+  background:#1b1b1b;color:#f7f7f7;border-color:#444
+}
+:root[data-theme="dark"] .filter.active{background:#fff;color:#000;border-color:#fff}
+:root[data-theme="dark"] .summary,
+:root[data-theme="dark"] .intro p,
+:root[data-theme="dark"] .map-intro,
+:root[data-theme="dark"] .map-legend,
+:root[data-theme="dark"] .map-popup p,
+:root[data-theme="dark"] .iphone-install p,
+:root[data-theme="dark"] .feed-manager p{color:#c9c9c9}
+:root[data-theme="dark"] .source,
+:root[data-theme="dark"] .read,
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .brand,
+:root[data-theme="dark"] footer>span:first-child,
+:root[data-theme="dark"] .map-area-link{color:#fff}
+:root[data-theme="dark"] .news-item.is-read .news-toggle .news-title{color:#bcbcbc}
+:root[data-theme="dark"] .news-item:hover .news-title,
+:root[data-theme="dark"] .map-area-link:hover,
+:root[data-theme="dark"] .read:hover{color:#fff;text-decoration:underline}
+:root[data-theme="dark"] .bookmark-toggle.saved{color:#fff}
+:root[data-theme="dark"] .bookmark-toggle:hover,
+:root[data-theme="dark"] .map-result:hover{background:#282828;color:#fff}
+:root[data-theme="dark"] .intro:after{color:#202020}
+:root[data-theme="dark"] .city-news-pin{background:#fff;color:#000;border-color:#000;box-shadow:0 1px 9px #000a}
+:root[data-theme="dark"] .city-news-pin-container:hover .city-news-pin{background:#ddd}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip{background:#151515;color:#fff}
+:root[data-theme="dark"] .leaflet-popup-content a{color:#fff}
+:root[data-theme="dark"] .news-pin.fin,
+:root[data-theme="dark"] .news-pin.world{background:#eee}
+:root[data-theme="dark"] .source-pin{background:#fff}
+:root[data-theme="dark"] a:focus-visible,
+:root[data-theme="dark"] button:focus-visible,
+:root[data-theme="dark"] select:focus-visible{
+  outline:2px solid #fff;outline-offset:3px
+}

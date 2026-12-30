@@ -501,7 +501,7 @@ function applyTheme(){
   document.documentElement.dataset.theme=mode;
   document.documentElement.style.colorScheme=mode;
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.content=mode==="dark"?"#111715":"#f7f8f6";
+  if(meta)meta.content=mode==="dark"?"#000000":"#f7f8f6";
   const appleMeta=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if(appleMeta)appleMeta.content=mode==="dark"?"black":"default";
 }
