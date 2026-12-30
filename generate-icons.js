@@ -22,16 +22,18 @@ function decodeIndexedPNG(input){
     offset+=len+12;
     if(type==="IEND")break;
   }
-  if(!width||!height||width>2048||height>2048||depth!==8||color!==3||!palette)throw Error("Expected indexed 8-bit source PNG");
+  if(!width||!height||width>2048||height>2048||![1,2,4,8].includes(depth)||color!==3||!palette)throw Error("Expected indexed palette PNG");
   const raw=zlib.inflateSync(Buffer.concat(compressed));
   const rgba=Buffer.alloc(width*height*4);
-  const previous=Buffer.alloc(width),row=Buffer.alloc(width);
+  // Palette PNGs may pack 1/2/4/8-bit indices into bytes. PNG filters operate on packed scanlines.
+  const rowBytes=Math.ceil(width*depth/8);
+  const previous=Buffer.alloc(rowBytes),row=Buffer.alloc(rowBytes);
   let read=0;
   for(let y=0;y<height;y++){
     const filter=raw[read++];
     if(filter>4)throw Error("Invalid PNG filter");
-    for(let x=0;x<width;x++){
-      const left=x?row[x-1]:0,up=previous[x],upperLeft=x?previous[x-1]:0;
+    for(let byte=0;byte<rowBytes;byte++){
+      const left=byte?row[byte-1]:0,up=previous[byte],upperLeft=byte?previous[byte-1]:0;
       let predictor=0;
       if(filter===1)predictor=left;
       if(filter===2)predictor=up;
@@ -40,8 +42,12 @@ function decodeIndexedPNG(input){
         const p=left+up-upperLeft,pa=Math.abs(p-left),pb=Math.abs(p-up),pc=Math.abs(p-upperLeft);
         predictor=pa<=pb&&pa<=pc?left:pb<=pc?up:upperLeft;
       }
-      row[x]=(raw[read++]+predictor)&255;
-      const paletteIndex=row[x],base=paletteIndex*3,pos=(y*width+x)*4;
+      row[byte]=(raw[read++]+predictor)&255;
+    }
+    for(let x=0;x<width;x++){
+      const offset=x*depth;
+      const paletteIndex=(row[offset>>3]>>(8-depth-(offset&7)))&((1<<depth)-1);
+      const base=paletteIndex*3,pos=(y*width+x)*4;
       if(base+2>=palette.length)throw Error("Invalid palette index");
       rgba[pos]=palette[base];rgba[pos+1]=palette[base+1];
       rgba[pos+2]=palette[base+2];rgba[pos+3]=alpha?.[paletteIndex]??255;
