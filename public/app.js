@@ -421,75 +421,42 @@ function renderMap(items){
   if(!window.L){$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
   const firstRender=!newsMap;
   if(firstRender){
-    newsMap=L.map("news-map",{scrollWheelZoom:false}).setView([25,10],2);
+    newsMap=L.map("news-map",{scrollWheelZoom:true}).setView([25,10],2);
     updateBaseLayer();
     mapLayers=L.layerGroup().addTo(newsMap);
     // One event covers both dragging and most zoom operations.
+    newsMap.on("movestart",()=>{selectedCityKey=null;});
     newsMap.on("moveend",renderViewportNews);
   }
   mapLayers.clearLayers();markers.clear();
-  // Each geographic coordinate gets a single vertical column of independent clickable markers.
-  // Source and event pins share the same column, never overlapping in a circle.
-  const groups=new Map(),itemsVisible=visibleNews();
-  function addPin(p,item,type){
-    if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return;
-    const key=placeKey(p);
-    if(!groups.has(key))groups.set(key,{p,pins:[]});
-    const group=groups.get(key);
-    const id=articleKey(item)+"|"+type;
-    if(group.pins.some(x=>x.id===id))return;
-    group.pins.push({p,item,type,id});
+  // One pin per geographic place, regardless of how many articles mention it.
+  // Source headquarters are deliberately excluded from event markers.
+  const groups=new Map();
+  for(const item of visibleNews()){
+    for(const place of item.places||[]){
+      if(!place||!Number.isFinite(place.lat)||!Number.isFinite(place.lon))continue;
+      const key=placeKey(place);
+      if(!groups.has(key))groups.set(key,{place,items:new Map()});
+      groups.get(key).items.set(articleKey(item),item);
+    }
   }
-  for(const item of itemsVisible){
-    for(const p of item.places||[])addPin(p,item,"event");
-    if(item.sourceLocation)addPin(item.sourceLocation,item,"source");
-  }
-  let eventCount=0,sourceCount=0;
-  // Each geographic coordinate is the tip of a leader line; all markers
-  // are moved 44 CSS pixels LEFT of the actual city point, and stacked.
-  // This keeps the city label and anchor unobstructed at every zoom level.
-  for(const group of groups.values()){
-    if(!pinsVisible)continue;
-    const ordered=group.pins.sort((a,b)=>
-      (a.type==="event"?0:1)-(b.type==="event"?0:1) ||
-      (b.item.importance||0)-(a.item.importance||0));
-    // Many stories about one city should not form a column taller than the map.
-    // The full set remains accessible from the location-aware list below.
-    const shown=ordered.slice(0,16),total=shown.length;
-    shown.forEach((pin,index)=>{
-      const {p,item,type}=pin;
-      const offset=(index-(total-1)/2)*27;
-      const isSource=type==="source";
-      const size=22,side=44,center=size/2;
-      const dot=isSource
-        ? `<span class="news-pin source-pin" style="border-color:${articleColor(item)}"></span>`
-        : `<span class="news-pin" style="background:${articleColor(item)}"></span>`;
-      // From the displaced dot center (center,center) to the exact city
-      // coordinate (center+side,center-offset), in local icon pixel space.
-      const svgTop=Math.min(0,-offset);
-      const svgHeight=size+Math.abs(offset);
-      const yShift=-svgTop;
-      const line=`<svg class="pin-leader" style="top:${svgTop}px" width="${side+size}" height="${svgHeight}" viewBox="0 0 ${side+size} ${svgHeight}" aria-hidden="true"><line x1="${center}" y1="${center+yShift}" x2="${center+side}" y2="${center-offset+yShift}" stroke="${articleColor(item)}" stroke-width="1.5" opacity=".8"/></svg>`;
+  if(pinsVisible){
+    for(const [key,group] of groups){
+      const {place,items:articles}=group,count=articles.size;
+      const circle=`<span class="city-news-pin" aria-hidden="true">${count>1?Math.min(count,999):""}</span>`;
       const icon=L.divIcon({
-        className:"news-pin-container",html:line+dot,iconSize:[size,size],
-        iconAnchor:[center+side,center-offset]
+        className:"city-news-pin-container",html:circle,
+        iconSize:[32,32],iconAnchor:[16,16]
       });
-      const heading=isSource
-        ? `Uutismedia: ${esc(item.source)} · ${esc(p.name)}`
-        : `${esc(p.name)} · ${esc(p.country||"")}`;
-      const marker=L.marker([p.lat,p.lon],{icon,title:`${isSource?"Uutismedia":"Uutispaikka"}: ${p.name} – ${item.title}`}).addTo(mapLayers);
-      marker.bindPopup(`<div class="map-popup"><strong>${heading}</strong><article><strong>${esc(item.title)}</strong><p>${esc(item.summary||item.description||"")}</p><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></article></div>`,{maxHeight:280});
-      if(isSource)sourceCount++;else {
-        eventCount++;
-        markers.set(markerKey(item,p),marker);
-      }
-    });
-    // White center with dark outline marks the real geographic location,
-    // even when a city has just one news item.
-    L.circleMarker([group.p.lat,group.p.lon],{
-      radius:3,color:"#334155",weight:1.5,fillColor:"#fff",
-      fillOpacity:1,interactive:false,className:"pin-location-anchor"
-    }).addTo(mapLayers);
+      const marker=L.marker([place.lat,place.lon],{
+        icon,title:place.name+" – "+count+" uutista"
+      }).addTo(mapLayers);
+      marker.bindTooltip(esc(place.name)+" · "+count+" uutista",{
+        direction:"top",offset:[0,-14]
+      });
+      marker.on("click",()=>selectCityNews(key));
+      for(const item of articles.values())markers.set(markerKey(item,place),marker);
+    }
   }
   if(firstRender){
     if(groups.size){
@@ -582,7 +549,7 @@ document.addEventListener("click",e=>{
     const marker=markers.get(key);
     if(!marker||!newsMap)return;
     $("news-map").scrollIntoView({behavior:"smooth",block:"center"});
-    newsMap.setView(marker.getLatLng(),5);marker.openPopup();
+    newsMap.setView(marker.getLatLng(),Math.max(newsMap.getZoom(),5));selectCityNews(placeKey({lat:marker.getLatLng().lat,lon:marker.getLatLng().lng}));
   },110);
 });
 
