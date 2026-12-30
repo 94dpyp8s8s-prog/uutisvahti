@@ -647,6 +647,8 @@ function applyNewsOrder(){
   });
   const layout=$("news-layout");
   if(layout)layout.classList.toggle("news-layout-custom",newsOrder.some((key,i)=>key!==defaultNewsOrder[i]));
+  const empty=$("news-empty");
+  if(empty)empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key));
   const list=$("settings-news-order");
   if(!list)return;
   list.innerHTML=newsOrder.map((key,i)=>{
@@ -710,6 +712,7 @@ function initializeSettings(){
   $("settings-map-style").value=mapStyle;
   $("settings-sort").value=sortMode;
   $("settings-open").addEventListener("click",()=>setSettingsOpen($("settings-panel").hidden));
+  $("news-empty-settings").addEventListener("click",()=>setSettingsOpen(true));
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
   $("settings-overlay").addEventListener("click",()=>setSettingsOpen(false));
   document.addEventListener("keydown",event=>{
