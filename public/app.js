@@ -1,20 +1,4 @@
 const $ = id => document.getElementById(id);
-async function checkAIStatus(){
-  const target=document.getElementById("ai-status");
-  if(!target)return;
-  try{
-    const response=await fetch("/api/summary-status",{cache:"no-store"});
-    if(!response.ok)throw Error("Status "+response.status);
-    const data=await response.json();
-    if(data.enabled){
-      target.textContent="AI-yhteys määritetty · malli: "+data.model+". Käyttö: "+data.dailyUsed+"/"+data.dailyLimit+" pyyntöä tänään. Malli ja laskutus tarkistetaan, kun avaat uutisen.";
-    }else{
-      target.textContent="AI ei ole käytössä: OPENAI_API_KEY puuttuu palvelimen asetuksista. Uutiset näyttävät RSS-kuvaukset.";
-    }
-  }catch{
-    target.textContent="AI-yhteyden tilaa ei saatu tarkistettua. Tarkista Render-julkaisu.";
-  }
-}
 
 const fmt = value => value ? new Intl.DateTimeFormat("fi-FI",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)) : "Ei saatavilla";
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -260,7 +244,6 @@ async function loadSummary(key){
       if(!response.ok)throw Error("Tiivistelmän haku epäonnistui");
       const data=await response.json();
       if(typeof data.summary==="string"&&data.summary.trim()){
-        if(!data.ai)checkAIStatus();
         if(data.ai)aiSummaries.set(key,data);
         paintSummary(key,data);
       }
@@ -538,7 +521,7 @@ for(const region of ["fi","world"]){
     renderCurrent();
   });
 }
-setupFeedEditor();load();checkAIStatus();setInterval(load,5*60*1000);
+setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{
   const button=e.target.closest("[data-place]");if(!button)return;
   if(activeCategory!=="all")setCategory("all");
