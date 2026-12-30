@@ -265,7 +265,7 @@ async function loadSummary(key){
   for(const details of document.querySelectorAll("details.news-details")){
     if(details.dataset.articleKey===key&&details.open){
       const label=details.querySelector(".summary-label");
-      if(label)label.textContent="Muodostetaan tiivistelmää…";
+      if(label)label.textContent="Luetaan alkuperäistä uutista ja laaditaan AI-tiivistelmää…";
     }
   }
   const task=(async()=>{
