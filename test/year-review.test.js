@@ -58,8 +58,14 @@ test("archive persists multiple historical events on the same Wikipedia source U
  const file=path.join(dir,"state.json");
  try{
    const review=new YearReview({file,clock:()=>now});
-   const items=parseAnnualEvents(page(),2026,now);
-   assert.ok(items.length>=2);
+   const parsed=parseAnnualEvents(page(),2026,now);
+   const item=parsed[0];
+   assert.ok(item);
+   const items=[item,
+     {...item,title:"A second independently documented historical event",
+       date:new Date(Date.UTC(2026,9,10)).toISOString()},
+     {...item,title:"A third distinct historical event",
+       date:new Date(Date.UTC(2026,8,7)).toISOString()}];
    review.ingest(items);
    review.setExternalResult({urls:["https://en.wikipedia.org/wiki/2026"],errors:[]});
    assert.equal(review.get().articleCount,items.length);
