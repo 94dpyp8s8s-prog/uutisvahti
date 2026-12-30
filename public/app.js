@@ -290,3 +290,28 @@ for(const region of ["fi","world"]){
 }
 setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-place]");if(!b)return;if(activeCategory!=="all")setCategory("all");const m=markers.get(b.dataset.place);if(m){$("news-map").scrollIntoView({behavior:"smooth",block:"center"});newsMap.setView(m.getLatLng(),5);m.openPopup();}});
+
+/* iPhone PWA: no news API responses are cached by the service worker. */
+function setupIphoneInstall(){
+  const tip=document.getElementById("iphone-install");
+  const dismiss=document.getElementById("install-dismiss");
+  if(!tip||!dismiss)return;
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=window.matchMedia("(display-mode: standalone)").matches ||
+    navigator.standalone===true;
+  let hidden=false;
+  try{hidden=localStorage.getItem("uutisvahti-install-tip-dismissed")==="yes";}catch{}
+  if(ios&&!standalone&&!hidden)tip.hidden=false;
+  dismiss.addEventListener("click",()=>{
+    tip.hidden=true;
+    try{localStorage.setItem("uutisvahti-install-tip-dismissed","yes");}catch{}
+  });
+}
+setupIphoneInstall();
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("/sw.js",{scope:"/"})
+      .catch(error=>console.warn("Uutisvahdin offline-tuki ei käynnistynyt",error));
+  });
+}
