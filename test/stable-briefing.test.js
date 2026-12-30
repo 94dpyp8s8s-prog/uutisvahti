@@ -19,7 +19,13 @@ test("a weaker new article does not replace a pinned event",()=>{
   try{
     let now=base;
     const b=new StableBriefing({file:io.file,clock:()=>now});
-    const strong=["A","B","C","D","E"].map((x,i)=>news("Kansainvälinen merkittävä kriisi "+x,15-i,x));
+    const strong=[
+      "Ukrainan itärajan vakava turvallisuuskriisi jatkuu",
+      "Euroopan keskuspankki muutti rahapolitiikan korkoennustetta",
+      "Eduskuntapuolueet sopivat sosiaaliturvan laajasta uudistuksesta",
+      "Meriliikenteen häiriö pysäytti kansainväliset kuljetukset",
+      "Tutkijat löysivät poikkeuksellisen ilmastoilmiön arktisella alueella"
+    ].map((title,i)=>news(title,15-i,"event-"+i));
     const first=b.update(strong);
     assert.equal(first.entries.length,5);
     now+=3600000;
@@ -32,7 +38,13 @@ test("a significantly more important development can replace the weakest event",
   try{
     let now=base;
     const b=new StableBriefing({file:io.file,clock:()=>now});
-    const five=["A","B","C","D","E"].map((x,i)=>news("Kansainvälinen merkittävä kriisi "+x,15-i,x));
+    const five=[
+      "Ukrainan itärajan vakava turvallisuuskriisi jatkuu",
+      "Euroopan keskuspankki muutti rahapolitiikan korkoennustetta",
+      "Eduskuntapuolueet sopivat sosiaaliturvan laajasta uudistuksesta",
+      "Meriliikenteen häiriö pysäytti kansainväliset kuljetukset",
+      "Tutkijat löysivät poikkeuksellisen ilmastoilmiön arktisella alueella"
+    ].map((title,i)=>news(title,15-i,"event-"+i));
     const first=b.update(five);
     now+=3600000;
     const newItem=news("Merkittävä historiallinen poliittinen ratkaisu",32,"new",now);
