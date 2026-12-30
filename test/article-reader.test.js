@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {extractArticleText,allowedUrl,isPublicAddress,samePublisher,readOriginalArticle}=require("../article-reader");
+const {extractArticleText,allowedUrl,isPublicAddress,samePublisher,readOriginalArticle,pinnedLookup}=require("../article-reader");
 const paragraphs=[
   "Uutistapahtuma sai alkunsa aamulla, kun viranomaiset ilmoittivat laajan selvityksen valmistumisesta ja tulevista toimenpiteistä.",
   "Selvityksen perusteella alueen palveluita uudistetaan useassa vaiheessa, ja muutoksista kerrotaan asukkaille erillisissä tilaisuuksissa.",
@@ -58,4 +58,46 @@ test("redirects only to same publisher www/non-www hostname",()=>{
 });
 test("the article retriever rejects localhost before any outgoing network operation",async()=>{
  await assert.rejects(readOriginalArticle("https://localhost/admin"));
+});
+
+
+test("pinned DNS returns an address array when Node HTTPS requests all:true",()=>{
+ const lookup=pinnedLookup({address:"8.8.8.8",family:4});
+ let called=false;
+ lookup("trusted-news.example",{all:true,hints:32},(error,addresses)=>{
+   called=true;
+   assert.equal(error,null);
+   assert.deepEqual(addresses,[{address:"8.8.8.8",family:4}]);
+ });
+ assert.equal(called,true);
+});
+test("pinned DNS also supports the ordinary single-address signature",()=>{
+ const lookup=pinnedLookup({address:"1.1.1.1",family:4});
+ lookup("trusted-news.example",{family:4},(error,address,family)=>{
+   assert.equal(error,null);
+   assert.equal(address,"1.1.1.1");
+   assert.equal(family,4);
+ });
+ lookup("trusted-news.example",(error,address,family)=>{
+   assert.equal(error,null);
+   assert.equal(address,"1.1.1.1");
+   assert.equal(family,4);
+ });
+});
+test("pinned DNS handles public IPv6 and never switches to a second address",()=>{
+ const lookup=pinnedLookup({address:"2606:4700:4700::1111",family:6});
+ lookup("trusted-news.example",{all:true},(error,addresses)=>{
+   assert.equal(error,null);
+   assert.deepEqual(addresses,[{address:"2606:4700:4700::1111",family:6}]);
+ });
+});
+test("pinned DNS rejects private or malformed addresses before making requests",()=>{
+ for(const record of [
+   {address:undefined,family:4},
+   {address:"127.0.0.1",family:4},
+   {address:"169.254.169.254",family:4},
+   {address:"8.8.8.8",family:6},
+   {address:"not-an-ip",family:4},
+   null
+ ])assert.throws(()=>pinnedLookup(record));
 });
