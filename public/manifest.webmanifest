@@ -1,0 +1,26 @@
+{
+  "name": "Uutisvahti – Suomen ja maailman uutiset",
+  "short_name": "Uutisvahti",
+  "description": "Tärkeimmät uutiset Suomesta ja maailmalta, uutiskartta sekä omat RSS-lähteet.",
+  "start_url": "/?source=iphone-app",
+  "scope": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f6",
+  "theme_color": "#12664e",
+  "lang": "fi",
+  "icons": [
+    {
+      "src": "/icons/uutisvahti-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/uutisvahti-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
