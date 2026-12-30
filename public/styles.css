@@ -726,3 +726,66 @@ body.settings-visible{overflow:hidden}
   padding:9px 16px;font-weight:800;background:var(--ink);color:var(--paper)}
 :root[data-theme="dark"] .news-empty{background:#111;border-color:#393939}
 :root[data-theme="dark"] .news-empty button{background:#fff;color:#000}
+
+
+/* v1.3.1: Keep sticky navigation UNDER the refresh header on desktop + iOS PWA. */
+:root{--uutisvahti-header-height:74px}
+.header{
+  position:sticky;top:0;z-index:1400;
+  isolation:isolate;
+}
+.app-tabs{
+  position:sticky;
+  top:calc(var(--uutisvahti-header-height) + 7px);
+  z-index:1200;
+}
+.refresh-group{display:flex;align-items:center;gap:9px;min-width:0}
+.header-actions .refresh-group #refresh{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:42px;padding:8px 12px;white-space:nowrap;flex:0 0 auto;
+}
+.refresh-icon{display:inline-block;font-size:21px;line-height:1;font-weight:650;
+  transform-origin:center;will-change:transform}
+.refresh-group .updated{
+  display:block;margin:0;font-size:11px;line-height:1.35;
+  white-space:normal;max-width:170px;font-variant-numeric:tabular-nums;
+  color:var(--muted);
+}
+.header-actions #refresh.is-loading .refresh-icon{
+  animation:uutisvahti-refresh-spin .75s linear infinite;
+}
+.header-actions #refresh.is-loading{opacity:.82;cursor:progress}
+@keyframes uutisvahti-refresh-spin{to{transform:rotate(360deg)}}
+.header .refresh-group #refresh:focus-visible{
+  outline:2px solid var(--ink);outline-offset:3px
+}
+@media(max-width:700px){
+  .header{flex-wrap:nowrap;gap:8px;padding:9px 0}
+  .header-actions{min-width:0;justify-content:flex-end;flex-wrap:nowrap}
+  .header-actions .refresh-group #refresh{
+    width:42px;height:42px;min-width:42px;padding:7px!important;font-size:16px;
+  }
+  .header .refresh-group #refresh::after{content:none!important}
+  .refresh-text{display:none}
+  .refresh-group{gap:7px}
+  .refresh-group .updated{font-size:10px;max-width:107px;min-width:0}
+  .app-tabs{
+    top:calc(var(--uutisvahti-header-height) + 5px);
+  }
+  .header-meta{display:none}
+}
+@media(max-width:365px){
+  .header .brand{font-size:16px}
+  .header .brand-mark{width:30px;height:30px}
+  .refresh-group{gap:5px}
+  .refresh-group .updated{font-size:9px;max-width:98px}
+  .header{gap:5px}
+}
+@media(display-mode:standalone){
+  .app-tabs{top:calc(var(--uutisvahti-header-height) + 5px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .header-actions #refresh.is-loading .refresh-icon{
+    animation:none;opacity:.55
+  }
+}

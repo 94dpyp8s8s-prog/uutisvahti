@@ -533,6 +533,32 @@ function setCategory(category){
   document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.category===category));
   if(!$("view-map").hidden)renderMap(allNewsForMap);
 }
+function formatLastRefresh(value,now=Date.now()){
+  const timestamp=Date.parse(value||"");
+  if(!Number.isFinite(timestamp))return "Ei päivitysaikaa";
+  const updated=new Date(timestamp);
+  const localToday=new Date(now);
+  const sameDay=updated.getFullYear()===localToday.getFullYear() &&
+    updated.getMonth()===localToday.getMonth() &&
+    updated.getDate()===localToday.getDate();
+  const clock=new Intl.DateTimeFormat("fi-FI",{hour:"2-digit",minute:"2-digit"}).format(updated);
+  return sameDay?"Päivitetty klo "+clock:
+    "Päivitetty "+new Intl.DateTimeFormat("fi-FI",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}).format(updated);
+}
+function setRefreshLoading(isLoading){
+  const button=$("refresh");
+  if(!button)return;
+  button.disabled=Boolean(isLoading);
+  button.classList.toggle("is-loading",Boolean(isLoading));
+  button.setAttribute("aria-busy",String(Boolean(isLoading)));
+  button.setAttribute("aria-label",isLoading?"Uutisia päivitetään":"Päivitä uutiset");
+}
+function syncStickyNavPosition(){
+  const header=document.querySelector(".header");
+  if(!header)return;
+  document.documentElement.style.setProperty("--uutisvahti-header-height",Math.ceil(header.getBoundingClientRect().height)+"px");
+}
+
 async function load(){
   $("status").textContent="Päivitetään";
   try{
@@ -570,7 +596,8 @@ async function load(){
     }
     renderCurrent();
     renderSourceCatalog(d.sources,d.pendingSources);
-    $("updated").textContent=d.updatedAt?"Viimeksi päivitetty "+fmt(d.updatedAt):"Päivitysaika ei saatavilla";
+    $("updated").textContent=formatLastRefresh(d.updatedAt);
+    $("updated").title=d.updatedAt?"Palvelimen uutistiedot päivitetty: "+fmt(d.updatedAt):"Palvelimen päivitysaika ei saatavilla";
     $("status").textContent=d.error||custom.errors?.length?"Osa syötteistä ei vastannut":"Uutiskatsaus valmis";
     $("status").title=[d.error,...(custom.errors||[])].filter(Boolean).join(" | ");
     const msg=$("feed-message");
@@ -754,7 +781,19 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
-$("refresh").addEventListener("click",async()=>{const b=$("refresh");b.disabled=true;b.textContent="Päivitetään…";try{await fetch("/api/refresh",{method:"POST"});}finally{await load();b.disabled=false;b.textContent="Päivitä nyt ↻";}});
+$("refresh").addEventListener("click",async()=>{
+  setRefreshLoading(true);
+  try{
+    const response=await fetch("/api/refresh",{method:"POST"});
+    if(!response.ok)throw Error("Uutisten päivitys ei onnistunut");
+    await load();
+  }catch(error){
+    console.warn("Uutisten manuaalinen päivitys epäonnistui:",error);
+    $("status").textContent="Päivitys epäonnistui";
+  }finally{
+    setRefreshLoading(false);
+  }
+});
 $("sort-order").value=sortMode;
 $("sort-order").addEventListener("change",e=>updateSortMode(e.target.value));
 for(const region of ["fi","world"]){
@@ -763,6 +802,11 @@ for(const region of ["fi","world"]){
     renderCurrent();
   });
 }
+syncStickyNavPosition();
+if(typeof ResizeObserver!=="undefined"){
+  new ResizeObserver(syncStickyNavPosition).observe(document.querySelector(".header"));
+}else window.addEventListener("resize",syncStickyNavPosition);
+window.addEventListener("orientationchange",syncStickyNavPosition);
 initializeSettings();setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{
   const button=e.target.closest("[data-place]");if(!button)return;
