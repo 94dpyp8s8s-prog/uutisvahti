@@ -42,7 +42,7 @@ function inputFromNews(items){
 }
 class DailyDigest{
   constructor({file=process.env.DIGEST_STATE_FILE||path.join(process.cwd(),"data","digest.json"),clock=Date.now}={}){
-    this.file=file;this.clock=clock;this.state={summary:null,generatedAt:null,from:null,to:null,articles:0,sources:[]};
+    this.file=file;this.clock=clock;this.state={summary:null,generatedAt:null,from:null,to:null,articles:0,sources:[],lastError:null};
     this.usage={day:"",dayCount:0,month:"",monthCount:0};this.active=null;
     this.load();
   }
@@ -66,13 +66,14 @@ class DailyDigest{
       Date.parse(this.state.generatedAt)>now-WINDOW&&Date.parse(this.state.generatedAt)<=now+3600000;
     return {
       status:valid?"ready":!process.env.OPENAI_API_KEY?.trim()?"no_api_key":
-        this.active?"generating":"pending",
+        this.active?"generating":this.state.lastError?"error":"pending",
       summary:valid?this.state.summary:null,
       generatedAt:valid?this.state.generatedAt:null,
       coverageStart:valid?this.state.from:null,
       coverageEnd:valid?this.state.to:null,
       articleCount:valid?this.state.articles:0,
-      sourceCount:valid?this.state.sources.length:0
+      sourceCount:valid?this.state.sources.length:0,
+      message:valid?null:this.state.lastError||null
     };
   }
   async update(items,summarize){
@@ -81,12 +82,16 @@ class DailyDigest{
     const now=this.clock();
     if(this.state.summary&&Date.parse(this.state.generatedAt)>now-UPDATE_INTERVAL)return this.get();
     const selected=recentItems(items,now);
-    if(selected.length<3)return this.get();
+    if(selected.length<3){this.state.lastError="Viimeisen 24 tunnin uutisaineistoa on liian vähän (alle 3 uutista).";return this.get();}
     const day=new Date(now).toISOString().slice(0,10),month=day.slice(0,7);
     if(this.usage.day!==day){this.usage.day=day;this.usage.dayCount=0;}
     if(this.usage.month!==month){this.usage.month=month;this.usage.monthCount=0;}
-    if(this.usage.dayCount>=MAX_DAILY||this.usage.monthCount>=MAX_MONTHLY)return this.get();
+    if(this.usage.dayCount>=MAX_DAILY||this.usage.monthCount>=MAX_MONTHLY){
+      this.state.lastError="Automaattisten AI-katsausten päivä- tai kuukausiraja on täyttynyt.";
+      return this.get();
+    }
     this.usage.dayCount++;this.usage.monthCount++;
+    this.state.lastError=null;
     this.save(); // Claim the budget before an external paid call.
     const job=async()=>{
       try{
@@ -105,11 +110,20 @@ class DailyDigest{
             from:new Date(now-WINDOW).toISOString(),
             to:new Date(now).toISOString(),
             articles:selected.length,
-            sources:[...new Set(selected.map(x=>x.source).filter(Boolean))]
+            sources:[...new Set(selected.map(x=>x.source).filter(Boolean))],
+            lastError:null
           };
           this.save();
-        }else console.warn("24 tunnin AI-katsaus ei valmistunut:",answer?.reason||"ei tulosta");
-      }catch(e){console.warn("24 tunnin AI-katsauksen luonti epäonnistui:",e.message);}
+        }else{
+          this.state.lastError=String(answer?.reason||"AI ei palauttanut riittävän pitkää katsausta.").slice(0,220);
+          this.save();
+          console.warn("24 tunnin AI-katsaus ei valmistunut:",this.state.lastError);
+        }
+      }catch(e){
+        this.state.lastError="AI-yhteys epäonnistui. Tarkista palvelimen lokit.";
+        this.save();
+        console.warn("24 tunnin AI-katsauksen luonti epäonnistui:",e.message);
+      }
       return this.get();
     };
     this.active=job().finally(()=>{this.active=null;});
