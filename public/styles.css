@@ -601,3 +601,34 @@ body.settings-visible{overflow:hidden}
 :root[data-theme="dark"] select:focus-visible{
   outline:2px solid #fff;outline-offset:3px
 }
+
+/* Stable major event briefing; respects existing light/dark palette. */
+.briefing-description{max-width:740px;font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 16px}
+.briefing-list{border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.briefing-entry{background:var(--white);border:1px solid var(--line);
+ border-radius:12px;padding:15px;min-width:0;box-shadow:var(--shadow)}
+.briefing-entry:first-child{grid-column:span 2;border-top:3px solid var(--accent)}
+.briefing-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;
+ flex-wrap:wrap;font-size:10px;font-weight:750;letter-spacing:.03em;color:var(--muted)}
+.briefing-entry .news-item{border:0;box-shadow:none;padding:14px 0 5px;background:transparent}
+.briefing-entry .news-title{font-size:16px}
+.briefing-entry:first-child .news-title{font-size:20px}
+.briefing-stability{margin:8px 0 0;font-size:11px;color:var(--muted);line-height:1.5}
+:root[data-theme="dark"] .briefing-entry{background:var(--white);border-color:var(--line)}
+:root[data-theme="dark"] .briefing-entry .news-item{background:transparent}
+@media(max-width:700px){
+ .briefing-list{grid-template-columns:1fr;gap:10px}
+ .briefing-entry:first-child{grid-column:auto}
+ .briefing-entry{padding:12px}
+ .briefing-entry .news-title,.briefing-entry:first-child .news-title{font-size:17px}
+ .briefing-description{font-size:12px}
+}
+
+.briefing-summary{margin:8px 0 0;padding:12px 13px;border-radius:9px;
+ background:var(--soft);border:1px solid var(--line);line-height:1.55}
+.briefing-summary-label{font-size:10px;font-weight:850;letter-spacing:.04em;
+ color:var(--ink);display:block;margin:0 0 5px}
+.briefing-summary p{margin:0;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+:root[data-theme="dark"] .briefing-summary{background:#1b1b1b;border-color:#393939}
+:root[data-theme="dark"] .briefing-summary p{color:#f5f5f5}
+@media(max-width:700px){.briefing-summary{padding:10px 11px}.briefing-summary p{font-size:12px}}
