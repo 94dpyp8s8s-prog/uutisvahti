@@ -40,6 +40,42 @@ function selectYearEvents(items,now){
   // Limit prompt size and keep some representation of each calendar month.
   return picked.length<=48?picked:picked.filter((_x,i)=>i%Math.ceil(picked.length/48)===0).slice(0,48);
 }
+
+function selectTimelineEvents(archive,now,max=48){
+  // Select important events across the whole rolling year, not just recent articles.
+  // Three per populated month first, followed by the highest-ranked remaining events.
+  const groups=new Map(),seen=new Set();
+  for(const item of archive){
+    const time=timestamp(item);
+    if(!item?.url||!item?.title||time<=now-YEAR_MS||time>now+3600000)continue;
+    const canonical=String(item.title).toLocaleLowerCase("fi")
+      .replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    if(seen.has(canonical))continue;
+    seen.add(canonical);
+    const month=monthOf(item);
+    if(!groups.has(month))groups.set(month,[]);
+    groups.get(month).push(item);
+  }
+  const score=item=>Number(item.importance)||0;
+  for(const items of groups.values())items.sort((a,b)=>score(b)-score(a)||timestamp(a)-timestamp(b));
+  const monthKeys=[...groups.keys()].sort();
+  const selected=[],selectedKeys=new Set();
+  const push=item=>{
+    const key=item.date+"|"+item.title;
+    if(selectedKeys.has(key)||selected.length>=max)return;
+    selectedKeys.add(key);selected.push(item);
+  };
+  for(let round=0;round<3;round++){
+    for(const month of monthKeys)if(groups.get(month)[round])push(groups.get(month)[round]);
+  }
+  const remaining=monthKeys.flatMap(month=>groups.get(month).slice(3))
+    .sort((a,b)=>score(b)-score(a)||timestamp(a)-timestamp(b));
+  for(const item of remaining)push(item);
+  return selected.sort((a,b)=>timestamp(a)-timestamp(b)).map(item=>({
+    date:item.date,title:item.title,source:item.source,url:item.url,importance:score(item)
+  }));
+}
+
 function coverage(archive){
   if(!archive.length)return null;
   let min=Infinity,max=0;
@@ -145,6 +181,7 @@ class YearReview {
         this.lastError?"error":"pending",
       summary:summaryValid?this.summary:null,
       keyEvents:summaryValid?[]:fallback,
+      timelineEvents:selectTimelineEvents(this.archive,now),
       aiGenerated:summaryValid,
       generatedAt:summaryValid?this.generatedAt:null,
       coverageStart:range?.start||null,
@@ -211,4 +248,4 @@ class YearReview {
     return this.active;
   }
 }
-module.exports={YearReview,selectYearEvents,coverage,YEAR_MS};
+module.exports={YearReview,selectYearEvents,selectTimelineEvents,coverage,YEAR_MS};
