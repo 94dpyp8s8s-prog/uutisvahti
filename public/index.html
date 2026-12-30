@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.2.3">
+  <link rel="stylesheet" href="/styles.css?v=1.2.4">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -35,9 +35,10 @@
     <section id="view-news" class="view-panel" aria-label="Uutiset">
       <p class="news-intro">Päivän tärkeimmät uutiset yhdellä silmäyksellä.</p>
     <div id="news-layout" class="news-layout">
-    <section class="snapshot" data-news-section="top">
-      <div class="section-head"><div><h2 id="snapshot-title">Kolme tärkeintä</h2></div><span class="counter">1–3</span></div>
-      <div id="top" class="top-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
+    <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
+      <div class="section-head"><div><div class="eyebrow">PYSYVÄ TILANNEKUVA</div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
+      <p class="briefing-description">Tärkeimmät uutistapahtumat pysyvät esillä enintään 24 tuntia. Uusi nosto syrjäyttää vanhan vain, jos se on selvästi merkittävämpi.</p>
+      <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
     </section>
     <section class="news-section" data-news-section="fi">
       <div class="section-head"><div><div class="eyebrow">KOTIMAA</div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
@@ -153,7 +154,7 @@
     </div>
   </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.2.3"></script>
+  <script src="/app.js?v=1.2.4"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
