@@ -33,14 +33,34 @@ function cookieOptions(req){
   const secure=req.secure||req.get("x-forwarded-proto")==="https"||process.env.NODE_ENV==="production";
   return {httpOnly:true,secure,sameSite:"strict",path:"/admin",maxAge:MAX_AGE*1000};
 }
+// Origin may be absent from legitimate form submissions in certain browsers.
+// Instead of rejecting them, validate a short-lived HMAC-signed form token.
+// If Origin is present, it must still be same-origin.
 function allowedOrigin(req){
   const origin=req.get("origin");
-  if(!origin)return false;
+  if(!origin)return true;
   try {
     const url=new URL(origin);
     const expected=req.get("host");
     return url.host===expected&&(url.protocol==="https:"||expected.startsWith("localhost:"));
   }catch{return false;}
+}
+const CSRF_TTL=20*60*1000;
+function csrfToken(action){
+  const expires=String(Date.now()+CSRF_TTL);
+  const nonce=crypto.randomBytes(16).toString("hex");
+  const payload=action+":"+expires+":"+nonce;
+  return expires+"."+nonce+"."+sign("csrf:"+payload);
+}
+function csrfValid(value,action){
+  if(typeof value!=="string"||value.length>240)return false;
+  const parts=value.split(".");
+  if(parts.length!==3||!/^\\d{13}$/.test(parts[0])||!/^[a-f0-9]{32}$/.test(parts[1]))return false;
+  const expires=Number(parts[0]);
+  if(!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+CSRF_TTL+60000)return false;
+  const expected=sign("csrf:"+action+":"+parts[0]+":"+parts[1]);
+  return parts[2].length===expected.length&&
+    crypto.timingSafeEqual(Buffer.from(parts[2]),Buffer.from(expected));
 }
 function page(title,body){
   return '<!doctype html><html lang="fi"><head><meta charset="utf-8">'+
@@ -65,7 +85,7 @@ function installAdmin(app,getStats){
       const failed=req.query.failed==="1";
       return res.send(page("Kirjaudu ylläpitoon",'<section><h1>Uutisvahti · ylläpito</h1><p>Tämä näkymä on vain ylläpitäjälle.</p>'+
         (failed?'<p class="error" role="alert">Kirjautuminen epäonnistui. Tarkista salasana tai yritä myöhemmin.</p>':'')+
-        '<form method="post" action="/admin/login"><label for="password">Ylläpitosalasana</label><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="256"><button type="submit">Kirjaudu</button></form></section>'));
+        '<form method="post" action="/admin/login"><input type="hidden" name="csrf" value="'+csrfToken("login")+'"><label for="password">Ylläpitosalasana</label><input id="password" type="password" name="password" autocomplete="current-password" required maxlength="256"><button type="submit">Kirjaudu</button></form></section>'));
     }
     const stats=getStats();
     // The Cloudflare beacon is installed on the public homepage as a site token.
@@ -78,12 +98,13 @@ function installAdmin(app,getStats){
       '<div class="metric"><small>Cloudflare Web Analytics</small><strong>'+(cf?'Määritetty':'Odottaa tunnistetta')+'</strong><small>Pitkän aikavälin kävijät, sivulataukset ja liikenteen lähteet näkyvät vain omassa Cloudflare-tilissä.</small></div>'+
       '<p>Renderin ilmaisversiossa paikallinen laskuri nollautuu, kun palvelin käynnistyy uudelleen. Cloudflaren tilastot ovat erillisiä.</p>'+
       '<div class="actions"><a class="action" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Avaa Cloudflare-tilastot</a>'+
-      '<a href="/">Takaisin Uutisvahtiin</a><form class="logout" method="post" action="/admin/logout"><button type="submit">Kirjaudu ulos</button></form></div>'+
+      '<a href="/">Takaisin Uutisvahtiin</a><form class="logout" method="post" action="/admin/logout"><input type="hidden" name="csrf" value="'+csrfToken("logout")+'"><button type="submit">Kirjaudu ulos</button></form></div>'+
       '</section><footer>Älä jaa ylläpitosalasanasi tai istuntoevästettä.</footer>'));
   });
   app.post("/admin/login",(req,res)=>{
     if(!configured())return res.sendStatus(503);
-    if(!allowedOrigin(req))return res.sendStatus(403);
+    if(!allowedOrigin(req)||!csrfValid(req.body?.csrf,"login"))
+      return res.status(403).send(page("Kirjautumisen suojaus",'<section><h1>Kirjautumislomake vanhentui</h1><p>Avaa ylläpitosivu uudelleen ja kirjaudu uudella lomakkeella.</p><a href="/admin">Takaisin kirjautumiseen</a></section>'));
     const now=Date.now(),key=crypto.createHash("sha256").update(req.ip||"unknown").digest("hex");
     const previous=(attempts.get(key)||[]).filter(ts=>ts>now-15*60*1000);
     if(previous.length>=8)return res.status(429).send(page("Liikaa yrityksiä",'<section><h1>Liikaa kirjautumisyrityksiä</h1><p>Yritä uudelleen myöhemmin.</p></section>'));
@@ -102,7 +123,8 @@ function installAdmin(app,getStats){
     res.redirect(303,"/admin");
   });
   app.post("/admin/logout",(req,res)=>{
-    if(!allowedOrigin(req))return res.sendStatus(403);
+    if(!authenticated(req)||!allowedOrigin(req)||!csrfValid(req.body?.csrf,"logout"))
+      return res.status(403).send(page("Uloskirjautumisen suojaus",'<section><h1>Uloskirjautumislomake vanhentui</h1><p>Avaa ylläpitosivu uudelleen.</p><a href="/admin">Takaisin ylläpitoon</a></section>'));
     const options=cookieOptions(req);
     res.clearCookie(COOKIE_NAME,{path:"/admin",httpOnly:true,sameSite:"strict",secure:options.secure});
     res.redirect(303,"/admin");
