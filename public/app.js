@@ -22,6 +22,7 @@ const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
 let currentBriefing=[];
+let currentDigest=null,briefingStatus=null,digestPolls=0,digestTimer=null;
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
 function compareNews(a,b){
@@ -77,6 +78,46 @@ function normalizeNews(d,custom){
     top:recent.slice(0,3)
   };
 }
+
+function showDailyDigest(){
+  const target=$("daily-digest-text"),meta=$("daily-digest-meta");
+  if(!target||!meta)return;
+  const d=currentDigest||{};
+  if(d.status==="ready"&&typeof d.summary==="string"){
+    target.textContent=d.summary;
+    meta.textContent="Päivitetty "+(d.generatedAt?fmt(d.generatedAt):"aika ei tiedossa")+
+      " · "+(d.articleCount||0)+" uutista, "+(d.sourceCount||0)+
+      " uutislähdettä · Perustuu Uutisvahdin seuraamiin uutislähteisiin.";
+  }else if(d.status==="no_api_key"){
+    target.textContent="Tekoälykatsausta ei voi vielä muodostaa, koska palvelimen AI-yhteyttä ei ole määritetty.";
+    meta.textContent="Tarkista ylläpitäjänä Renderin OPENAI_API_KEY. Muut uutiset toimivat myös ilman AI:ta.";
+  }else{
+    target.textContent=briefingStatus?.recent24h===0
+      ?"Viimeiseltä 24 tunnilta ei ole riittävästi uutisia katsauksen muodostamiseen."
+      :"Kuluneen vuorokauden tekoälykatsausta muodostetaan. Kooste ilmestyy tähän valmistuttuaan.";
+    meta.textContent="Uutisvahdin seuraamien RSS-lähteiden perusteella · päivittyy automaattisesti.";
+  }
+}
+function refreshDigestWhenReady(){
+  if(digestTimer){clearTimeout(digestTimer);digestTimer=null;}
+  if(currentDigest?.status==="ready"||currentDigest?.status==="no_api_key"||digestPolls>=5)return;
+  digestTimer=setTimeout(async()=>{
+    digestTimer=null;digestPolls++;
+    try{
+      const response=await fetch("/api/news",{cache:"no-store"});
+      if(!response.ok)return;
+      const data=await response.json();
+      currentDigest=data.dailyDigest||null;
+      briefingStatus=data.briefingStatus||briefingStatus;
+      showDailyDigest();
+      if(Array.isArray(data.briefing?.entries)&&data.briefing.entries.length){
+        currentBriefing=data.briefing.entries;renderCurrent();
+      }
+    }catch(error){console.warn("AI-katsauksen tilan tarkistus epäonnistui:",error.message);}
+    refreshDigestWhenReady();
+  },12000);
+}
+
 function renderCurrent(){
   if(!currentData)return;
   const {fi,world,top}=currentData;
@@ -88,12 +129,13 @@ function renderCurrent(){
   articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
   const briefing=currentBriefing.filter(entry=>Date.parse(entry.expiresAt)>Date.now());
   const label=$("briefing-count");
-  if(label)label.textContent=briefing.length+" TAPAHTUMAA";
+  if(label)label.textContent=briefing.length+(briefing.some(x=>x.provisional)?" NOSTOA":" TAPAHTUMAA");
   $("top").innerHTML=briefing.length?briefing.map((entry,i)=>{
     const item=entry.article;
     const sourceCount=Number(entry.sourceCount)||1;
     const ttl=Date.parse(entry.expiresAt)-Date.now();
     const hours=Math.max(1,Math.ceil(ttl/3600000));
+    const older=entry.older===true;
     const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
     const provisional=entry.provisional===true;
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
@@ -103,14 +145,14 @@ function renderCurrent(){
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
     const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä ei vielä saatavilla";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
-      '<span>'+(provisional?"TUORE UUTINEN ":"MERKITTÄVÄ TAPAHTUMA ")+String(i+1).padStart(2,"0")+'</span>'+
-      '<span>'+(provisional?"Tilapäinen nosto":"Esillä vielä enintään "+hours+" h")+'</span></div>'+
+      '<span>'+(older?"VIIMEKSI SAATAVILLA OLLUT UUTINEN ":provisional?"TILAPÄINEN UUTISNOSTO ":"MERKITTÄVÄ TAPAHTUMA ")+String(i+1).padStart(2,"0")+'</span>'+
+      '<span>'+(provisional?"Julkaistu "+fmt(item.date):"Esillä vielä enintään "+hours+" h")+'</span></div>'+
       card(item,i,true)+
       (teaser?'<div class="briefing-summary"><span class="briefing-summary-label">'+esc(summaryLabel)+
         '</span><p>'+esc(teaser)+'</p></div>':"")+
-      '<p class="briefing-stability">'+(provisional?"Tilannekuvaa muodostetaan – näytetään tuoreimpia uutisia":"Pysyvä tilannekuva"+details)+'</p></div>';
+      '<p class="briefing-stability">'+(older?"Ei vahvistettu tuoreeksi tapahtumaksi":provisional?"Tilapäinen nosto – palvelimen tilannekuvaa muodostetaan":"Pysyvä tilannekuva"+details)+'</p></div>';
   }).join("")
-    :'<div class="empty">Merkittäviä uutistapahtumia haetaan. Uudet nostot tulevat näkyviin uutispäivityksen jälkeen.</div>';
+    :'<div class="empty">'+(briefingStatus?.state==="feed_error"?"RSS-uutisten haku ei onnistunut. Päivitä sivu hetken kuluttua.":briefingStatus?.recent24h===0?"Viimeisen 24 tunnin uutisia ei ole saatavilla käytetyistä lähteistä.":"Tilannekuvan muodostus on kesken.")+'</div>';
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
   const fiButton=$("more-fi"),worldButton=$("more-world");
@@ -253,7 +295,7 @@ function paintSummary(key,result){
     const note=details.querySelector(".summary-error");
     if(note){
       note.textContent=result.articleUnavailable
-        ?"Alkuperäisen artikkelin lukeminen ei onnistunut. Tiivistelmä perustuu RSS-kuvaukseen."
+        ?"Alkuperäisen artikkelin lukeminen ei onnistunut ("+String(result.reason||"julkaisijan rajoitus").slice(0,160)+"). Tiivistelmä perustuu RSS-kuvaukseen."
         :result.ai?"":result.reason||"Tekoälytiivistystä ei ollut saatavilla.";
       note.hidden=Boolean(result.ai&&!result.articleUnavailable);
     }
@@ -507,6 +549,11 @@ async function load(){
     try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
     currentData=normalizeNews(d,custom);
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
+    briefingStatus=d.briefingStatus||null;
+    currentDigest=d.dailyDigest||null;
+    showDailyDigest();
+    digestPolls=0;
+    refreshDigestWhenReady();
     if(!currentBriefing.length && currentData.top.length){
       // Graceful short-lived placeholder if the server is warming up or its
       // stored briefing was lost after a Render restart. Never claim these
@@ -527,7 +574,9 @@ async function load(){
     if(custom.errors?.length)msg.textContent="Oman syötteen haku: "+custom.errors.join("; ");
     else if(customFeeds().length)msg.textContent="Omat RSS-syötteet haettu.";
   }catch(e){
+    console.error("Uutisten näkymän päivitys epäonnistui:",e);
     $("status").textContent="Yhteysvirhe";
+    if($("daily-digest-text"))$("daily-digest-text").textContent="Vuorokauden katsausta ei voitu hakea. Päivitä sivu.";
     if(!currentData)$("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
   }
 }
