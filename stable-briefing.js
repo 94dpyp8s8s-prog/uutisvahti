@@ -57,7 +57,7 @@ function eventGroups(items,now){
     if(!group){group={items:[]};groups.push(group);}
     if(group.items.length<30)group.items.push(item);
   }
-  return groups.map(g=>{
+  const candidates=groups.map(g=>{
     const sorted=g.items.sort((a,b)=>itemDate(b)-itemDate(a));
     const sources=new Set(sorted.map(x=>x.source).filter(Boolean));
     const best=[...sorted].sort((a,b)=>(b.importance||0)-(a.importance||0)||itemDate(b)-itemDate(a))[0];
@@ -70,8 +70,8 @@ function eventGroups(items,now){
   // A hard threshold could empty the homepage despite plenty of recent RSS
   // articles (e.g. quiet news days). Prefer high-impact groups, but if none
   // qualifies, select a few of the strongest available recent reports.
-  const relevant=groups.filter(g=>g.score>=MIN_EVENT_SCORE);
-  return relevant.length?relevant:groups.slice(0,3);
+  const relevant=candidates.filter(g=>g.score>=MIN_EVENT_SCORE);
+  return relevant.length?relevant:candidates.slice(0,3);
 }
 function hashKey(item){return crypto.createHash("sha256").update(String(item.url||item.title)).digest("hex").slice(0,16);}
 function representative(group,prior){
