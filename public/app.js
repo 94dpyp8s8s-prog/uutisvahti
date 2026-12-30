@@ -235,6 +235,8 @@ function showYearReview(){
     target.appendChild(list);
   }else if(d.status==="no_api_key"){
     target.textContent="Vuoden AI-katsaus ei ole käytössä. Lähdeaineisto kerätään mahdollisuuksien mukaan.";
+  }else if(d.status==="source_error"){
+    target.textContent="12 kuukauden tapahtuma-arkistoa ei saatu haettua. Näytämme koonnoksen vasta, kun lähteistä on saatavilla todellisia tapahtumia.";
   }else if(d.status==="error"){
     target.textContent="Vuoden yhteenvedon muodostus epäonnistui: "+String(d.message||"Tuntematon virhe.");
   }else if(months<6){
