@@ -9,6 +9,7 @@ const {installAdmin} = require("./admin");
 const {StableBriefing}=require("./stable-briefing");
 const {DailyDigest}=require("./daily-digest");
 const {YearReview}=require("./year-review");
+const {loadWikipediaYearEvents,SOURCE_TTL}=require("./wikipedia-year-source");
 const {classifyNewsRegion}=require("./public/news-region");
 const {briefingForNews}=require("./briefing-response");
 // Generate versioned PNG app icons from the approved black-and-white U logo.
@@ -65,6 +66,28 @@ let cache = { updatedAt: null, items: [], error: null };
 const briefing=new StableBriefing();
 const dailyDigest=new DailyDigest();
 const yearReview=new YearReview();
+let yearSourcePromise=null;
+function refreshYearSource(){
+  if(yearSourcePromise)return yearSourcePromise;
+  const now=Date.now(),last=Date.parse(yearReview.externalFetchedAt)||0;
+  const minInterval=yearReview.externalSources.length?SOURCE_TTL:3*3600000;
+  if(now-last<minInterval)return Promise.resolve(yearReview.get());
+  yearSourcePromise=(async()=>{
+    try{
+      const data=await loadWikipediaYearEvents(now);
+      if(data.items.length)yearReview.ingest(data.items);
+      yearReview.setExternalResult(data);
+      if(data.items.length)await yearReview.update([],summarize);
+      else console.warn("Wikipedian vuoden tapahtuma-arkisto ei ollut saatavilla:",data.errors.join("; "));
+    }catch(error){
+      yearReview.setExternalResult({errors:[String(error.message||error)]});
+      console.warn("Wikipedian vuoden tapahtumien haku epäonnistui:",error.message);
+    }
+    return yearReview.get();
+  })().finally(()=>{yearSourcePromise=null;});
+  return yearSourcePromise;
+}
+
 let refreshTask = null;
 const customArticleIndex=new Map(); // Publicly fetchable verified RSS entries, 24-hour TTL.
 const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -184,6 +207,9 @@ async function refresh() {
       Date.now()-new Date(x.date).getTime()<=HISTORY_MS);
     const enriched=deduplicate([...incoming,...retained])
       .map(addFreeSummaryAndLocation).sort((a,b)=>b.importance-a.importance);
+    // Request historical Wikimedia year data separately; never delay the live
+    // RSS endpoint while fetching a historical source.
+    void refreshYearSource();
     // Persist verified RSS headlines into the rolling-year source archive.
     // Free Render's local filesystem is ephemeral; coverage is always disclosed.
     if(enriched.length)yearReview.ingest(enriched);
@@ -287,4 +313,4 @@ app.get("/api/summary-status",(_req,res)=>{
   res.setHeader("Cache-Control","no-store");res.json(aiStatus());
 });
 app.post("/api/refresh", async (_req, res) => { await refresh(); res.json({ ok: true, updatedAt: cache.updatedAt }); });
-app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); refresh(); });
+app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); void refreshYearSource(); refresh(); });
