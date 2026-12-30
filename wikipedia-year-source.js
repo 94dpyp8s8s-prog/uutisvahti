@@ -16,7 +16,10 @@ function parseAnnualEvents(html,year,now=Date.now()){
     const monthIndex=MONTHS.indexOf(month);
     // Month headings inside the "Events" section are followed by bullet lists.
     // Stop at the next heading, rather than collecting unrelated births/deaths.
-    const lists=$(heading).nextUntil("h2,h3,h4").find("li").addBack("li");
+    const wrapper=$(heading).parent().hasClass("mw-heading")
+      ?$(heading).parent():$(heading);
+    const siblings=wrapper.nextUntil("h2,h3,h4,.mw-heading2,.mw-heading3,.mw-heading4");
+    const lists=siblings.find("li").add(siblings.filter("li"));
     lists.each((_i,li)=>{
       const clone=$(li).clone();
       clone.find("li,ul,ol,sup,.reference,.mw-editsection").remove();
