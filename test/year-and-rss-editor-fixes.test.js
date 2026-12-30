@@ -67,7 +67,7 @@ test("12-month overview has a truthful source-backed fallback when AI is unavail
 test("MediaWiki recommended REST page endpoint used before action API fallback",async()=>{
  const now=Date.parse("2026-12-30T12:00:00Z");
  const calls=[];
- const fixture='<h2>Events</h2><h3>December</h3><ul><li>December 25 – A significant international agreement is signed by two countries.</li></ul>';
+ const fixture='<h2>Events</h2><h3>December</h3><ul><li>December 31 – A significant international agreement is signed by two countries.</li></ul>';
  const fake=async url=>{
    calls.push(url);
    if(url.includes("/2025/html"))return {ok:true,headers:{get:()=>null},text:async()=>fixture};
