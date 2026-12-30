@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.4.1">
+  <link rel="stylesheet" href="/styles.css?v=1.4.2">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -189,13 +189,20 @@
         <summary id="feeds-heading">RSS-lähteet</summary>
     <section class="feed-section" aria-labelledby="feeds-heading">
       
-      <p class="settings-help">Hallitse lähteitä ja lisää omia RSS-syötteitä. Valinnat tallentuvat tähän selaimeen.</p>
+      <p class="settings-help">Hallitse RSS-lähteitä: lisää uusi syöte, muokkaa sen nimeä ja osastoa myöhemmin tai poista se. Osasto ohjaa aihetta, ei uutisen maantieteellistä sijaintia. Valinnat säilyvät tässä selaimessa.</p>
       <details class="feed-manager">
         <summary>Lisää oma RSS-syöte</summary>
         <form id="feed-form" class="feed-form">
           <label>Uutismedian nimi<input id="feed-name" maxlength="80" required placeholder="Esim. Paikallislehti"></label>
           <label>RSS-osoite (HTTPS)<input id="feed-url" type="url" required pattern="https://.*" placeholder="https://esimerkki.fi/rss.xml"></label>
           <label>Ryhmä<select id="feed-region"><option value="fi">Kotimaa</option><option value="world">Ulkomaat</option></select></label>
+          <label>Osasto<select id="feed-category">
+            <option value="auto">Automaattinen</option><option value="politics">Politiikka</option>
+            <option value="economy">Talous</option><option value="security">Turvallisuus</option>
+            <option value="technology">Teknologia</option><option value="environment">Ympäristö</option>
+            <option value="health">Terveys</option><option value="sports">Urheilu</option>
+            <option value="culture">Kulttuuri</option><option value="other">Muu</option>
+          </select></label>
           <label>Median sijainti<select id="feed-location">
             <option value="Helsinki">Helsinki</option><option value="Tampere">Tampere</option><option value="Turku">Turku</option>
             <option value="Tallinna">Tallinna</option><option value="Tukholma">Tukholma</option>
@@ -294,7 +301,7 @@
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
   <script src="/news-experience.js?v=1.4.0"></script>
-  <script src="/app.js?v=1.4.1"></script>
+  <script src="/app.js?v=1.4.2"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
