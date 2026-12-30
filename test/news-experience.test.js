@@ -119,3 +119,23 @@ test("weekly overview prioritizes nine sourced headlines with optional expandabl
  assert.ok(app.includes('details.className="weekly-digest-details"'));
  assert.ok(app.includes("Lue viikon yhteenveto"));
 });
+
+
+test("search, sort, refresh and grouped subject/area/source filters are all in the header",()=>{
+ const $=cheerio.load(html);
+ assert.equal($("header #news-search").length,1);
+ assert.equal($("header #sort-order").length,1);
+ assert.equal($("header #refresh").length,1);
+ assert.equal($("header #header-filters").length,1);
+ assert.equal($("header #header-filters #news-topic").length,1);
+ assert.equal($("header #header-filters #news-country").length,1);
+ assert.equal($("header #header-filters #news-source").length,1);
+ assert.equal($("header #header-filters #quick-topics").length,1);
+ assert.equal($("header #news-filter-clear").length,1);
+ assert.equal($("#view-news .discovery-toolbar").length,0);
+ assert.equal($("[id=news-search]").length,1);
+ assert.ok(css.includes("@media(max-width:700px)"));
+ assert.ok(css.includes(".header-filter-panel"));
+ assert.ok(app.includes('const indicator=$("header-filter-indicator")'));
+ assert.ok(app.includes('filterPanel.open=false'));
+});

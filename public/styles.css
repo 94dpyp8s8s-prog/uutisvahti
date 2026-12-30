@@ -1011,3 +1011,75 @@ body.settings-visible{overflow:hidden}
  .quick-topic{padding:7px 11px;min-height:38px}
  .year-timeline-expand{margin-left:31px}
 }
+
+
+/* Search, sort, refresh and one grouped filter menu share the sticky top header. */
+.header{overflow:visible}
+.header .header-actions{display:flex;align-items:center;justify-content:flex-end;flex:1 1 auto;
+  min-width:0;gap:8px;flex-wrap:nowrap}
+.header-search{display:flex;flex:1 1 200px;min-width:110px;max-width:380px}
+.header-search #news-search{display:block;width:100%;min-width:0;height:42px;padding:8px 11px;
+  font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;
+  background:var(--white);color:var(--ink)}
+.header-filters{position:relative;flex:0 0 auto;min-width:0}
+.header-filters summary{display:flex;align-items:center;justify-content:center;gap:6px;list-style:none;
+  min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+  background:var(--white);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.header-filters summary::-webkit-details-marker{display:none}
+.header-filters summary:after{content:"▾";font-size:11px}
+.header-filters[open] summary:after{content:"▴"}
+#header-filter-indicator:not(:empty){width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.header-filter-panel{position:absolute;z-index:1501;right:0;top:calc(100% + 8px);width:min(360px,calc(100vw - 28px));
+  padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--white);
+  box-shadow:0 14px 38px #0003}
+.header-filter-fields{display:grid;gap:10px}
+.header-filter-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--ink)}
+.header-filter-fields select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px}
+.header-filter-bottom{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.header-filter-bottom .quick-topics{margin:0;padding:0 0 5px}
+.header-filter-bottom #news-filter-clear{width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;
+  background:var(--paper);color:var(--ink);font-weight:750;cursor:pointer}
+.header-filter-bottom #news-filter-clear[hidden]{display:none}
+.header-search #news-search:focus-visible,.header-filters summary:focus-visible,
+.header-filter-fields select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.header .sort-label{display:flex;flex:0 0 auto}
+.header .sort-label select{min-height:42px;max-width:170px;background:var(--white);color:var(--ink)}
+.header .refresh-group{flex:0 0 auto}
+.header .refresh-group .updated{max-width:100px}
+@media(max-width:1050px){
+  .header .header-actions{gap:6px}
+  .header .header-meta{display:none}
+  .header-search{flex-basis:150px}
+  .header .sort-label select{max-width:142px;font-size:11px}
+  .header .refresh-group .updated{display:none}
+}
+@media(max-width:700px){
+  .header{flex-wrap:wrap;row-gap:7px;column-gap:8px;padding:9px 0}
+  .header .brand{flex:0 0 100%;min-width:0}
+  .header .header-actions{width:100%;flex:1 1 100%;justify-content:space-between;gap:6px;min-width:0}
+  .header-search{flex:1 1 120px;max-width:none;min-width:90px}
+  .header-search #news-search{font-size:12px;height:40px;padding:7px 9px}
+  .header-filters summary{min-height:40px;padding:7px 9px;font-size:12px}
+  .header .sort-label{display:flex}
+  .header .sort-label select{max-width:118px;min-width:0;height:40px;min-height:40px;padding:6px 5px;font-size:11px}
+  .header .refresh-group #refresh{width:40px;height:40px;min-width:40px}
+  .header .refresh-group .updated{display:none}
+  .header-filter-panel{position:fixed;top:calc(var(--uutisvahti-header-height) + 2px);right:12px;
+    max-height:calc(100dvh - var(--uutisvahti-header-height) - 12px);overflow-y:auto}
+}
+@media(max-width:385px){
+  .header .header-actions{flex-wrap:wrap}
+  .header-search{flex-basis:calc(100% - 104px);max-width:none}
+  .header .sort-label{order:3;flex:1}
+  .header .sort-label select{max-width:none;width:100%}
+  .header-filters{order:2}
+  .header .refresh-group{order:4}
+}
+
+
+/* Scoped overrides: global header button colors must not override topic chips. */
+.header .header-filter-panel .quick-topic{background:var(--white);color:var(--ink);border:1px solid var(--line);
+  padding:7px 11px;font-size:12px;border-radius:18px}
+.header .header-filter-panel .quick-topic.is-active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.header .header-filter-panel #news-filter-clear{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
