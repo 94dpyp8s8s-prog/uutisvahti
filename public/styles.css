@@ -1076,3 +1076,10 @@ body.settings-visible{overflow:hidden}
   .header-filters{order:2}
   .header .refresh-group{order:4}
 }
+
+
+/* Scoped overrides: global header button colors must not override topic chips. */
+.header .header-filter-panel .quick-topic{background:var(--white);color:var(--ink);border:1px solid var(--line);
+  padding:7px 11px;font-size:12px;border-radius:18px}
+.header .header-filter-panel .quick-topic.is-active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.header .header-filter-panel #news-filter-clear{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
