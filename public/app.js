@@ -217,7 +217,7 @@ function showView(name){
     if(newsMap)setTimeout(()=>{newsMap.invalidateSize();renderMap(allNewsForMap);},70);
     else if(allNewsForMap.length)renderMap(allNewsForMap);
   }
-  window.scrollTo({top:0,behavior:"instant"});
+  window.scrollTo({top:0,behavior:"auto"});
 }
 document.querySelector(".app-tabs")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-tab]");
@@ -279,6 +279,7 @@ async function loadSummary(key){
 document.addEventListener("toggle",event=>{
   const details=event.target;
   if(details?.matches?.("details.news-details")&&details.open){
+    markRead(details.dataset.articleKey);
     loadSummary(details.dataset.articleKey);
   }
 },true);
@@ -291,7 +292,7 @@ document.addEventListener("click",event=>{
   // Browser toggles details after the click, so remember the next state.
   const key=details.dataset.articleKey;
   if(details.open)expandedArticleKeys.delete(key);
-  else {expandedArticleKeys.add(key);markRead(key);}
+  else expandedArticleKeys.add(key);
 });
 
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
