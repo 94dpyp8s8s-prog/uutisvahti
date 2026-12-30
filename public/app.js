@@ -21,6 +21,7 @@ let sortMode=(()=>{try{return localStorage.getItem(SORT_KEY)==="latest"?"latest"
 const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
+let currentBriefing=[];
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
 function compareNews(a,b){
@@ -85,8 +86,22 @@ function renderCurrent(){
   // only the five headlines currently expanded in the news columns.
   const mapNews=[...new Map([...top,...fi,...world].map(item=>[articleKey(item),item])).values()];
   articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
-  $("top").innerHTML=top.length?top.map((item,i)=>card(item,i,true)).join("")
-    :'<div class="empty">Viimeiseltä 24 tunnilta ei löytynyt uutisia valituista lähteistä.</div>';
+  const briefing=currentBriefing.filter(entry=>Date.parse(entry.expiresAt)>Date.now());
+  const label=$("briefing-count");
+  if(label)label.textContent=briefing.length+" TAPAHTUMAA";
+  $("top").innerHTML=briefing.length?briefing.map((entry,i)=>{
+    const item=entry.article;
+    const sourceCount=Number(entry.sourceCount)||1;
+    const ttl=Date.parse(entry.expiresAt)-Date.now();
+    const hours=Math.max(1,Math.ceil(ttl/3600000));
+    const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
+    return '<div class="briefing-entry"><div class="briefing-meta">'+
+      '<span>MERKITTÄVÄ TAPAHTUMA '+String(i+1).padStart(2,"0")+'</span>'+
+      '<span>Esillä vielä enintään '+hours+' h</span></div>'+
+      card(item,i,true)+
+      '<p class="briefing-stability">Pysyvä tilannekuva'+details+'</p></div>';
+  }).join("")
+    :'<div class="empty">Merkittäviä uutistapahtumia haetaan. Uudet nostot tulevat näkyviin uutispäivityksen jälkeen.</div>';
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
   const fiButton=$("more-fi"),worldButton=$("more-world");
@@ -96,7 +111,7 @@ function renderCurrent(){
   worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,world.length-visibleCounts.world)} uutista) ↓`;
   $("fi-count").textContent=`${visibleFi.length} / ${fi.length} UUTISTA`;
   $("world-count").textContent=`${visibleWorld.length} / ${world.length} UUTISTA`;
-  $("snapshot-title").textContent=sortMode==="latest"?"Kolme viimeisintä":"Kolme tärkeintä";
+  $("snapshot-title").textContent="Juuri nyt tärkeintä";
   $("sort-order").value=sortMode;
   // Update marker data even when the map tab is hidden.
   allNewsForMap=mapNews;
@@ -474,6 +489,7 @@ async function load(){
     }
     try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
     currentData=normalizeNews(d,custom);
+    currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
     renderCurrent();
     renderSourceCatalog(d.sources,d.pendingSources);
     $("updated").textContent=d.updatedAt?"Viimeksi päivitetty "+fmt(d.updatedAt):"Päivitysaika ei saatavilla";
