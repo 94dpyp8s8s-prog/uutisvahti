@@ -1010,22 +1010,21 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["digest","year","top","fi","world"];
+const defaultNewsOrder=["top","fi","world","digest","year"];
 const sectionNames={digest:"Viimeiset 7 päivää",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
 function savedOrder(){
-  // Migrate old 3-section preference without losing a user's chosen order.
+  // Move only the known old default to the new editorial order.
+  // Keep the user's genuinely customized arrangement.
+  const legacy=["digest","year","top","fi","world"];
   try{
     const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
     if(!Array.isArray(old)||new Set(old).size!==old.length)return defaultNewsOrder.slice();
-    if(old.length===3&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="digest"&&key!=="year"))
-      return ["digest","year",...old];
-    if(old.length===4&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="year")){
-      const upgraded=old.slice();
-      upgraded.splice(upgraded.indexOf("digest")+1,0,"year");
-      return upgraded;
+    if(old.length===5&&old.every(key=>defaultNewsOrder.includes(key))){
+      return old.every((key,i)=>key===legacy[i])?defaultNewsOrder.slice():old;
     }
-    if(old.length===5&&old.every(key=>defaultNewsOrder.includes(key)))return old;
+    const retained=old.filter(key=>defaultNewsOrder.includes(key));
+    if(retained.length===old.length)return [...retained,...defaultNewsOrder.filter(key=>!retained.includes(key))];
   }catch{}
   return defaultNewsOrder.slice();
 }
