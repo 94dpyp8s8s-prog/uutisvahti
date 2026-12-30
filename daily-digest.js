@@ -60,7 +60,7 @@ class DailyDigest{
       const tmp=this.file+".tmp-"+process.pid;
       fs.writeFileSync(tmp,JSON.stringify({state:this.state,usage:this.usage}),{mode:0o600});
       fs.renameSync(tmp,this.file);
-    }catch(e){console.warn("24 tunnin katsauksen tallennus epäonnistui:",e.message);}
+    }catch(e){console.warn("7 päivän katsauksen tallennus epäonnistui:",e.message);}
   }
   get(){
     const now=this.clock(),valid=this.state.summary&&
@@ -139,7 +139,7 @@ class DailyDigest{
       }catch(e){
         this.state.lastError="AI-yhteys epäonnistui. Tarkista palvelimen lokit.";
         this.save();
-        console.warn("24 tunnin AI-katsauksen luonti epäonnistui:",e.message);
+        console.warn("7 päivän AI-katsauksen luonti epäonnistui:",e.message);
       }
       return this.get();
     };
