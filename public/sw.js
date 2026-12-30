@@ -1,6 +1,6 @@
 /* Uutisvahti: offline app shell and saved-summary reading.
  * Live RSS/API responses are never cached here. */
-const CACHE="uutisvahti-shell-v1.4.9";
+const CACHE="uutisvahti-shell-v1.4.10";
 const CORE=[
   "/","/offline.html","/styles.css","/app.js","/briefing-time.js",
   "/pull-refresh.js","/news-experience.js",
