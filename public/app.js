@@ -18,6 +18,96 @@ const disabledSourceKey="uutisvahti-disabled-sources-v1";
 let availableSources=[];
 const SORT_KEY="uutisvahti-sort-order-v1";
 let sortMode=(()=>{try{return localStorage.getItem(SORT_KEY)==="latest"?"latest":"important";}catch{return "important";}})();
+
+const EXPERIENCE=window.UutisvahtiExperience;
+const LAST_VISIT_KEY="uutisvahti-previous-visit-v1";
+const INTEREST_KEY="uutisvahti-interest-topics-v1";
+const DENSITY_KEY="uutisvahti-reader-density-v1";
+const previousVisit=(()=>{
+  try{const timestamp=Number(localStorage.getItem(LAST_VISIT_KEY));return Number.isFinite(timestamp)&&timestamp>0?timestamp:0;}
+  catch{return 0;}
+})();
+let activeSearch="",selectedTopic="all",selectedCountry="all",selectedSource="all";
+let interestTopics=(()=>{
+  try{const value=JSON.parse(localStorage.getItem(INTEREST_KEY)||"[]");
+    return Array.isArray(value)?value.filter(id=>EXPERIENCE.TOPICS.some(t=>t.id===id)):[];}
+  catch{return [];}
+})();
+let readerDensity=(()=>{
+  try{return localStorage.getItem(DENSITY_KEY)==="compact"?"compact":"comfortable";}
+  catch{return "comfortable";}
+})();
+function applyReaderDensity(){
+  document.documentElement.dataset.readerDensity=readerDensity;
+  const control=$("news-density");if(control)control.value=readerDensity;
+}
+function persistInterests(){try{localStorage.setItem(INTEREST_KEY,JSON.stringify(interestTopics));}catch{}}
+function renderInterestChoices(){
+  const target=$("interest-choices");if(!target)return;
+  target.innerHTML=EXPERIENCE.TOPICS.map(topic=>
+    '<label><input type="checkbox" data-interest="'+topic.id+'" '+
+    (interestTopics.includes(topic.id)?"checked":"")+'><span>'+topic.name+'</span></label>').join("");
+}
+function filterArticles(items){
+  const filtered=(items||[]).filter(item=>EXPERIENCE.matchesStory(item,{
+    query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
+  },categoryOf));
+  return EXPERIENCE.sortForInterests(filtered,interestTopics,categoryOf,compareNews);
+}
+function hasActiveNewsFilter(){
+  return Boolean(activeSearch||selectedTopic!=="all"||selectedCountry!=="all"||selectedSource!=="all");
+}
+function syncNewsFilters(){
+  if(!$("news-search"))return;
+  const all=currentData?[...currentData.fi,...currentData.world]:[];
+  const publishers=[...new Set(all.map(x=>String(x.source||"")).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,"fi"));
+  const source=$("news-source"),previous=selectedSource;
+  source.innerHTML='<option value="all">Kaikki lähteet</option>'+
+    publishers.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
+  if(previous!=="all"&&publishers.includes(previous))source.value=previous;
+  else{source.value="all";selectedSource="all";}
+  $("news-filter-clear").hidden=!hasActiveNewsFilter();
+  const total=all.filter(x=>EXPERIENCE.matchesStory(x,{
+    query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
+  },categoryOf)).length;
+  $("news-filter-count").textContent=hasActiveNewsFilter()
+    ?total+" uutista vastaa hakua · Suodatus ei muuta yhteistä tärkeimpien tapahtumien tilannekuvaa":"";
+}
+function initNewsExperience(){
+  applyReaderDensity();renderInterestChoices();
+  $("news-density").addEventListener("change",event=>{
+    readerDensity=event.target.value==="compact"?"compact":"comfortable";
+    try{localStorage.setItem(DENSITY_KEY,readerDensity);}catch{}
+    applyReaderDensity();
+  });
+  $("interest-choices").addEventListener("change",event=>{
+    const input=event.target.closest("[data-interest]");if(!input)return;
+    const topic=input.dataset.interest;
+    if(input.checked&&!interestTopics.includes(topic))interestTopics.push(topic);
+    if(!input.checked)interestTopics=interestTopics.filter(t=>t!==topic);
+    persistInterests();renderCurrent();
+  });
+  const rerender=()=>{syncNewsFilters();renderCurrent();};
+  $("news-search").addEventListener("input",event=>{activeSearch=event.target.value.trim();rerender();});
+  $("news-topic").addEventListener("change",event=>{selectedTopic=event.target.value;rerender();});
+  $("news-country").addEventListener("change",event=>{selectedCountry=event.target.value;rerender();});
+  $("news-source").addEventListener("change",event=>{selectedSource=event.target.value;rerender();});
+  $("news-filter-clear").addEventListener("click",()=>{
+    activeSearch="";selectedTopic="all";selectedCountry="all";selectedSource="all";
+    $("news-search").value="";$("news-topic").value="all";$("news-country").value="all";
+    rerender();
+  });
+  const syncOffline=()=>{
+    const label=$("offline-status");
+    if(label)label.textContent=navigator.onLine
+      ?"Tallennetut uutiset ja tiivistelmät ovat käytettävissä offline-tilassa."
+      :"Olet offline-tilassa. Tallennetut uutiset ovat edelleen luettavissa.";
+  };
+  window.addEventListener("online",syncOffline);
+  window.addEventListener("offline",syncOffline);
+  syncOffline();
+}
 const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
