@@ -45,6 +45,13 @@
       <select id="news-source" aria-label="Rajaa uutislähteen mukaan"><option value="all">Kaikki lähteet</option></select>
       <button id="news-filter-clear" type="button" hidden>Tyhjennä</button>
     </div>
+    <div id="quick-topics" class="quick-topics" role="group" aria-label="Uutisten pikasuodattimet">
+      <button type="button" class="quick-topic is-active" data-quick-topic="all" aria-pressed="true">Kaikki</button>
+      <button type="button" class="quick-topic" data-quick-topic="politics" aria-pressed="false">Politiikka</button>
+      <button type="button" class="quick-topic" data-quick-topic="economy" aria-pressed="false">Talous</button>
+      <button type="button" class="quick-topic" data-quick-topic="security" aria-pressed="false">Turvallisuus</button>
+      <button type="button" class="quick-topic" data-quick-topic="technology" aria-pressed="false">Teknologia</button>
+    </div>
     <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
     <div id="news-layout" class="news-layout">
       <section id="daily-digest" class="daily-digest" data-news-section="digest" aria-labelledby="daily-digest-title">
@@ -66,11 +73,13 @@
         </div>
         <div class="year-timeline-header">
           <span id="year-timeline-count" aria-live="polite"></span>
+          <button id="year-timeline-retry" type="button" class="year-timeline-action" aria-label="Hae aikajanan tapahtumat uudelleen" hidden>Päivitä aikajana</button>
         </div>
         <div id="year-timeline" class="year-timeline-scroll"
           role="region" aria-label="Viimeisten 12 kuukauden tapahtuma-aikajana">
           <p>Haetaan tapahtumien aikajanaa…</p>
         </div>
+        <button id="year-timeline-expand" type="button" class="year-timeline-action year-timeline-expand" aria-expanded="false" aria-controls="year-timeline" hidden>Näytä koko aikajana</button>
         <div id="year-review-meta" class="daily-digest-meta">
           Kooste perustuu saatavilla olevaan historiatietoon ja uutisarkistoon.
         </div>
