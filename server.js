@@ -199,8 +199,25 @@ app.get("/api/news", async (_req, res) => {
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const top = [...fi,...world].filter(x=>Date.now()-new Date(x.date).getTime()<=24*3600*1000).sort((a,b)=>(b.importance||0)-(a.importance||0)).slice(0,3);
+  // Rebuild a lost/expired briefing from the already fetched RSS cache, even if
+  // its 15-minute refresh interval has not elapsed. No extra RSS or AI request.
+  let currentBriefing=briefing.get();
+  if(!currentBriefing.entries.length&&top.length){
+    briefing.update(cache.items);
+    currentBriefing=briefing.get();
+  }
+  const freshest=cache.items.reduce((max,item)=>Math.max(max,Date.parse(item.date)||0),0);
+  const briefingStatus={
+    fetchedArticles:cache.items.length,
+    freshArticles:top.length,
+    entries:currentBriefing.entries.length,
+    newestPublishedAt:freshest?new Date(freshest).toISOString():null,
+    state:currentBriefing.entries.length?"ready":
+      !cache.items.length?"no_feeds":
+      !top.length?"no_recent_articles":"selection_empty"
+  };
   res.setHeader("Cache-Control","no-store");
-  res.json({ updatedAt: cache.updatedAt, fi, world, top, briefing:briefing.get(), error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
+  res.json({ updatedAt: cache.updatedAt, fi, world, top, briefing:currentBriefing, briefingStatus, error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
 });
 // Custom feeds are scoped to a single browser; no global source list is mutated.
 app.use(express.json({limit:"16kb"}));
