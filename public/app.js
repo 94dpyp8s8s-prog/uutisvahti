@@ -130,13 +130,13 @@ function renderCurrent(){
   // only the five headlines currently expanded in the news columns.
   const mapNews=[...new Map([...top,...fi,...world].map(item=>[articleKey(item),item])).values()];
   articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
-  const briefing=currentBriefing.filter(entry=>Date.parse(entry.expiresAt)>Date.now());
+  const briefing=activeBriefingEntries(currentBriefing,Date.now());
   const label=$("briefing-count");
   if(label)label.textContent=briefing.length+(briefing.some(x=>x.provisional)?" NOSTOA":" TAPAHTUMAA");
   $("top").innerHTML=briefing.length?briefing.map((entry,i)=>{
     const item=entry.article;
     const sourceCount=Number(entry.sourceCount)||1;
-    const ttl=Date.parse(entry.expiresAt)-Date.now();
+    const ttl=briefingTimestamp(entry.expiresAt)-Date.now();
     const hours=Math.max(1,Math.ceil(ttl/3600000));
     const older=entry.older===true;
     const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
