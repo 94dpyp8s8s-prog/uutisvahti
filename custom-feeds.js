@@ -68,6 +68,7 @@ async function readCustomFeed(feed) {
     title:clean(x.title),description:clean(x.contentSnippet||x.content||x.summary||""),
     url:x.link,date:x.isoDate||x.pubDate,source:feed.source,sourceUrl:feed.url,region:feed.region,
     language:feed.language||"fi",
+    category:feed.category&&feed.category!=="auto"?feed.category:undefined,
     sourceLocation:feed.location
   })).filter(x=>x.title && /^https?:\/\//i.test(x.url||"") && x.date &&
     !Number.isNaN(new Date(x.date).getTime()) &&
