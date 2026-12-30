@@ -64,6 +64,7 @@ async function fetchFeed(feed) {
       url: x.link,
       date: x.isoDate || x.pubDate || new Date().toISOString(),
       source: feed.source,
+      sourceUrl: feed.url,
       region: feed.region,
       language: feed.language || (feed.region === "fi" ? "fi" : "en"),
       sourceLocation: feed.location
