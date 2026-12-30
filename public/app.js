@@ -214,8 +214,9 @@ function refreshDigestWhenReady(){
 function renderCurrent(){
   if(!currentData)return;
   const {fi,world,top}=currentData;
-  const visibleFi=fi.slice(0,visibleCounts.fi);
-  const visibleWorld=world.slice(0,visibleCounts.world);
+  const filteredFi=filterArticles(fi),filteredWorld=filterArticles(world);
+  const visibleFi=filteredFi.slice(0,visibleCounts.fi);
+  const visibleWorld=filteredWorld.slice(0,visibleCounts.world);
   // The map and its viewport results include all fetched active stories, not
   // only the five headlines currently expanded in the news columns.
   const mapNews=[...new Map([...top,...fi,...world].map(item=>[articleKey(item),item])).values()];
@@ -249,12 +250,12 @@ function renderCurrent(){
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
   const fiButton=$("more-fi"),worldButton=$("more-world");
-  fiButton.hidden=fi.length<=visibleCounts.fi;
-  worldButton.hidden=world.length<=visibleCounts.world;
-  fiButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,fi.length-visibleCounts.fi)} uutista) ↓`;
-  worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,world.length-visibleCounts.world)} uutista) ↓`;
-  $("fi-count").textContent=`${visibleFi.length} / ${fi.length} UUTISTA`;
-  $("world-count").textContent=`${visibleWorld.length} / ${world.length} UUTISTA`;
+  fiButton.hidden=filteredFi.length<=visibleCounts.fi;
+  worldButton.hidden=filteredWorld.length<=visibleCounts.world;
+  fiButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,filteredFi.length-visibleCounts.fi)} uutista) ↓`;
+  worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,filteredWorld.length-visibleCounts.world)} uutista) ↓`;
+  $("fi-count").textContent=`${visibleFi.length} / ${filteredFi.length} UUTISTA`;
+  $("world-count").textContent=`${visibleWorld.length} / ${filteredWorld.length} UUTISTA`;
   $("snapshot-title").textContent="Juuri nyt tärkeintä";
   $("sort-order").value=sortMode;
   // Update marker data even when the map tab is hidden.
@@ -667,6 +668,8 @@ async function load(){
     }
     try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
     currentData=normalizeNews(d,custom);
+    syncNewsFilters();
+    try{localStorage.setItem(LAST_VISIT_KEY,String(Date.now()));}catch{}
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
     briefingStatus=d.briefingStatus||null;
     currentDigest=d.dailyDigest||null;
@@ -855,6 +858,9 @@ function initializeSettings(){
   });
   $("settings-reset").addEventListener("click",()=>{
     setTheme("system");updateMapStyle("road");updateSortMode("important");
+    readerDensity="comfortable";interestTopics=[];
+    try{localStorage.removeItem(DENSITY_KEY);localStorage.removeItem(INTEREST_KEY);}catch{}
+    applyReaderDensity();persistInterests();renderInterestChoices();
     newsOrder=defaultNewsOrder.slice();
     hiddenNewsSections.clear();
     try{localStorage.removeItem(NEWS_ORDER_KEY);localStorage.removeItem(NEWS_HIDDEN_KEY);}catch{}
@@ -912,7 +918,7 @@ if(typeof ResizeObserver!=="undefined"){
   new ResizeObserver(syncStickyNavPosition).observe(document.querySelector(".header"));
 }else window.addEventListener("resize",syncStickyNavPosition);
 window.addEventListener("orientationchange",syncStickyNavPosition);
-initializeSettings();setupFeedEditor();load();setInterval(load,5*60*1000);
+initializeSettings();initNewsExperience();setupFeedEditor();load();setInterval(load,5*60*1000);
 document.addEventListener("click",e=>{
   const button=e.target.closest("[data-place]");if(!button)return;
   if(activeCategory!=="all")setCategory("all");
