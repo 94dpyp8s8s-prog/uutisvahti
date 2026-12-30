@@ -205,3 +205,50 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
 .ai-status-details summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--accent)}
 .ai-status-details p{font-size:12px;color:var(--muted);line-height:1.6;margin:11px 0 0}
 .ai-status-details .ai-status-note{font-size:11px}
+
+/* v2.2: focused News / Map / My navigation, bookmarks and read state */
+.view-panel[hidden]{display:none!important}
+.app-tabs{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  max-width:540px;margin:18px auto 0;padding:5px;border:1px solid var(--line);
+  background:#fff;border-radius:14px;box-shadow:0 2px 10px #1a382411
+}
+.app-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:45px;padding:8px 12px;border:0;border-radius:10px;
+  background:transparent;color:var(--muted);font-size:13px;font-weight:800;
+  transition:background .15s,color .15s}
+.app-tab.active{background:var(--accent);color:#fff}
+.app-tab:focus-visible,.bookmark-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tab-symbol{font-size:21px;line-height:1;font-weight:500}
+.news-intro{font-size:13px;color:var(--muted);margin:18px 0 0}
+#view-news .snapshot{margin-top:0}
+#view-map .map-section{margin-top:22px}
+.saved-section{padding:32px 0 8px}
+.saved-help{font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 15px}
+.news-list .news-item,.news-columns .news-item{grid-template-columns:30px minmax(0,1fr) 36px;gap:10px}
+.snapshot .news-item{display:grid;grid-template-columns:24px minmax(0,1fr) 30px;gap:9px}
+.news-item.is-read .news-toggle .news-title{color:#7a8780;font-weight:600}
+.news-item.is-read .article-dot{opacity:.55}
+.bookmark-toggle{display:flex;align-items:center;justify-content:center;
+  width:36px;height:40px;padding:0;border:0;background:transparent;
+  font-size:26px;line-height:1;color:#84958b;border-radius:8px}
+.bookmark-toggle.saved{color:var(--accent)}
+.bookmark-toggle:hover{background:#e8f2ed;color:var(--accent)}
+.news-details{min-width:0}
+#view-my .feed-section{padding-top:32px}
+@media(max-width:700px){
+  body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .app-tabs{position:fixed;left:0;right:0;bottom:0;z-index:1100;
+    max-width:none;margin:0;padding:8px max(9px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+    gap:2px;border-radius:17px 17px 0 0;border-left:0;border-right:0;border-bottom:0;
+    box-shadow:0 -4px 20px #182f2420}
+  .app-tab{flex-direction:column;gap:3px;min-height:54px;font-size:11px;padding:6px 3px}
+  .tab-symbol{font-size:24px}
+  .news-intro{margin:18px 0 0}
+  .news-list .news-item,.news-columns .news-item{grid-template-columns:23px minmax(0,1fr) 34px;gap:7px}
+  .snapshot .news-item{grid-template-columns:19px minmax(0,1fr) 32px;gap:6px}
+  .bookmark-toggle{width:34px;height:42px}
+  #view-map .map-section{margin-top:18px;padding:16px 10px}
+  #news-map{height:clamp(340px,64vh,560px)}
+}
+@media(prefers-reduced-motion:reduce){.app-tab{transition:none}}
