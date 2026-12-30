@@ -311,7 +311,8 @@ function findArticle(url){
     const article=[...currentData.top,...currentData.fi,...currentData.world].find(x=>articleKey(x)===url);
     if(article)return article;
   }
-  return bookmarks.get(url);
+  const pinned=currentBriefing.find(entry=>articleKey(entry.article||{})===url)?.article;
+  return pinned||bookmarks.get(url);
 }
 function refreshSaved(){
   const target=$("saved-news");if(!target)return;
@@ -375,6 +376,39 @@ document.addEventListener("click",event=>{
   if(bookmark){event.preventDefault();event.stopPropagation();setBookmarked(bookmark.dataset.bookmark);}
 });
 
+function openNewsReader(key){
+  const item=findArticle(key);if(!item)return;
+  const dialog=$("reader-dialog"),content=$("reader-content");
+  if(!dialog||!content)return;
+  const response=aiSummaries.get(key);
+  const summary=response?.summary||item.offlineSummary||item.summary||item.description||
+    "Tiivistelmää ei ole saatavilla. Lue alkuperäinen uutinen.";
+  const provenance=response?.ai?
+    (response.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä artikkelista":"AI-tiivistelmä RSS-kuvauksesta")
+    :item.offlineSummary?"Tallennettu tiivistelmä":"RSS-kuvaus";
+  const related=EXPERIENCE.eventTimeline(currentData?
+    [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
+    .filter(x=>articleKey(x)!==key);
+  const timeline=related.length?
+    '<details class="event-timeline"><summary>Tapahtuman aikajana ('+(related.length+1)+' uutista)</summary><ol>'+
+    [...related,item].sort((a,b)=>newsTimestamp(a)-newsTimestamp(b))
+    .map(x=>'<li><time datetime="'+esc(x.date||"")+'">'+esc(fmt(x.date))+
+       '</time> · <a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+esc(x.title)+'</a></li>').join("")+
+    '</ol></details>':"";
+  content.dataset.articleKey=key;
+  content.innerHTML='<div class="reader-kicker">'+esc(provenance)+'</div>'+
+    '<h2>'+esc(item.title)+'</h2>'+
+    '<div class="reader-metadata">'+esc(item.source||"Uutislähde")+' · '+esc(fmt(item.date))+'</div>'+
+    '<p class="reader-body">'+esc(summary)+'</p>'+
+    timeline+
+    '<a class="reader-original" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Avaa alkuperäinen uutinen ↗</a>';
+  if(!dialog.open)dialog.showModal();
+}
+document.addEventListener("click",event=>{
+  const button=event.target.closest?.("[data-reader]");
+  if(button){event.preventDefault();openNewsReader(button.dataset.reader);}
+});
+
 // Summary requests are triggered only when a reader expands a headline.
 const aiSummaries=new Map(),summaryRequests=new Map();
 function paintSummary(key,result){
@@ -382,6 +416,11 @@ function paintSummary(key,result){
     if(details.dataset.articleKey!==key)continue;
     const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
     if(text&&typeof result.summary==="string")text.textContent=result.summary;
+    const reader=$("reader-content");
+    if(reader?.dataset.articleKey===key&&typeof result.summary==="string"){
+      const body=reader.querySelector(".reader-body");
+      if(body)body.textContent=result.summary;
+    }
     if(label)label.textContent=result.ai
       ?result.scope==="Alkuperäinen artikkeli"
         ?"AI-tiivistelmä alkuperäisestä uutisartikkelista"
