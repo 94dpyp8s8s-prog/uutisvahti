@@ -67,8 +67,9 @@ async function requestAI(item){
  if(!summary||summary.length<24)throw Error("Mallin vastaus jäi liian lyhyeksi");
  return {ai:true,summary,model:MODEL,
    scope:item.briefing?"Usean RSS-lähteen tilannekuva":article?"Alkuperäinen artikkeli":"RSS-kuvaus",
-   ...(article?{articleUrl:article.url}:{articleUnavailable:!item.briefing,
-      reason:articleError||"Alkuperäisartikkelia ei saatu luettua."})};
+   ...(article?{articleUrl:article.url}:
+       item.briefing?{}:{articleUnavailable:true,
+         reason:articleError||"Alkuperäisartikkelia ei saatu luettua."})};
 }
 async function summarize(item){
  if(!process.env.OPENAI_API_KEY?.trim())return fallback(item,"OPENAI_API_KEY puuttuu Renderin Environment-asetuksista.");
