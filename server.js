@@ -4,7 +4,6 @@ const fs = require("fs");
 const Parser = require("rss-parser");
 const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
-const {requestTrends} = require("./x-trends");
 
 const app = express();
 const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });
@@ -209,6 +208,5 @@ app.post("/api/custom-news", async (req,res) => {
     .sort((a,b)=>b.importance-a.importance);
   res.json({items,errors:responses.filter(x=>x.error).map(x=>x.source+": "+x.error)});
 });
-app.get("/api/x-trends", async (_req,res) => { res.setHeader("Cache-Control","no-store"); res.json(await requestTrends()); });
 app.post("/api/refresh", async (_req, res) => { await refresh(); res.json({ ok: true, updatedAt: cache.updatedAt }); });
 app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); refresh(); });
