@@ -48,7 +48,7 @@ test("one request per year and partial source failure is disclosed",async()=>{
    throw Error("Source blocked");
  };
  const result=await loadWikipediaYearEvents(now,fake);
- assert.ok(seen.length>=2&&seen.length<=4,"both years attempted with REST and API fallback");
+ assert.ok(seen.length>=2&&seen.length<=6,"both years attempted with REST, API and HTML fallback");
  assert.equal(result.urls.length,1);
  assert.ok(result.items.length>0);
  assert.equal(result.errors.length,1);
@@ -190,6 +190,7 @@ test("timeline never fabricates extra events to reach 30",()=>{
   assert.equal(selectTimelineEvents([item],now).length,1);
 });
 test("annual timeline UI uses a single vertical line with month headings and stacked event cards",()=>{
+  const $=cheerio.load(html);
   const styles=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
   assert.equal($("#year-timeline[role='region']").length,1);
   assert.equal($("#year-timeline-count").length,1);
