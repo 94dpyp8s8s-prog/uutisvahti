@@ -23,21 +23,17 @@ Kun molemmat arvot ovat asetettu, avaa https://uutisvahti.onrender.com/admin ja 
 
 Ylläpidon kirjautumistunnus on pelkkä salasana, ei erillistä sähköpostia. Koska julkiseen verkkoon avattu kirjautumissivu on turvallisuuskriittinen, käytä vahvaa satunnaista salasanaa ja Renderin HTTPS-osoitetta. Kirjautumisyrityksiä rajoitetaan palvelimen muistissa; rajoitin nollautuu, kun palvelin käynnistyy uudelleen.
 
-## 3. Ota käyttöön Cloudflare Web Analytics
+## 3. Cloudflare Web Analytics on jo lisätty
 
-Cloudflare toimii myös **ilman omaa verkkotunnusta ja ilman DNS-muutoksia**.
+Cloudflare Web Analytics -skripti on asennettu Uutisvahdin julkiselle sivulle suoraan `public/index.html`-tiedostoon. Käyttäjä toimitti Cloudflaren Web Analytics -seurantatunnisteen. Se on **julkinen verkkosivustotunniste**, ei Cloudflaren salainen API Token.
 
-1. Kirjaudu https://dash.cloudflare.com/ ja avaa **Web Analytics**.
-2. Valitse **Add a site**, ja sivuston hostname-kenttään **uutisvahti.onrender.com** (ilman `https://`-etuliitettä ja polkua).
-3. Valitse Cloudflaren ohjeiden mukainen manuaalinen JavaScript-snippet-asennus, ei DNS-proxyä tai automaattista injektointia.
-4. Cloudflare antaa JS-snippetin, jossa on `data-cf-beacon='{"token":"..."}'`. Kopioi **vain `token`-kentän 32-merkkinen heksadesimaalinen arvo**, ei koko skriptiä.
-5. Lisää Renderin Environment-osioon `CLOUDFLARE_WEB_ANALYTICS_TOKEN` = tämä 32-merkkinen token.
-6. Valitse Renderissä **Save, rebuild and deploy**. Seurantaskripti ladataan tämän jälkeen automaattisesti vain julkisella Uutisvahdin sivulla.
-7. Tarkista Cloudflaren **Web Analytics** -hallintapaneelista, että liikennettä kertyy. Tilastojen ilmestymisessä voi olla viive.
+**Sinun ei tarvitse lisätä Cloudflare-tunnistetta Renderin Environment-asetuksiin.** Julkaise GitHub-päivitys ja avaa https://uutisvahti.onrender.com. Seurantatiedot alkavat näkyä Cloudflaren Web Analytics -hallintapaneelissa, kun Cloudflare on vastaanottanut liikennettä. Tulosten päivittymisessä voi olla viive.
 
-**Cloudflaren Web Analytics token on julkinen sivustotunniste**, ei salainen Cloudflare API Token. Älä lisää GitHubiin Cloudflaren salaista API Tokenia tai Global API Keytä: niitä ei käytetä tässä toteutuksessa.
+Seurantaskripti ladataan vain julkisella sivulla, ei suojatulla `/admin`-sivulla. Hallintanäkymän linkki Cloudflareen näyttää pitkän aikavälin tilastot omalla Cloudflare-tililläsi.
 
-Jos hankit myöhemmin oman verkkotunnuksen, lisää uusi hostname Cloudflaren analytiikkaan (tai muokkaa seurannan sivustoa) ja päivitä tarvittaessa Renderin seurantatunniste.
+Kun siirryt myöhemmin omaan verkkotunnukseen, tarkista Web Analytics -sivuston hostname Cloudflaren hallinnasta.
+
+**Älä lisää GitHubiin Cloudflaren salaista API Tokenia tai Global API Keytä.** Niitä ei tarvita.
 
 ## 4. Mitä /admin näyttää?
 
@@ -45,7 +41,7 @@ Vain kirjautuneelle ylläpitäjälle:
 
 - Palvelimen käynnistyksen jälkeen tapahtuneet etusivun **latauskerrat** (ei yksilöllisiä käyttäjiä).
 - Tällä hetkellä muistissa olevien uutisartikkelien määrän.
-- Cloudflare-seurannan asetusvalmiuden (onko muotoilultaan kelvollinen tunniste asetettu).
+- Cloudflare-seurannan asennustilan (julkinen skripti on asennettu).
 - Linkin yksityiseen Cloudflare-hallintapaneeliin, jossa näkyvät kävijäanalytiikan oikeat pitkän aikavälin mittarit.
 
 **Tärkeää:** /admin ei tällä hetkellä hae Cloudflaren todellisia kävijälukuja API:n kautta; linkki avaa erillisen Cloudflare Dashboardin. Tämä on tarkoituksellinen: Cloudflaren hallintapaneeli on jo käyttäjätilillä suojattu, eikä Uutisvahdin palvelimelle tarvitse lisätä Cloudflaren salaisia API-oikeuksia.
