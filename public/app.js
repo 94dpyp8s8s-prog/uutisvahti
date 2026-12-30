@@ -139,21 +139,21 @@ function renderCurrent(){
     const ttl=briefingTimestamp(entry.expiresAt)-Date.now();
     const hours=Math.max(1,Math.ceil(ttl/3600000));
     const older=entry.older===true;
-    const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
     const provisional=entry.provisional===true;
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
     // A prepared RSS event brief is shown here as a preview. Do not store it
     // in the article-expansion summary cache: opening the headline must fetch
     // and summarize the original publisher article when available.
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
-    const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä ei vielä saatavilla";
+    const summaryLabel=aiReady?"AI-yhteenveto · RSS-lähteet":"RSS-kuvaus";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
-      '<span>'+(older?"VIIMEKSI SAATAVILLA OLLUT UUTINEN ":provisional?"TILAPÄINEN UUTISNOSTO ":"MERKITTÄVÄ TAPAHTUMA ")+String(i+1).padStart(2,"0")+'</span>'+
+      '<span>'+String(i+1).padStart(2,"0")+(older?" · Vanhempi uutinen":provisional?" · Tilapäinen":"")+'</span>'+
       '<span>'+(provisional?"Julkaistu "+fmt(item.date):"Esillä vielä enintään "+hours+" h")+'</span></div>'+
       card(item,i,true)+
       (teaser?'<div class="briefing-summary"><span class="briefing-summary-label">'+esc(summaryLabel)+
         '</span><p>'+esc(teaser)+'</p></div>':"")+
-      '<p class="briefing-stability">'+(older?"Ei vahvistettu tuoreeksi tapahtumaksi":provisional?"Tilapäinen nosto – palvelimen tilannekuvaa muodostetaan":"Pysyvä tilannekuva"+details)+'</p></div>';
+      (sourceCount>1&&!provisional?'<p class="briefing-stability">'+sourceCount+' uutislähdettä</p>':"")+
+      '</div>';
   }).join("")
     :'<div class="empty">'+(briefingStatus?.state==="feed_error"?"RSS-uutisten haku ei onnistunut. Päivitä sivu hetken kuluttua.":briefingStatus?.recent24h===0?"Viimeisen 24 tunnin uutisia ei ole saatavilla käytetyistä lähteistä.":"Tilannekuvan muodostus on kesken.")+'</div>';
   renderList("fi",visibleFi);
