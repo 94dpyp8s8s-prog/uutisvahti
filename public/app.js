@@ -112,7 +112,8 @@ const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
 let currentBriefing=[];
-let currentDigest=null,briefingStatus=null,digestPolls=0,digestTimer=null;
+let currentDigest=null,currentYearReview=null,briefingStatus=null,digestPolls=0,digestTimer=null;
+let yearReviewPolls=0,yearReviewTimer=null;
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
 function compareNews(a,b){
@@ -190,6 +191,61 @@ function showDailyDigest(){
       :"Kuluneen vuorokauden tekoälykatsausta muodostetaan. Kooste ilmestyy tähän valmistuttuaan.";
     meta.textContent="Uutisvahdin seuraamien RSS-lähteiden perusteella · päivittyy automaattisesti.";
   }
+}
+function showYearReview(){
+  const target=$("year-review-text"),meta=$("year-review-meta");
+  if(!target||!meta)return;
+  const d=currentYearReview||{},months=Number(d.monthsCovered)||0;
+  const yearStart=d.coverageStart?fmt(d.coverageStart):"ei vielä tiedossa";
+  const yearEnd=d.coverageEnd?fmt(d.coverageEnd):"ei vielä tiedossa";
+  let label=months+" kuukauden aineisto · "+(d.articleCount||0)+" tapahtuma-/uutismerkintää.";
+  if(months>0)label+=" Aineiston ajanjakso "+yearStart+" – "+yearEnd+".";
+  if(d.partial)label+=" Kattavuus on osittainen – kaikkien 12 kuukauden tapahtumia ei ole mukana.";
+  if(d.status==="ready"&&typeof d.summary==="string"){
+    target.textContent=d.summary;
+    label+=" Kooste laadittu "+fmt(d.generatedAt)+".";
+  }else if(d.status==="no_api_key"){
+    target.textContent="Vuoden kooste vaatii palvelimen OPENAI_API_KEY-asetuksen. Historialähteitä voidaan kerätä ilman AI:ta.";
+  }else if(d.status==="error"){
+    target.textContent="Vuoden yhteenvedon muodostus epäonnistui: "+String(d.message||"Tuntematon virhe.");
+  }else if(months<6){
+    target.textContent="Haetaan vuosittaista tapahtuma-arkistoa. Koostetta ei tehdä ennen kuin vähintään kuuden eri kuukauden lähdeaineisto on käytettävissä.";
+  }else{
+    target.textContent="Merkittävien tapahtumien vuosi­koostetta muodostetaan arkistoitujen lähteiden perusteella.";
+  }
+  meta.textContent=label+" Lähteet: ";
+  const sources=Array.isArray(d.externalSources)?d.externalSources:[];
+  let shown=0;
+  for(const url of sources){
+    if(!/^https:\/\/en\.wikipedia\.org\/wiki\/20\d\d$/.test(url))continue;
+    if(shown++)meta.append(" · ");
+    const a=document.createElement("a");
+    a.href=url;a.textContent="Wikipedia "+url.slice(-4);
+    a.target="_blank";a.rel="noopener noreferrer";
+    meta.appendChild(a);
+  }
+  if(shown){
+    meta.append(" (");
+    const license=document.createElement("a");
+    license.href="https://creativecommons.org/licenses/by-sa/4.0/";
+    license.textContent="CC BY-SA 4.0";license.target="_blank";license.rel="noopener noreferrer";
+    meta.appendChild(license);meta.append(").");
+  }else meta.append("Uutisvahdin RSS-arkisto; ulkoisen vuosilähteen saatavuus vaihtelee.");
+}
+function refreshYearReviewWhenReady(){
+  if(yearReviewTimer){clearTimeout(yearReviewTimer);yearReviewTimer=null;}
+  if(["ready","no_api_key"].includes(currentYearReview?.status)||yearReviewPolls>=8)return;
+  yearReviewTimer=setTimeout(async()=>{
+    yearReviewTimer=null;yearReviewPolls++;
+    try{
+      const response=await fetch("/api/news",{cache:"no-store"});
+      if(response.ok){
+        const d=await response.json();
+        currentYearReview=d.yearReview||null;showYearReview();
+      }
+    }catch(error){console.warn("Vuosikatsauksen tilan tarkistus epäonnistui:",error.message);}
+    refreshYearReviewWhenReady();
+  },12000);
 }
 function refreshDigestWhenReady(){
   if(digestTimer){clearTimeout(digestTimer);digestTimer=null;}
@@ -737,7 +793,9 @@ async function load(){
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
     briefingStatus=d.briefingStatus||null;
     currentDigest=d.dailyDigest||null;
-    showDailyDigest();
+    currentYearReview=d.yearReview||null;
+    showDailyDigest();showYearReview();
+    yearReviewPolls=0;refreshYearReviewWhenReady();
     digestPolls=0;
     refreshDigestWhenReady();
     if(!currentBriefing.length && currentData.top.length){
@@ -793,17 +851,22 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["digest","top","fi","world"];
-const sectionNames={digest:"Viimeiset 24 tuntia",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
+const defaultNewsOrder=["digest","year","top","fi","world"];
+const sectionNames={digest:"Viimeiset 24 tuntia",year:"Viimeiset 12 kuukautta",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
 function savedOrder(){
   // Migrate old 3-section preference without losing a user's chosen order.
   try{
     const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
     if(!Array.isArray(old)||new Set(old).size!==old.length)return defaultNewsOrder.slice();
-    if(old.length===3&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="digest"))
-      return ["digest",...old];
-    if(old.length===4&&old.every(key=>defaultNewsOrder.includes(key)))return old;
+    if(old.length===3&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="digest"&&key!=="year"))
+      return ["digest","year",...old];
+    if(old.length===4&&old.every(key=>defaultNewsOrder.includes(key)&&key!=="year")){
+      const upgraded=old.slice();
+      upgraded.splice(upgraded.indexOf("digest")+1,0,"year");
+      return upgraded;
+    }
+    if(old.length===5&&old.every(key=>defaultNewsOrder.includes(key)))return old;
   }catch{}
   return defaultNewsOrder.slice();
 }
