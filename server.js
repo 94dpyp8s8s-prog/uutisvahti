@@ -8,6 +8,7 @@ const {summarize, status: aiStatus} = require("./ai-summaries");
 const {installAdmin} = require("./admin");
 const {StableBriefing}=require("./stable-briefing");
 const {DailyDigest}=require("./daily-digest");
+const {classifyNewsRegion}=require("./public/news-region");
 const {briefingForNews}=require("./briefing-response");
 // Generate versioned PNG app icons from the approved black-and-white U logo.
 try{require("./generate-icons").ensureAppIcons();}
@@ -146,6 +147,7 @@ const PLACES = [
 const ALL_PLACES=allPlacesWithCapitals(PLACES);
 
 function addFreeSummaryAndLocation(item) {
+  const location=classifyNewsRegion(item);
   const text = `${item.title} ${item.description}`;
   const normalized = normalizeCapitalName(text);
   const places = ALL_PLACES.filter(p => p.names.some(name => {
@@ -156,6 +158,9 @@ function addFreeSummaryAndLocation(item) {
     ...item,
     summary: item.description || "Lähde ei tarjoa erillistä uutiskuvausta. Avaa alkuperäinen uutinen lisätietoja varten.",
     importance: score(item),
+    region:location.region,
+    regionEvidence:location.evidence,
+    // Language refers to article text, NOT whether its subject is Finland.
     finnish: item.language === "fi",
     places
   };
