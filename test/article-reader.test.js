@@ -24,7 +24,9 @@ test("rejects paywall, scripted-only or very short pages as source material",()=
  assert.equal(extractArticleText(paywall).text,"");
  const noindex='<html><head><meta name="robots" content="noindex"></head><article>'+
  paragraphs.map(p=>'<p>'+p+'</p>').join("")+'</article></html>';
- assert.equal(extractArticleText(noindex).text,"");
+ assert.ok(extractArticleText(noindex).text.length>=180,"noindex by itself is not a noAI restriction");
+ const noai=noindex.replace('content="noindex"','content="noai"');
+ assert.equal(extractArticleText(noai).text,"");
 });
 test("reads articleBody metadata if the page has usable schema.org text",()=>{
  const payload=JSON.stringify({"@type":"NewsArticle",articleBody:paragraphs.join(" ")});
@@ -34,8 +36,9 @@ test("reads articleBody metadata if the page has usable schema.org text",()=>{
 });
 test("accepts HTTPS publisher URL and denies private, credentials and other schemes",()=>{
  assert.equal(allowedUrl("https://www.example.com/news/example").hostname,"www.example.com");
+ assert.equal(allowedUrl("http://www.example.com/news/example").protocol,"https:");
  for(const bad of [
-   "http://www.example.com/article","file:///etc/passwd","https://127.0.0.1/a",
+   "file:///etc/passwd","https://127.0.0.1/a",
    "https://localhost/a","https://10.0.0.1/a","https://user:pass@example.com/a",
    "https://example.com:8443/a","https://api.internal/a","https://[::1]/a"
  ])assert.throws(()=>allowedUrl(bad));

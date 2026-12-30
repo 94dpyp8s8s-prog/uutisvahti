@@ -9,7 +9,7 @@ const cheerio=require("cheerio");
 
 const MAX_HTML_BYTES=1_800_000;
 const MAX_ARTICLE_CHARS=12_000;
-const MIN_ARTICLE_CHARS=350;
+const MIN_ARTICLE_CHARS=180;
 const REQUEST_TIMEOUT_MS=9000;
 const MAX_REDIRECTS=2;
 function isPublicAddress(ip){
@@ -41,6 +41,8 @@ function isPublicAddress(ip){
 function allowedUrl(value){
   let url;
   try{url=new URL(value);}catch{throw Error("Virheellinen uutisosoite.");}
+  // Upgrade legacy RSS http links to HTTPS; never fetch over HTTP.
+  if(url.protocol==="http:"&&(!url.port||url.port==="80")){url.protocol="https:";url.port="";}
   if(url.protocol!=="https:"||url.username||url.password||url.port||
      !url.hostname||url.hostname.length>253||!url.hostname.includes(".")||
      net.isIP(url.hostname)||url.hostname==="localhost"||
@@ -50,14 +52,14 @@ function allowedUrl(value){
 }
 function samePublisher(a,b){
   // Follow only www/non-www redirects for the same publisher host.
-  const norm=x=>x.hostname.toLowerCase().replace(/^www\./,"");
+  const norm=x=>x.hostname.toLowerCase().replace(/^(?:www|m|amp|mobile)\./,"");
   return norm(a)===norm(b);
 }
 async function resolvePublicHost(host){
   const records=await dns.lookup(host,{all:true,verbatim:true});
   if(!records.length||records.some(r=>!isPublicAddress(r.address)))
     throw Error("Artikkelin osoite ei osoita julkiseen palvelimeen.");
-  return records[0];
+  return records.find(r=>r.family===4)||records[0]; // Prefer IPv4 where IPv6 egress is unavailable.
 }
 function fetchPage(url,hostRecord){
   return new Promise((resolve,reject)=>{
@@ -65,7 +67,7 @@ function fetchPage(url,hostRecord){
       method:"GET",
       lookup(_hostname,_options,callback){callback(null,hostRecord.address,hostRecord.family);},
       headers:{
-        "User-Agent":"UutisvahtiArticleSummary/1.0 (+news summary; no automated crawling)",
+        "User-Agent":"UutisvahtiNewsReader/1.1 (+https://uutisvahti.onrender.com; article summary)",
         "Accept":"text/html,application/xhtml+xml;q=0.9",
         "Accept-Encoding":"identity"
       },
@@ -114,16 +116,18 @@ function fetchPage(url,hostRecord){
 function normalizeText(text){return String(text||"").replace(/\s+/g," ").trim();}
 function extractArticleText(html){
   const $=cheerio.load(html,{decodeEntities:true});
-  const noindex=$('meta[name="robots"],meta[name="googlebot"]').toArray()
-    .some(node=>/noai|noindex/i.test($(node).attr("content")||""));
-  // Avoid trying to extract intentionally excluded or access-restricted pages.
-  if(noindex)return {text:"",reason:"Julkaisija rajoittaa sisällön käyttöä."};
+  const noAI=$('meta[name="robots"],meta[name="googlebot"]').toArray()
+    .some(node=>/(?:^|[,\s])noai(?:[,\s]|$)/i.test($(node).attr("content")||""));
+  // noindex is an indexing directive, not by itself a prohibition on reading.
+  if(noAI)return {text:"",reason:"Julkaisija kieltää tekoälykäytön."};
   $("script,style,noscript,svg,iframe,nav,footer,header,aside,form,button,.advertisement,.ads,.related,.recommendations,.subscription,.paywall,[aria-hidden='true']").remove();
   const selectors=[
     "article [itemprop='articleBody']",
     "[itemprop='articleBody']",
     ".article-body",".article__body",".story-body",".story__body",
-    "[data-testid='article-body']","#article-body","article","main"
+    "[data-testid='article-body']","[data-testid='article-content']",
+    ".article__content",".article-content",".story-content",".article-text",
+    "#article-body","article","main"
   ];
   let best="";
   for(const selector of selectors){

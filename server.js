@@ -7,6 +7,8 @@ const {readCustomFeed,validateUrl} = require("./custom-feeds");
 const {summarize, status: aiStatus} = require("./ai-summaries");
 const {installAdmin} = require("./admin");
 const {StableBriefing}=require("./stable-briefing");
+const {DailyDigest}=require("./daily-digest");
+const {briefingForNews}=require("./briefing-response");
 // Generate versioned PNG app icons from the approved black-and-white U logo.
 try{require("./generate-icons").ensureAppIcons();}
 catch(error){console.error("Sovelluskuvakkeiden generointi epäonnistui:",error.message);}
@@ -59,6 +61,7 @@ const PENDING_SOURCES = [
 const HISTORY_MS=7*24*3600*1000;
 let cache = { updatedAt: null, items: [], error: null };
 const briefing=new StableBriefing();
+const dailyDigest=new DailyDigest();
 let refreshTask = null;
 const customArticleIndex=new Map(); // Publicly fetchable verified RSS entries, 24-hour TTL.
 const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -183,8 +186,13 @@ async function refresh() {
     };
     // Prepare the selected stories once on the server, not separately for each visitor.
     // The summary is added to the shared briefing after the normal RSS response is ready.
-    if(enriched.length)void briefing.enrich(enriched,summarize).catch(error=>
-      console.warn("Tilannekuvan AI-tiivistelmä epäonnistui:",error.message));
+    if(enriched.length){
+      void briefing.enrich(enriched,summarize).catch(error=>
+        console.warn("Tilannekuvan AI-tiivistelmä epäonnistui:",error.message));
+      // Shared across all readers; generated only every 8 hours, never per visit.
+      void dailyDigest.update(enriched,summarize).catch(error=>
+        console.warn("24 tunnin AI-katsauksen alustus epäonnistui:",error.message));
+    }
   } catch (e) {
     cache.error = "Uutisten päivitys epäonnistui.";
     console.error(e);
@@ -198,9 +206,12 @@ app.get("/api/news", async (_req, res) => {
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
-  const top = [...fi,...world].filter(x=>Date.now()-new Date(x.date).getTime()<=24*3600*1000).sort((a,b)=>(b.importance||0)-(a.importance||0)).slice(0,3);
+  const {top,briefing:currentBriefing,briefingStatus}=
+    briefingForNews(cache.items,briefing);
   res.setHeader("Cache-Control","no-store");
-  res.json({ updatedAt: cache.updatedAt, fi, world, top, briefing:briefing.get(), error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
+  res.json({ updatedAt: cache.updatedAt, fi, world, top,
+    briefing:currentBriefing, briefingStatus, dailyDigest:dailyDigest.get(),
+    error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
 });
 // Custom feeds are scoped to a single browser; no global source list is mutated.
 app.use(express.json({limit:"16kb"}));

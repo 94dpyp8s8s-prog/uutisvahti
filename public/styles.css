@@ -632,3 +632,26 @@ body.settings-visible{overflow:hidden}
 :root[data-theme="dark"] .briefing-summary{background:#1b1b1b;border-color:#393939}
 :root[data-theme="dark"] .briefing-summary p{color:#f5f5f5}
 @media(max-width:700px){.briefing-summary{padding:10px 11px}.briefing-summary p{font-size:12px}}
+
+/* Editorial 24-hour digest; accessible in both light and true monochrome dark mode. */
+.daily-digest{margin:8px 0 25px;padding:24px 26px;background:var(--white);
+  border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:14px;box-shadow:var(--shadow)}
+.daily-digest-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.daily-digest-heading h2{margin:5px 0 0;font-size:clamp(23px,3vw,31px);
+  font-weight:850;letter-spacing:-.7px;line-height:1.15;color:var(--ink)}
+.daily-digest-symbol{display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  border-radius:50%;border:2px solid var(--line);width:50px;height:50px;
+  font-size:15px;font-weight:900;color:var(--ink);letter-spacing:-.5px}
+.daily-digest-text{white-space:pre-line;font-size:15px;line-height:1.75;color:var(--ink);
+  max-width:860px;margin:17px 0 15px;overflow-wrap:break-word}
+.daily-digest-meta{font-size:11px;line-height:1.6;border-top:1px solid var(--line);
+  padding-top:11px;color:var(--muted)}
+:root[data-theme="dark"] .daily-digest{background:#101010;border-color:#393939;border-left-color:#fff}
+:root[data-theme="dark"] .daily-digest-text{color:#f7f7f7}
+@media(max-width:700px){
+ .daily-digest{padding:18px 16px;margin:7px 0 21px}
+ .daily-digest-heading h2{font-size:24px}
+ .daily-digest-symbol{width:42px;height:42px;font-size:13px}
+ .daily-digest-text{font-size:14px;line-height:1.65}
+}
