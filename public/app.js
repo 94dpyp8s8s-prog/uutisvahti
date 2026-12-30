@@ -325,7 +325,8 @@ function setBookmarked(url){
   else{
     const article=findArticle(url);if(!article)return;
     const {url:link,title,description,summary,date,source,region,places,sourceLocation,importance}=article;
-    bookmarks.set(url,{url:link,title,description,summary,date,source,region,places,sourceLocation,importance});
+    const offlineSummary=aiSummaries.get(url)?.summary||article.offlineSummary||summary||description||"";
+    bookmarks.set(url,{url:link,title,description,summary,date,source,region,places,sourceLocation,importance,offlineSummary:String(offlineSummary).slice(0,3500)});
   }
   while(bookmarks.size>100)bookmarks.delete(bookmarks.keys().next().value);
   storeBookmarks();refreshSaved();
@@ -344,7 +345,7 @@ function markRead(url){
   storeRead();
   for(const node of document.querySelectorAll(".news-item")){
     if(node.querySelector("details[data-article-key]")?.dataset.articleKey===url)
-      node.classList.add("is-read");
+      {node.classList.add("is-read");node.classList.remove("has-new");}
   }
 }
 function showView(name){
@@ -397,6 +398,12 @@ function paintSummary(key,result){
 }
 async function loadSummary(key){
   if(aiSummaries.has(key)){paintSummary(key,aiSummaries.get(key));return;}
+  if(!navigator.onLine){
+    const saved=bookmarks.get(key);
+    if(saved?.offlineSummary)paintSummary(key,{ai:false,summary:saved.offlineSummary,
+      reason:"Tallennettu tiivistelmä, käytettävissä offline-tilassa."});
+    return;
+  }
   if(summaryRequests.has(key))return summaryRequests.get(key);
   for(const details of document.querySelectorAll("details.news-details")){
     if(details.dataset.articleKey===key&&details.open){
@@ -411,6 +418,12 @@ async function loadSummary(key){
       const data=await response.json();
       if(typeof data.summary==="string"&&data.summary.trim()){
         if(data.ai)aiSummaries.set(key,data);
+        // Keep only brief summary text in the local bookmark, never store full
+        // publisher articles, and avoid spending AI credits while offline.
+        if(bookmarks.has(key)){
+          bookmarks.set(key,{...bookmarks.get(key),offlineSummary:data.summary.slice(0,3500)});
+          storeBookmarks();refreshSaved();
+        }
         paintSummary(key,data);
       }
     }catch(error){
@@ -454,13 +467,23 @@ function card(item,index,plainNumber=false){
   const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
   const saved=bookmarks.has(key),read=readNews.has(key);
   const cachedSummary=aiSummaries.get(key);
-  const summary=cachedSummary?.summary||item.summary||item.description||
+  const summary=cachedSummary?.summary||item.offlineSummary||item.summary||item.description||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
   const summaryLabel=cachedSummary?.ai
     ?(cachedSummary.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä uutisartikkelista":"AI-tiivistelmä RSS-kuvauksesta")
     :"RSS-kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
-  return `<article class="news-item${read?" is-read":""}">
+  const isNew=!read&&EXPERIENCE.isNewSince(item,previousVisit);
+  const related=EXPERIENCE.eventTimeline(currentData?
+    [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
+    .filter(x=>articleKey(x)!==key);
+  const timeline=related.length?
+    '<details class="event-timeline"><summary>Tapahtuman aikajana ('+(related.length+1)+' uutista)</summary><ol>'+
+    [...related,item].sort((a,b)=>newsTimestamp(a)-newsTimestamp(b))
+    .map(x=>'<li><time datetime="'+esc(x.date||"")+'">'+esc(fmt(x.date))+
+       '</time> · <a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+esc(x.title)+'</a></li>').join("")+
+    '</ol></details>':"";
+  return `<article class="news-item${read?" is-read":""}${isNew?" has-new":""}">
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
@@ -473,6 +496,8 @@ function card(item,index,plainNumber=false){
         <p class="summary-error" role="status" hidden></p>
         <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
         ${places?`<div class="meta">${places}</div>`:""}
+        <button type="button" class="reader-launch" data-reader="${esc(key)}">Avaa lukutila</button>
+        ${timeline}
       </div>
     </details>
     <button class="bookmark-toggle${saved?" saved":""}" type="button" data-bookmark="${esc(key)}"
