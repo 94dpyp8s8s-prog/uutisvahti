@@ -139,7 +139,8 @@ class YearReview {
       Date.parse(this.generatedAt)>now-35*24*3600000);
     const fallback=summaryValid?[]:evidenceFallback(this.archive,now);
     const result={
-      status:summaryValid?"ready":fallback.length?"partial":!this.archive.length?"collecting":
+      status:summaryValid?"ready":fallback.length?"partial":
+        !this.archive.length?(this.externalErrors.length?"source_error":"collecting"):
         !process.env.OPENAI_API_KEY?.trim()?"no_api_key":this.active?"generating":
         this.lastError?"error":"pending",
       summary:summaryValid?this.summary:null,
