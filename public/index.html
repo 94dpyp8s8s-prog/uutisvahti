@@ -122,6 +122,12 @@
     <footer><span>UUTISVAHTI · v1.2</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille. <a href="/tietosuoja.html">Tietosuoja</a></span></footer>
   </main>
   <div id="settings-overlay" class="settings-overlay" hidden></div>
+  <dialog id="reader-dialog" class="reader-dialog" aria-label="Uutisen lukutila">
+    <div class="reader-shell">
+      <form method="dialog"><button class="reader-close" type="submit" aria-label="Sulje lukutila">✕</button></form>
+      <div id="reader-content"></div>
+    </div>
+  </dialog>
   <aside id="settings-panel" class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-heading" hidden>
     <div class="settings-panel-head"><h2 id="settings-heading">Asetukset</h2><button id="settings-close" type="button" aria-label="Sulje asetukset">✕</button></div>
     <div class="settings-panel-body">
