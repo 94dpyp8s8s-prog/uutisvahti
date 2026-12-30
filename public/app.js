@@ -57,6 +57,13 @@ function filterArticles(items){
 function hasActiveNewsFilter(){
   return Boolean(activeSearch||selectedTopic!=="all"||selectedCountry!=="all"||selectedSource!=="all");
 }
+function syncQuickTopics(){
+  document.querySelectorAll("[data-quick-topic]").forEach(button=>{
+    const active=button.dataset.quickTopic===selectedTopic;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+}
 function syncNewsFilters(){
   if(!$("news-search"))return;
   const all=currentData?[...currentData.fi,...currentData.world]:[];
@@ -71,6 +78,7 @@ function syncNewsFilters(){
   const total=all.filter(x=>EXPERIENCE.matchesStory(x,{
     query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
   },categoryOf)).length;
+  syncQuickTopics();
   $("news-filter-count").textContent=hasActiveNewsFilter()
     ?total+" uutista vastaa hakua · Suodatus ei muuta yhteistä tärkeimpien tapahtumien tilannekuvaa":"";
 }
@@ -87,6 +95,14 @@ function initNewsExperience(){
     if(input.checked&&!interestTopics.includes(topic))interestTopics.push(topic);
     if(!input.checked)interestTopics=interestTopics.filter(t=>t!==topic);
     persistInterests();renderCurrent();
+  });
+  $("quick-topics").addEventListener("click",event=>{
+    const button=event.target.closest("[data-quick-topic]");
+    if(!button)return;
+    const topic=button.dataset.quickTopic;
+    selectedTopic=topic;
+    $("news-topic").value=topic;
+    syncNewsFilters();renderCurrent();
   });
   const rerender=()=>{syncNewsFilters();renderCurrent();};
   $("news-search").addEventListener("input",event=>{activeSearch=event.target.value.trim();rerender();});
@@ -113,7 +129,7 @@ const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
 let currentBriefing=[];
 let currentDigest=null,currentYearReview=null,briefingStatus=null,digestPolls=0,digestTimer=null;
-let yearReviewPolls=0,yearReviewTimer=null;
+let yearReviewPolls=0,yearReviewTimer=null,yearTimelineExpanded=false;
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
 function compareNews(a,b){
