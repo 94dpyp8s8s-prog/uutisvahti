@@ -7,65 +7,70 @@ const vm=require("node:vm");
 const crypto=require("node:crypto");
 
 function appHarness(){
-  const routes=new Map();
+  const routes=new Map(),middleware=[];
   const app={
-    use(){},
-    get(route,fn){routes.set("GET "+route,fn);},
-    post(route,fn){routes.set("POST "+route,fn);}
+    use(_route,fn){middleware.push(fn);},
+    get(route,...handlers){routes.set("GET "+route,handlers);}
   };
   const mod={exports:{}};
   const source=fs.readFileSync(path.join(__dirname,"..","admin.js"),"utf8");
   const context={module:mod,process:{env:{
-    ADMIN_PASSWORD:"integration-test-password-abcdef",
-    ADMIN_SESSION_SECRET:"integration-test-only-very-long-secret-0123456789"
-  }},Buffer,Date,URL,console,
+    ADMIN_PASSWORD:"integration-test-password-abcdef"
+  }},Buffer,Date,console,
   require(name){
     if(name==="node:crypto")return crypto;
-    if(name==="express")return {urlencoded(){return (_req,_res,next)=>next();}};
     throw Error("Unexpected module: "+name);
   }};
   vm.runInNewContext(source,context,{filename:"admin.js"});
   mod.exports.installAdmin(app,()=>({views:3,articles:5,since:Date.now()}));
-  function request(method,route,headers={},body={}){
-    const req={body,ip:"127.0.0.1",query:{},headers:{},get(name){return headers[name.toLowerCase()]||"";}};
+  function request(headers={}){
+    const req={ip:"127.0.0.1",headers,get(name){return headers[name.toLowerCase()]||"";}};
     const res={
-      statusCode:200,html:"",redirectTo:null,cookies:[],
+      statusCode:200,html:"",headers:{},
       status(code){this.statusCode=code;return this;},
-      send(body){this.html=body;return this;},
-      redirect(code,destination){this.statusCode=code;this.redirectTo=destination;return this;},
-      cookie(name,value,opts){this.cookies.push({name,value,opts});},
-      clearCookie(){}
+      set(name,value){
+        if(typeof name==="object")Object.assign(this.headers,name);
+        else this.headers[name]=value;
+        return this;
+      },
+      send(body){this.html=body;return this;}
     };
-    const handler=routes.get(method+" "+route);
-    assert.ok(handler,"handler exists: "+route);
-    handler(req,res);
+    const handlers=routes.get("GET /admin");
+    assert.ok(handlers);
+    let at=0;
+    function next(){if(at<handlers.length)handlers[at++](req,res,next);}
+    middleware.forEach(fn=>fn(req,res,()=>{}));
+    next();
     return res;
   }
   return request;
 }
-function tokenFrom(html){
-  return html.match(/name="csrf" value="([^"]+)"/)?.[1];
-}
-test("login works with no Origin header and an authentic form token",()=>{
-  const send=appHarness();
-  const token=tokenFrom(send("GET","/admin").html);
-  assert.ok(token);
-  const r=send("POST","/admin/login",{}, {csrf:token,password:"integration-test-password-abcdef"});
-  assert.equal(r.redirectTo,"/admin");
-  assert.equal(r.cookies[0].name,"uv_admin_session");
+const auth=(user,password)=>({
+  authorization:"Basic "+Buffer.from(user+":"+password).toString("base64")
 });
-test("opaque Origin from Safari is allowed only with a valid token",()=>{
-  const send=appHarness();
-  const token=tokenFrom(send("GET","/admin").html);
-  const r=send("POST","/admin/login",{"origin":"null","sec-fetch-site":"none"},{csrf:token,password:"integration-test-password-abcdef"});
-  assert.equal(r.redirectTo,"/admin");
+
+test("unauthenticated admin requires browser Basic authentication",()=>{
+  const send=appHarness(),response=send();
+  assert.equal(response.statusCode,401);
+  assert.match(response.headers["WWW-Authenticate"],/^Basic realm=/);
+  assert.doesNotMatch(response.html,/Sivun lataukset tämän palvelinkäynnistyksen jälkeen/);
 });
-test("foreign sites and invalid tokens are rejected",()=>{
+test("correct Render password opens the real statistics page without cookies",()=>{
   const send=appHarness();
-  const token=tokenFrom(send("GET","/admin").html);
-  const origin="https://uutisvahti.onrender.com";
-  assert.equal(send("POST","/admin/login",{"origin":"https://attacker.example", "host":"uutisvahti.onrender.com"},{csrf:token,password:"integration-test-password-abcdef"}).statusCode,403);
-  assert.equal(send("POST","/admin/login",{"origin":origin,"host":"uutisvahti.onrender.com","sec-fetch-site":"cross-site"},{csrf:token,password:"integration-test-password-abcdef"}).statusCode,403);
-  assert.equal(send("POST","/admin/login",{"origin":origin,"host":"uutisvahti.onrender.com"},{csrf:"invalid",password:"integration-test-password-abcdef"}).statusCode,403);
-  assert.equal(send("POST","/admin/login",{"origin":origin,"host":"uutisvahti.onrender.com"},{csrf:token,password:"integration-test-password-abcdef"}).redirectTo,"/admin");
+  const response=send(auth("admin","integration-test-password-abcdef"));
+  assert.equal(response.statusCode,200);
+  assert.match(response.html,/Uutisvahti · ylläpito/);
+  assert.match(response.html,/Sivun lataukset tämän palvelinkäynnistyksen jälkeen/);
+  assert.match(response.html,/Cloudflare Web Analytics/);
+});
+test("incorrect password or username is rejected",()=>{
+  const send=appHarness();
+  assert.equal(send(auth("admin","wrong-password")).statusCode,401);
+  assert.equal(send(auth("other","integration-test-password-abcdef")).statusCode,401);
+});
+test("authentication succeeds in repeated requests without session cookies",()=>{
+  const send=appHarness();
+  const login=auth("admin","integration-test-password-abcdef");
+  assert.equal(send(login).statusCode,200);
+  assert.equal(send(login).statusCode,200);
 });
