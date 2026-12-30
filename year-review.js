@@ -34,7 +34,7 @@ function selectYearEvents(items,now){
     const month=monthOf(item);
     if(!monthMap.has(month))monthMap.set(month,[]);
     const group=monthMap.get(month),byPublisher=group.filter(x=>x.source===item.source).length;
-    if(group.length<6&&byPublisher<2)group.push(item);
+    if(group.length<7&&byPublisher<(String(item.source).startsWith("Wikipedia")?5:2))group.push(item);
   }
   const picked=[...monthMap.values()].flat().sort((a,b)=>timestamp(a)-timestamp(b));
   // Limit prompt size and keep some representation of each calendar month.
@@ -56,6 +56,7 @@ class YearReview {
   constructor({file=process.env.YEAR_REVIEW_STATE_FILE||path.join(process.cwd(),"data","year-review.json"),clock=Date.now}={}){
     this.file=file;this.clock=clock;this.archive=[];this.summary=null;this.generatedAt=null;
     this.summaryCoverage=null;this.lastError=null;this.month="";this.monthCalls=0;this.active=null;
+    this.externalSources=[];this.externalFetchedAt=null;this.externalErrors=[];
     this.load();this.prune();
   }
   load(){
@@ -68,6 +69,9 @@ class YearReview {
       if(typeof data.lastError==="string")this.lastError=data.lastError;
       if(typeof data.month==="string")this.month=data.month;
       if(Number.isFinite(data.monthCalls))this.monthCalls=data.monthCalls;
+      if(Array.isArray(data.externalSources))this.externalSources=data.externalSources;
+      if(typeof data.externalFetchedAt==="string")this.externalFetchedAt=data.externalFetchedAt;
+      if(Array.isArray(data.externalErrors))this.externalErrors=data.externalErrors;
     }catch(error){if(error.code!=="ENOENT")console.warn("12 kuukauden arkiston luku epäonnistui:",error.message);}
   }
   save(){
@@ -77,7 +81,9 @@ class YearReview {
       fs.writeFileSync(tmp,JSON.stringify({
         archive:this.archive,summary:this.summary,generatedAt:this.generatedAt,
         summaryCoverage:this.summaryCoverage,lastError:this.lastError,
-        month:this.month,monthCalls:this.monthCalls
+        month:this.month,monthCalls:this.monthCalls,
+        externalSources:this.externalSources,externalFetchedAt:this.externalFetchedAt,
+        externalErrors:this.externalErrors
       }),{mode:0o600});
       fs.renameSync(tmp,this.file);
     }catch(error){console.warn("12 kuukauden arkiston tallennus epäonnistui:",error.message);}
@@ -88,20 +94,27 @@ class YearReview {
       .sort((a,b)=>timestamp(a)-timestamp(b)).slice(-ARCHIVE_MAX);
   }
   ingest(items){
-    const prior=new Map(this.archive.map(item=>[item.url,item]));
+    const archiveKey=item=>item.url+"|"+item.date+"|"+(String(item.source).startsWith("Wikipedia")?item.title:"");
+    const prior=new Map(this.archive.map(item=>[archiveKey(item),item]));
     let changed=false;
     for(const item of items||[]){
       if(!item?.url||!item?.title||timestamp(item)<=this.clock()-YEAR_MS||
          timestamp(item)>this.clock()+3600000)continue;
       const next=compact(item);
-      const old=prior.get(next.url);
-      if(!old||JSON.stringify(next)!==JSON.stringify(old)){prior.set(next.url,next);changed=true;}
+      const key=archiveKey(next),old=prior.get(key);
+      if(!old||JSON.stringify(next)!==JSON.stringify(old)){prior.set(key,next);changed=true;}
     }
     if(!changed)return false;
     this.archive=[...prior.values()];
     this.prune();
     this.save();
     return true;
+  }
+  setExternalResult({urls=[],errors=[]}={}){
+    this.externalFetchedAt=new Date(this.clock()).toISOString();
+    if(urls.length)this.externalSources=urls.filter(url=>/^https:\/\/en\.wikipedia\.org\/wiki\/20\d\d$/.test(url));
+    this.externalErrors=errors.slice(0,3);
+    this.save();
   }
   get(){
     const range=coverage(this.archive),now=this.clock();
@@ -117,6 +130,9 @@ class YearReview {
       coverageEnd:range?.end||null,
       monthsCovered:range?.months||0,
       articleCount:this.archive.length,
+      externalSources:this.externalSources.slice(),
+      externalFetchedAt:this.externalFetchedAt,
+      sourceErrors:this.externalErrors.slice(),
       partial:!range||range.start>new Date(now-YEAR_MS+35*24*3600000).toISOString(),
       message:this.lastError
     };
@@ -148,12 +164,12 @@ class YearReview {
             kattavat_kuukaudet:snapshot?.months,
             kokonaisuutisia:this.archive.length,
             tapahtumat:selected.map(x=>({
-              pvm:x.date,otsikko:x.title,kuvaus:x.description,
+              pvm:x.date,otsikko:x.title.slice(0,225),kuvaus:x.description.slice(0,170),
               lahde:x.source,alue:x.region
             }))
           }),
           yearlyReview:true,
-          source:"Uutisvahdin arkistoidut RSS-uutiset"
+          source:"Wikipedia-vuosiluettelot (CC BY-SA 4.0) ja Uutisvahdin RSS-arkisto"
         });
         if(answer?.ai&&typeof answer.summary==="string"&&answer.summary.trim().length>=70){
           this.summary=answer.summary.slice(0,3500);
