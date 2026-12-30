@@ -13,21 +13,36 @@ const cityLocations={
   Washington:[38.9072,-77.0369],Doha:[25.2854,51.531],Tokio:[35.6762,139.6503]
 };
 const customStorageKey="uutisvahti-custom-feeds-v1";
+const disabledSourceKey="uutisvahti-disabled-sources-v1";
+let availableSources=[];
+function disabledSources(){
+  try{const values=JSON.parse(localStorage.getItem(disabledSourceKey)||"[]");
+    return new Set(Array.isArray(values)?values.filter(s=>typeof s==="string"):[]);}
+  catch{return new Set();}
+}
+function sourceActive(url){return !disabledSources().has(url);}
+function setSourceActive(url,active){
+  const disabled=disabledSources();if(active)disabled.delete(url);else disabled.add(url);
+  localStorage.setItem(disabledSourceKey,JSON.stringify([...disabled]));
+}
+
 function customFeeds(){try{const a=JSON.parse(localStorage.getItem(customStorageKey)||"[]");return Array.isArray(a)?a.slice(0,5):[];}catch{return [];}}
 function saveFeeds(feeds){localStorage.setItem(customStorageKey,JSON.stringify(feeds));renderCustomFeeds();}
 function renderCustomFeeds(){
   const target=$("custom-feed-list");if(!target)return;
   const feeds=customFeeds();
-  target.innerHTML=feeds.length?feeds.map((feed,i)=>`<div class="custom-feed-row"><span><strong>${esc(feed.source)}</strong><small>${esc(feed.location?.name||"")} · ${esc(feed.url)}</small></span><button type="button" class="feed-remove" data-remove-feed="${i}">Poista</button></div>`).join(""):"<p class='map-note'>Ei omia syötteitä.</p>";
+  target.innerHTML=feeds.length?feeds.map((feed,i)=>`<div class="custom-feed-row"><label class="source-choice"><input type="checkbox" data-custom-toggle="${i}" ${sourceActive(feed.url)?"checked":""} aria-label="Aktivoi ${esc(feed.source)}"><span><strong>${esc(feed.source)}</strong><small>${esc(feed.location?.name||"")} · ${esc(feed.url)}</small></span></label><button type="button" class="feed-remove" data-remove-feed="${i}">Poista</button></div>`).join(""):"<p class='map-note'>Ei omia syötteitä.</p>";
 }
 function renderSourceCatalog(sources,pending){
   const target=$("source-list");if(!target)return;
-  const active=(sources||[]).map(s=>`<div class="source-row"><strong>${esc(s.source)}</strong><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">RSS ↗</a><small>${esc(s.location?.name||"")}</small></div>`);
-  const waiting=(pending||[]).map(s=>`<div class="source-row"><strong>${esc(s.source)}</strong><small>RSS-osoite vahvistamatta</small><small>${esc(s.location?.name||"")}</small></div>`);
+  availableSources=sources||[];
+  const active=availableSources.map((s,i)=>`<div class="source-row"><label class="source-choice"><input type="checkbox" data-source-toggle="${i}" ${sourceActive(s.url)?"checked":""} aria-label="Aktivoi ${esc(s.source)}"><span><strong>${esc(s.source)}</strong><small>${esc(s.location?.name||"")}</small></span></label><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">RSS ↗</a></div>`);
+  const waiting=(pending||[]).map(s=>`<div class="source-row source-unavailable"><span><strong>${esc(s.source)}</strong><small>RSS-osoite vahvistamatta · ${esc(s.location?.name||"")}</small></span></div>`);
   target.innerHTML=[...active,...waiting].join("");
 }
+
 async function loadPersonalNews(){
-  const feeds=customFeeds();
+  const feeds=customFeeds().filter(feed=>sourceActive(feed.url));
   if(!feeds.length)return {items:[],errors:[]};
   try{
     const r=await fetch("/api/custom-news",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({feeds}),cache:"no-store"});
@@ -36,7 +51,7 @@ async function loadPersonalNews(){
   }catch(e){return {items:[],errors:[e.message]};}
 }
 function normalizeNews(d,custom){
-  const combined=[...(d.fi||[]),...(d.world||[]),...(custom.items||[])];
+  const combined=[...(d.fi||[]),...(d.world||[]),...(custom.items||[])].filter(item=>sourceActive((availableSources.find(s=>s.source===item.source)||customFeeds().find(s=>s.source===item.source))?.url || ""));
   const unique=[...new Map(combined.map(x=>[articleKey(x),x])).values()];
   unique.sort((a,b)=>(b.importance||0)-(a.importance||0));
   return {fi:unique.filter(x=>x.region==="fi").slice(0,5),
@@ -57,9 +72,20 @@ function setupFeedEditor(){
     try{saveFeeds(existing);$("feed-form").reset();message.textContent="Syöte lisätty tähän selaimeen. Haetaan uutisia…";load();}
     catch{message.textContent="Selaimen tallennustila ei ole käytettävissä.";}
   });
+  $("custom-feed-list").addEventListener("change",e=>{
+    const input=e.target.closest("[data-custom-toggle]");if(!input)return;
+    const feed=customFeeds()[Number(input.dataset.customToggle)];if(!feed)return;
+    setSourceActive(feed.url,input.checked);load();
+  });
+  $("source-list").addEventListener("change",e=>{
+    const input=e.target.closest("[data-source-toggle]");if(!input)return;
+    const feed=availableSources[Number(input.dataset.sourceToggle)];if(!feed)return;
+    setSourceActive(feed.url,input.checked);load();
+  });
   $("custom-feed-list").addEventListener("click",e=>{
     const button=e.target.closest("[data-remove-feed]");if(!button)return;
-    const feeds=customFeeds();feeds.splice(Number(button.dataset.removeFeed),1);
+    const feeds=customFeeds();const removed=feeds.splice(Number(button.dataset.removeFeed),1)[0];
+    if(removed)setSourceActive(removed.url,true);
     saveFeeds(feeds);$("feed-message").textContent="Syöte poistettu.";load();
   });
 }
@@ -67,7 +93,7 @@ function setupFeedEditor(){
 const articleKey=item=>String(item.url||item.title);
 const markerKey=(item,p)=>JSON.stringify([articleKey(item),placeKey(p)]);
 const articleColor=item=>articleColors.get(articleKey(item))||"#475569";
-function card(item,index){return `<article class="news-item"><div class="number">${String(index+1).padStart(2,"0")}</div><div><h3 class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</h3><p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p><div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time>${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div><div class="meta">${(item.places||[]).map(p=>`<button class="place-link" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("")}</div></div></article>`;}
+function card(item,index,plainNumber=false){return `<article class="news-item"><div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div><div><h3 class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</h3><p class="summary">${esc(item.summary||item.description||"Avaa alkuperäinen uutinen lisätietoja varten.")}</p><div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time>${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div><div class="meta">${(item.places||[]).map(p=>`<button class="place-link" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("")}</div></div></article>`;}
 function renderList(id,items){$(id).innerHTML=items?.length?items.map(card).join(""):'<div class="empty">Tähän osioon ei löytynyt riittävästi viimeisen 24 tunnin uutisia.</div>';}
 let newsMap;
 let allNewsForMap=[];
@@ -139,9 +165,10 @@ async function load(){
   try{
     const [r,custom]=await Promise.all([fetch("/api/news",{cache:"no-store"}),loadPersonalNews()]);
     if(!r.ok)throw Error("Uutisten haku epäonnistui");
-    const d=await r.json(),selected=normalizeNews(d,custom);
+    const d=await r.json();availableSources=d.sources||[];
+    const selected=normalizeNews(d,custom);
     articleColors=new Map([...new Set([...selected.fi,...selected.world].map(articleKey))].map((key,i)=>[key,palette[i%palette.length]]));
-    $("top").innerHTML=selected.top.length?selected.top.map(card).join(""):'<div class="empty">Tilannekuvaa ei saatu muodostettua.</div>';
+    $("top").innerHTML=selected.top.length?selected.top.map((item,i)=>card(item,i,true)).join(""):'<div class="empty">Tilannekuvaa ei saatu muodostettua.</div>';
     renderList("fi",selected.fi);renderList("world",selected.world);
     renderMap([...selected.fi,...selected.world]);
     renderSourceCatalog(d.sources,d.pendingSources);
