@@ -58,7 +58,7 @@ test("settings have reorder/visibility controls and an all-hidden recovery",()=>
  assert.ok(app.includes("empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key))"));
 });
 test("default editorial order prioritizes top news, Finland and world",()=>{
- assert.deepEqual(prefs().order,["digest","year","top","fi","world"]);
+ assert.deepEqual(prefs().order,["top","fi","world","digest","year"]);
  assert.deepEqual(prefs().hidden,[]);
 });
 test("old three-section order is migrated while preserving personal ordering",()=>{
@@ -78,7 +78,7 @@ test("invalid saved preferences never remove sections or inject arbitrary identi
    "uutisvahti-news-order-v1":JSON.stringify(["digest","digest","fi","world"]),
    "uutisvahti-news-hidden-v1":JSON.stringify(["top","admin","digest","top"])
  });
- assert.deepEqual(result.order,["digest","year","top","fi","world"]);
+ assert.deepEqual(result.order,["top","fi","world","digest","year"]);
  assert.deepEqual(result.hidden,["top","digest"]);
 });
 test("every HTML ID is unique to prevent silent conflicts after moving RSS settings",()=>{
