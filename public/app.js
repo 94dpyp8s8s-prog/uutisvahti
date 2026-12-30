@@ -226,6 +226,16 @@ function normalizeNews(d,custom){
   };
 }
 
+// Remove generic source-introductions from already cached AI summaries.
+// Keep the news claim and any attribution that affects its certainty.
+function directNewsText(value){
+  const original=String(value||"").trim();
+  const cleaned=original.replace(
+    /^(?:(?:käytettävissä olevien|saatavilla olevien)\s+)?(?:rss[- ](?:uutis)?lähteiden|uutislähteiden|uutisaineiston|lähteiden)\s+(?:mukaan|perusteella)\s*(?:on\s+(?:havaittavissa|nähtävissä|todettavissa),?\s*että\s*)?[,:\s]*/iu,""
+  ).replace(/^(?:uutisista|aineistosta)\s+(?:käy\s+ilmi|ilmenee|on\s+havaittavissa),?\s*että\s*/iu,"");
+  return cleaned.replace(/^\p{Ll}/u,letter=>letter.toLocaleUpperCase("fi"));
+}
+
 function showDailyDigest(){
   const target=$("daily-digest-text"),meta=$("daily-digest-meta");
   if(!target||!meta)return;
@@ -251,7 +261,7 @@ function showDailyDigest(){
     const status=document.createElement("p");status.className="weekly-digest-note";
     status.textContent=d.status==="error"
       ?"Viikon uutiskatsausta ei saatu haettua. Uutisten latausta yritetään uudelleen."
-      :"Viimeisten 7 päivän merkittäviä uutisia haetaan lähteistä.";
+      :"Viimeisten 7 päivän uutisia haetaan…";
     target.appendChild(status);
   }
   if(d.status==="ready"&&typeof d.summary==="string"){
@@ -260,13 +270,12 @@ function showDailyDigest(){
     const summary=document.createElement("summary");
     summary.textContent="Lue viikon yhteenveto";
     const paragraph=document.createElement("p");
-    paragraph.textContent=d.summary;
+    paragraph.textContent=directNewsText(d.summary);
     details.append(summary,paragraph);
     target.appendChild(details);
   }
-  meta.textContent=available.length+" lähdeuutista viimeisten 7 päivän ajalta"+
-    (d.generatedAt?" · Kooste päivitetty "+fmt(d.generatedAt):"")+
-    ". Lähteiden RSS-arkisto ei välttämättä kata kaikkia viikon uutisia.";
+  meta.textContent=available.length+" uutista · Viimeiset 7 päivää"+
+    (d.generatedAt?" · Päivitetty "+fmt(d.generatedAt):"");
 }
 
 // An excerpt, never a fabricated or reworded headline. Full title remains available.
@@ -381,7 +390,7 @@ function showYearReview(){
     license.href="https://creativecommons.org/licenses/by-sa/4.0/";
     license.textContent="CC BY-SA 4.0";license.target="_blank";license.rel="noopener noreferrer";
     meta.appendChild(license);meta.append(").");
-  }else meta.append("Uutisvahdin RSS-arkisto; ulkoisen vuosilähteen saatavuus vaihtelee.");
+  }else if(d.sourceErrors?.length)meta.append("Historiatiedot osittain saatavilla.");
 }
 
 function refreshYearReviewWhenReady(){
@@ -443,8 +452,8 @@ function renderCurrent(){
     // A prepared RSS event brief is shown here as a preview. Do not store it
     // in the article-expansion summary cache: opening the headline must fetch
     // and summarize the original publisher article when available.
-    const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
-    const summaryLabel=aiReady?"AI-yhteenveto · RSS-lähteet":"RSS-kuvaus";
+    const teaser=aiReady?directNewsText(entry.aiSummary):String(item.description||item.summary||"").slice(0,320);
+    const summaryLabel=aiReady?"Yhteenveto":"Kuvaus";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
       '<span>'+String(i+1).padStart(2,"0")+(older?" · Vanhempi uutinen":provisional?" · Tilapäinen":"")+'</span>'+
       '<span>'+(provisional?"Julkaistu "+fmt(item.date):"Esillä vielä enintään "+hours+" h")+'</span></div>'+
@@ -614,11 +623,11 @@ function openNewsReader(key){
   const dialog=$("reader-dialog"),content=$("reader-content");
   if(!dialog||!content)return;
   const response=aiSummaries.get(key);
-  const summary=response?.summary||item.offlineSummary||item.summary||item.description||
+  const summary=directNewsText(response?.summary||item.offlineSummary||item.summary||item.description)||
     "Tiivistelmää ei ole saatavilla. Lue alkuperäinen uutinen.";
   const provenance=response?.ai?
     (response.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä artikkelista":"AI-tiivistelmä RSS-kuvauksesta")
-    :item.offlineSummary?"Tallennettu tiivistelmä":"RSS-kuvaus";
+    :item.offlineSummary?"Tallennettu tiivistelmä":"Kuvaus";
   const related=EXPERIENCE.eventTimeline(currentData?
     [...currentData.fi,...currentData.world,...currentData.top]:[item],item)
     .filter(x=>articleKey(x)!==key);
@@ -648,11 +657,11 @@ function paintSummary(key,result){
   for(const details of document.querySelectorAll("details.news-details")){
     if(details.dataset.articleKey!==key)continue;
     const label=details.querySelector(".summary-label"),text=details.querySelector(".summary");
-    if(text&&typeof result.summary==="string")text.textContent=result.summary;
+    if(text&&typeof result.summary==="string")text.textContent=directNewsText(result.summary);
     const reader=$("reader-content");
     if(reader?.dataset.articleKey===key&&typeof result.summary==="string"){
       const body=reader.querySelector(".reader-body");
-      if(body)body.textContent=result.summary;
+      if(body)body.textContent=directNewsText(result.summary);
     }
     if(label)label.textContent=result.ai
       ?result.scope==="Alkuperäinen artikkeli"
@@ -739,11 +748,11 @@ function card(item,index,plainNumber=false){
   const key=articleKey(item),expanded=expandedArticleKeys.has(key)?" open":"";
   const saved=bookmarks.has(key),read=readNews.has(key);
   const cachedSummary=aiSummaries.get(key);
-  const summary=cachedSummary?.summary||item.offlineSummary||item.summary||item.description||
+  const summary=directNewsText(cachedSummary?.summary||item.offlineSummary||item.summary||item.description)||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
   const summaryLabel=cachedSummary?.ai
     ?(cachedSummary.scope==="Alkuperäinen artikkeli"?"AI-tiivistelmä alkuperäisestä uutisartikkelista":"AI-tiivistelmä RSS-kuvauksesta")
-    :"RSS-kuvaus";
+    :"Kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
   const isNew=!read&&EXPERIENCE.isNewSince(item,previousVisit);
   const related=EXPERIENCE.eventTimeline(currentData?
