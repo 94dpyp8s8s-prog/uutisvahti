@@ -39,8 +39,21 @@ function fetchText(url, remaining = 2) {
     const req = https.get(u, {
       timeout: 9000,
       headers: {"User-Agent":"Uutisvahti/1.3 (RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},
-      lookup: (hostname, options, cb) => dns.lookup(hostname, options, (err, address, family) =>
-        err ? cb(err) : publicAddress(address) ? cb(null,address,family) : cb(Error("Yksityinen verkko estetty")))
+      lookup: (hostname, options, cb) => {
+        if(typeof options==="function"){cb=options;options={};}
+        dns.lookup(hostname,{all:true},(error,addresses)=>{
+          if(error)return cb(error);
+          if(!Array.isArray(addresses)||!addresses.length||
+             addresses.some(record=>!publicAddress(record.address)))
+            return cb(Error("Yksityinen verkko estetty"));
+          const family=Number(options?.family)||0;
+          const record=addresses.find(x=>!family||x.family===family);
+          if(!record)return cb(Error("DNS-osoiteperhettä ei löytynyt"));
+          // Node 20+ HTTPS autoSelectFamily uses lookup({all:true}).
+          if(options?.all)cb(null,[{address:record.address,family:record.family}]);
+          else cb(null,record.address,record.family);
+        });
+      }
     }, res => {
       if ([301,302,303,307,308].includes(res.statusCode)) {
         res.resume();
