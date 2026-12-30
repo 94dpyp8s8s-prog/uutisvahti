@@ -6,6 +6,7 @@ const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places")
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
 const {summarize, status: aiStatus} = require("./ai-summaries");
 const {installAdmin} = require("./admin");
+const {StableBriefing}=require("./stable-briefing");
 // Generate versioned PNG app icons from the approved black-and-white U logo.
 try{require("./generate-icons").ensureAppIcons();}
 catch(error){console.error("Sovelluskuvakkeiden generointi epäonnistui:",error.message);}
@@ -57,6 +58,7 @@ const PENDING_SOURCES = [
 // while this server process is running. A restarted free-tier instance starts fresh.
 const HISTORY_MS=7*24*3600*1000;
 let cache = { updatedAt: null, items: [], error: null };
+const briefing=new StableBriefing();
 let refreshing = false;
 const customArticleIndex=new Map(); // Publicly fetchable verified RSS entries, 24-hour TTL.
 const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -171,6 +173,8 @@ async function refresh() {
       Date.now()-new Date(x.date).getTime()<=HISTORY_MS);
     const enriched=deduplicate([...incoming,...retained])
       .map(addFreeSummaryAndLocation).sort((a,b)=>b.importance-a.importance);
+    // Reconcile pinned events only after a successful, nonempty RSS refresh.
+    if(enriched.length)briefing.update(enriched);
     cache = {
       updatedAt: new Date().toISOString(),
       items: enriched,
@@ -188,7 +192,7 @@ app.get("/api/news", async (_req, res) => {
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const top = [...fi,...world].filter(x=>Date.now()-new Date(x.date).getTime()<=24*3600*1000).sort((a,b)=>(b.importance||0)-(a.importance||0)).slice(0,3);
   res.setHeader("Cache-Control","no-store");
-  res.json({ updatedAt: cache.updatedAt, fi, world, top, error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
+  res.json({ updatedAt: cache.updatedAt, fi, world, top, briefing:briefing.get(), error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
 });
 // Custom feeds are scoped to a single browser; no global source list is mutated.
 app.use(express.json({limit:"16kb"}));
