@@ -1154,3 +1154,5 @@ body.settings-visible{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .header-filters .header-filter-panel,.header-filters[open]>.header-filter-backdrop{animation:none}
 }
+
+.header-filters>summary{position:relative;z-index:2}
