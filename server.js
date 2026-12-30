@@ -97,16 +97,16 @@ const PLACES = [
 function addFreeSummaryAndLocation(item) {
   const text = `${item.title} ${item.description}`;
   const normalized = text.toLocaleLowerCase("fi-FI");
-  const place = PLACES.find(p => p.names.some(name => {
+  const places = PLACES.filter(p => p.names.some(name => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`(^|[^\\p{L}])${escaped}([^\\p{L}]|$)`, "iu").test(normalized);
-  }));
+  })).map(p => ({name:p.names[0],lat:p.lat,lon:p.lon,country:p.country}));
   return {
     ...item,
     summary: item.description || "Lähde ei tarjoa erillistä uutiskuvausta. Avaa alkuperäinen uutinen lisätietoja varten.",
     importance: score(item),
     finnish: item.language === "fi",
-    ...(place ? { lat: place.lat, lon: place.lon, locationName: place.names[0], country: place.country } : {})
+    places
   };
 }
 

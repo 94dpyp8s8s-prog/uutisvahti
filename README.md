@@ -40,3 +40,6 @@ Palvelin hakee RSS-syötteitä Yleltä, BBC:ltä ja The Guardianilta. RSS-syött
 - Sijaintien tunnistus perustuu rajattuun paikkaluetteloon.
 - RSS-lähteiden saatavuus voi vaihdella.
 - Ilmainen hosting ei takaa keskeytymätöntä saatavuutta tai nopeaa käynnistymistä.
+
+## Kartan värit
+Jokaisella näkyvällä uutisella on oma väri. Saman uutisen kaikki tunnistetut paikat näkyvät samanvärisinä palloina. Päällekkäiset uutismaininnat asetellaan vierekkäin. Värit vastaavat uutislistan värimerkkejä ja voivat vaihtua uutisvalikoiman päivittyessä. Kartalla ei ole yhdysviivoja.
