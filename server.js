@@ -1,0 +1,130 @@
+const express = require("express");
+const Parser = require("rss-parser");
+
+const app = express();
+const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });
+const PORT = process.env.PORT || 3000;
+app.use(express.static("public"));
+
+const FEEDS = [
+  { region: "fi", source: "Yle", url: "https://yle.fi/rss/uutiset/paauutiset" },
+  { region: "fi", source: "Yle – talous", url: "https://yle.fi/rss/uutiset/talous" },
+  { region: "world", source: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+  { region: "world", source: "BBC Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
+  { region: "world", source: "The Guardian – World", url: "https://www.theguardian.com/world/rss" }
+];
+
+let cache = { updatedAt: null, items: [], error: null };
+let refreshing = false;
+const clean = s => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+function score(item) {
+  const text = `${item.title} ${item.description}`.toLowerCase();
+  const terms = [
+    [/president|government|parliament|election|minister|hallitus|eduskunta|presidentti|vaalit|pääministeri/, 4],
+    [/war|attack|conflict|security|nato|ukraine|russia|sota|hyökkäys|turvallisuus|puolustus/, 5],
+    [/economy|market|interest rate|inflation|talous|korot|inflaatio|työllisyys/, 3],
+    [/climate|energy|health|technology|ilmasto|energia|terveys|teknologia/, 2]
+  ];
+  let value = 1;
+  for (const [re, points] of terms) if (re.test(text)) value += points;
+  const ageHours = Math.max(0, (Date.now() - new Date(item.date).getTime()) / 36e5);
+  return value + Math.max(0, 3 - ageHours / 8);
+}
+
+async function fetchFeed(feed) {
+  try {
+    const parsed = await parser.parseURL(feed.url);
+    return (parsed.items || []).map(x => ({
+      title: clean(x.title),
+      description: clean(x.contentSnippet || x.content || x.summary || ""),
+      url: x.link,
+      date: x.isoDate || x.pubDate || new Date().toISOString(),
+      source: feed.source,
+      region: feed.region,
+      language: feed.region === "fi" ? "fi" : "en"
+    })).filter(x => x.title && x.url && Date.now() - new Date(x.date).getTime() <= 24 * 3600 * 1000);
+  } catch (e) {
+    console.warn(`Syötteen haku epäonnistui (${feed.source}): ${e.message}`);
+    return [];
+  }
+}
+
+function deduplicate(items) {
+  const seen = new Set();
+  return items.filter(x => {
+    const key = x.title.toLowerCase().replace(/[^a-z0-9äöå]+/g, "").slice(0, 70);
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+
+// Maksuton, kevyt sijaintitunnistus. Tunnistetaan vain ennalta tunnettuja
+// paikkoja uutisen otsikosta ja kuvauksesta; epävarmoja osumia ei näytetä kartalla.
+const PLACES = [
+  { names: ["Helsinki"], lat: 60.1699, lon: 24.9384, country: "Suomi" },
+  { names: ["Espoo"], lat: 60.2055, lon: 24.6559, country: "Suomi" },
+  { names: ["Tampere"], lat: 61.4978, lon: 23.7610, country: "Suomi" },
+  { names: ["Turku"], lat: 60.4518, lon: 22.2666, country: "Suomi" },
+  { names: ["Oulu"], lat: 65.0121, lon: 25.4651, country: "Suomi" },
+  { names: ["Stockholm", "Tukholma"], lat: 59.3293, lon: 18.0686, country: "Ruotsi" },
+  { names: ["Oslo"], lat: 59.9139, lon: 10.7522, country: "Norja" },
+  { names: ["Copenhagen", "Kööpenhamina"], lat: 55.6761, lon: 12.5683, country: "Tanska" },
+  { names: ["London"], lat: 51.5072, lon: -0.1276, country: "Britannia" },
+  { names: ["Paris", "Pariisi"], lat: 48.8566, lon: 2.3522, country: "Ranska" },
+  { names: ["Berlin", "Berliini"], lat: 52.5200, lon: 13.4050, country: "Saksa" },
+  { names: ["Brussels", "Bryssel"], lat: 50.8503, lon: 4.3517, country: "Belgia" },
+  { names: ["Kyiv", "Kiev", "Kiova"], lat: 50.4501, lon: 30.5234, country: "Ukraina" },
+  { names: ["Moscow", "Moskova"], lat: 55.7558, lon: 37.6173, country: "Venäjä" },
+  { names: ["Washington"], lat: 38.9072, lon: -77.0369, country: "Yhdysvallat" },
+  { names: ["New York"], lat: 40.7128, lon: -74.0060, country: "Yhdysvallat" },
+  { names: ["Beijing", "Peking"], lat: 39.9042, lon: 116.4074, country: "Kiina" },
+  { names: ["Gaza"], lat: 31.5017, lon: 34.4668, country: "Palestiina" },
+  { names: ["Jerusalem"], lat: 31.7683, lon: 35.2137, country: "Israel" },
+  { names: ["Tehran", "Teheran"], lat: 35.6892, lon: 51.3890, country: "Iran" },
+  { names: ["Tokyo"], lat: 35.6762, lon: 139.6503, country: "Japani" },
+  { names: ["Delhi"], lat: 28.6139, lon: 77.2090, country: "Intia" }
+];
+
+function addFreeSummaryAndLocation(item) {
+  const text = `${item.title} ${item.description}`;
+  const normalized = text.toLocaleLowerCase("fi-FI");
+  const place = PLACES.find(p => p.names.some(name => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^\\p{L}])${escaped}([^\\p{L}]|$)`, "iu").test(normalized);
+  }));
+  return {
+    ...item,
+    summary: item.description || "Lähde ei tarjoa erillistä uutiskuvausta. Avaa alkuperäinen uutinen lisätietoja varten.",
+    importance: score(item),
+    finnish: item.language === "fi",
+    ...(place ? { lat: place.lat, lon: place.lon, locationName: place.names[0], country: place.country } : {})
+  };
+}
+
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const feeds = await Promise.all(FEEDS.map(fetchFeed));
+    const enriched = deduplicate(feeds.flat()).map(addFreeSummaryAndLocation).sort((a, b) => b.importance - a.importance);
+    cache = {
+      updatedAt: new Date().toISOString(),
+      items: enriched,
+      error: enriched.length ? null : "Uutissyötteistä ei saatu tällä hetkellä uutisia. Tarkista palvelimen verkkoyhteys ja syötteet."
+    };
+  } catch (e) {
+    cache.error = "Uutisten päivitys epäonnistui.";
+    console.error(e);
+  } finally { refreshing = false; }
+}
+
+app.get("/api/news", async (_req, res) => {
+  if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
+  const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
+  const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
+  const top = [...fi, ...world].sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,3);
+  res.json({ updatedAt: cache.updatedAt, fi, world, top, error: cache.error });
+});
+app.post("/api/refresh", async (_req, res) => { await refresh(); res.json({ ok: true, updatedAt: cache.updatedAt }); });
+app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); refresh(); });
