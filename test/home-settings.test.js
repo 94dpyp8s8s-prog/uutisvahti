@@ -28,7 +28,7 @@ test("news headings have no explanatory eyebrow labels",()=>{
  const $=dom();
  assert.equal($(".eyebrow").length,0);
  assert.deepEqual($("#news-layout > [data-news-section]").map((_i,el)=>$(el).attr("data-news-section")).get(),
-   ["digest","top","fi","world"]);
+   ["digest","year","top","fi","world"]);
  assert.equal($("#daily-digest-title").text().trim(),"Viimeiset 24 tuntia");
  assert.equal($("#snapshot-title").text().trim(),"Juuri nyt tärkeintä");
 });
@@ -58,19 +58,19 @@ test("settings have reorder/visibility controls and an all-hidden recovery",()=>
  assert.ok(app.includes("empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key))"));
 });
 test("default preference order contains all four sections",()=>{
- assert.deepEqual(prefs().order,["digest","top","fi","world"]);
+ assert.deepEqual(prefs().order,["digest","year","top","fi","world"]);
  assert.deepEqual(prefs().hidden,[]);
 });
 test("old three-section order is migrated while preserving personal ordering",()=>{
  const result=prefs({"uutisvahti-news-order-v1":JSON.stringify(["world","fi","top"])});
- assert.deepEqual(result.order,["digest","world","fi","top"]);
+ assert.deepEqual(result.order,["digest","year","world","fi","top"]);
 });
 test("new four-section order and hidden selections persist through future visits",()=>{
  const result=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["fi","world","digest","top"]),
+   "uutisvahti-news-order-v1":JSON.stringify(["fi","world","digest","year","top"]),
    "uutisvahti-news-hidden-v1":JSON.stringify(["top","world"])
  });
- assert.deepEqual(result.order,["fi","world","digest","top"]);
+ assert.deepEqual(result.order,["fi","world","digest","year","top"]);
  assert.deepEqual(result.hidden,["top","world"]);
 });
 test("invalid saved preferences never remove sections or inject arbitrary identifiers",()=>{
@@ -78,7 +78,7 @@ test("invalid saved preferences never remove sections or inject arbitrary identi
    "uutisvahti-news-order-v1":JSON.stringify(["digest","digest","fi","world"]),
    "uutisvahti-news-hidden-v1":JSON.stringify(["top","admin","digest","top"])
  });
- assert.deepEqual(result.order,["digest","top","fi","world"]);
+ assert.deepEqual(result.order,["digest","year","top","fi","world"]);
  assert.deepEqual(result.hidden,["top","digest"]);
 });
 test("every HTML ID is unique to prevent silent conflicts after moving RSS settings",()=>{
@@ -89,4 +89,13 @@ test("every HTML ID is unique to prevent silent conflicts after moving RSS setti
    seen.add(id);
  });
  assert.deepEqual(duplicates,[]);
+});
+
+test("old four-section custom order adds the year summary after the old digest",()=>{
+ const result=prefs({
+   "uutisvahti-news-order-v1":JSON.stringify(["fi","digest","world","top"]),
+   "uutisvahti-news-hidden-v1":JSON.stringify(["digest"])
+ });
+ assert.deepEqual(result.order,["fi","digest","year","world","top"]);
+ assert.deepEqual(result.hidden,["digest"]);
 });
