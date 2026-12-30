@@ -16,7 +16,7 @@
       [/\b(?:britannia\w*|brittiläis\w*|brittiläinen|englanti\w*|englantilais\w*|uk\b|united kingdom|british|great britain)\b/iu,7],
       [/\b(?:ruots(?:i|in|issa|ista|iin)|ruotsalais\w*|svensk\w*|sweden|swedish|norja\w*|norjalais\w*|norway|saksa\w*|saksalais\w*|german\w*|germany|ranska\w*|ranskalais\w*|france|french)\b/iu,7],
       [/\b(?:venäjä\w*|venäjän|venäläis\w*|russia\w*|russian\w*|ukraina\w*|ukrainalais\w*|ukraine|kiina\w*|kiinan|kiinalais\w*|china|chinese|japani\w*|japanilais\w*|japan|intia\w*|intian|intialais\w*|india|israel\w*|palestiina\w*|gaza\w*|iran\w*)\b/iu,7],
-      [/\b(?:new york|washington|los angeles|hollywood|london|lontoo\w*|pariisi\w*|paris|berliini\w*|berlin|moskova\w*|moscow|kiova\w*|kyiv|tukholma\w*|stockholm|oslo|kööpenhamina\w*|copenhagen|tokio\w*|tokyo|peking|beijing|brussels|bryssel\w*)\b/iu,7],
+      [/\b(?:new york\w*|washington\w*|los angeles|hollywood\w*|london|lontoo\w*|pariisi\w*|paris|berliini\w*|berlin|moskova\w*|moscow|kiova\w*|kyiv|tukholma\w*|stockholm|oslo|kööpenhamina\w*|copenhagen|tokio\w*|tokyo|peking|beijing|brussels|bryssel\w*)\b/iu,7],
       [/\b(?:euroopan unioni|european union|eu-komissio|euroopan komissio|nato)\b/iu,2]
     ]
   };
