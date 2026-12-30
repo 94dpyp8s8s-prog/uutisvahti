@@ -96,6 +96,7 @@ function renderCurrent(){
     const hours=Math.max(1,Math.ceil(ttl/3600000));
     const details=sourceCount>1?" · "+sourceCount+" uutislähdettä":"";
     const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
+    if(aiReady)aiSummaries.set(articleKey(item),{ai:true,summary:entry.aiSummary,scope:"Usean RSS-lähteen tilannekuva"});
     const teaser=aiReady?entry.aiSummary:String(item.description||item.summary||"").slice(0,320);
     const summaryLabel=aiReady?"AI:n koostama RSS-tilannekuva":"RSS-kuvaus · AI-tiivistelmä odottaa";
     return '<div class="briefing-entry"><div class="briefing-meta">'+
@@ -310,7 +311,7 @@ function card(item,index,plainNumber=false){
   const cachedSummary=aiSummaries.get(key);
   const summary=cachedSummary?.summary||item.summary||item.description||
     "Avaa alkuperäinen uutinen lisätietoja varten.";
-  const summaryLabel=cachedSummary?.ai?"AI-tiivistelmä RSS-kuvauksesta":"RSS-kuvaus";
+  const summaryLabel=cachedSummary?.ai?(cachedSummary.scope==="Usean RSS-lähteen tilannekuva"?"AI:n koostama RSS-tilannekuva":"AI-tiivistelmä RSS-kuvauksesta"):"RSS-kuvaus";
   const places=(item.places||[]).map(p=>`<button class="place-link" type="button" data-place="${esc(markerKey(item,p))}">${esc(p.name)} ↗</button>`).join("");
   return `<article class="news-item${read?" is-read":""}">
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
