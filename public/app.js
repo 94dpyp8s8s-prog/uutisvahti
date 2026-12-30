@@ -51,7 +51,7 @@ async function loadPersonalNews(){
   }catch(e){return {items:[],errors:[e.message]};}
 }
 function normalizeNews(d,custom){
-  const combined=[...(d.fi||[]),...(d.world||[]),...(custom.items||[])].filter(item=>sourceActive((availableSources.find(s=>s.source===item.source)||customFeeds().find(s=>s.source===item.source))?.url || ""));
+  const combined=[...(d.fi||[]),...(d.world||[]),...(custom.items||[])].filter(item=>sourceActive(item.sourceUrl || (availableSources.find(s=>s.source===item.source)||customFeeds().find(s=>s.source===item.source))?.url || ""));
   const unique=[...new Map(combined.map(x=>[articleKey(x),x])).values()];
   unique.sort((a,b)=>(b.importance||0)-(a.importance||0));
   return {fi:unique.filter(x=>x.region==="fi").slice(0,5),
