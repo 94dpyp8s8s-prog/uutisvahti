@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Suomen ja maailman tärkeimmät tai viimeisimmät uutiset, myös aiemmilta päiviltä.">
   <title>Uutisvahti – 24 tunnin uutiskatsaus</title>
-  <link rel="stylesheet" href="/styles.css?v=1.7.0">
+  <link rel="stylesheet" href="/styles.css?v=1.8.0">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -16,14 +16,12 @@
     
 
     <section class="snapshot">
-      <div class="section-head"><div><div class="eyebrow">NOPEA KATSAUS</div><h2 id="snapshot-title">Kolme tärkeintä</h2></div><span class="counter">1–3</span></div>
+      <div class="section-head"><div><h2 id="snapshot-title">Kolme tärkeintä</h2></div><span class="counter">1–3</span></div>
       <div id="top" class="top-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
     </section>
     <section class="map-section">
-      <div class="section-head"><div><div class="eyebrow">TAPAHTUMAT SIJAINNEISSAAN</div><h2>Uutiskartta</h2></div><span class="counter">KLIKKAA PISTETTÄ</span></div>
-      <p class="map-intro">Pienet uutispallot ovat kaupungin vieressä, ja ohuet viivat osoittavat kaupungin tarkkaan sijaintiin. Täytetty pallo = uutispaikka, reunustettu = uutismedia. Kartta sisältää myös kolmen kärkiuutisen tunnistetut paikat.</p>
+      <div class="section-head"><div><h2>Uutiskartta</h2></div></div>
       <div class="map-tools">
-        <div class="map-legend"><span>Yksi väri = yksi uutinen</span></div>
         <div class="filters" id="filters" aria-label="Suodata uutisia aiheen mukaan">
           <button class="filter active" data-category="all" type="button">Kaikki</button>
           <button class="filter" data-category="politics" type="button">Politiikka</button>
@@ -34,7 +32,7 @@
         </div>
       </div>
       <div id="news-map" role="application" aria-label="Kartta uutistapahtumien sijainneista"></div>
-      <div id="map-note" class="map-note">Karttaa ladataan…</div>
+      <div id="map-note" class="map-note" role="status" hidden></div>
       <div id="map-results" class="map-results" aria-live="polite"></div>
     </section>
     <div class="news-columns">
@@ -73,8 +71,8 @@
       </details>
       <details class="feed-manager" id="source-catalog"><summary>Valitse aktiiviset uutislähteet</summary><div id="source-list">Ladataan lähdeluetteloa…</div></details>
     </section>
-    <footer><span>UUTISVAHTI · v1.7.0</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille.</span></footer>
+    <footer><span>UUTISVAHTI · v1.8.0</span><span>Uutiset ja linkit kuuluvat alkuperäisille julkaisijoille.</span></footer>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.7.0"></script>
+  <script src="/app.js?v=1.8.0"></script>
 </body></html>

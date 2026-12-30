@@ -229,7 +229,8 @@ function renderMap(items){
     const bounds=L.latLngBounds([...groups.values()].map(({p})=>[p.lat,p.lon]));
     newsMap.fitBounds(bounds.pad(.2),{maxZoom:5,padding:[75,65]});
   }else newsMap.setView([25,10],2);
-  $("map-note").textContent=`${groups.size} sijaintia · ${eventCount} uutispaikkapistettä · ${sourceCount} mediapistettä. Saman sijainnin pisteet ja niiden yhdysviivat osoittavat kartan todelliseen sijaintiin.`;
+  $("map-note").hidden=true;
+  $("map-note").textContent="";
 }
 function setCategory(category){
   activeCategory=category;

@@ -150,3 +150,7 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
   .sort-label select{font-size:12px;max-width:175px;padding:9px 7px}
   .header-actions #refresh{font-size:12px;padding:10px 9px}
 }
+
+/* v1.8: map explanations hidden, filter options stay visible */
+#map-note[hidden]{display:none}
+.map-tools{justify-content:flex-end}
