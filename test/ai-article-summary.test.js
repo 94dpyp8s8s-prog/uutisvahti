@@ -1,0 +1,76 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+
+function harness(articleReader){
+ const requests=[];
+ const source=fs.readFileSync(path.join(__dirname,"..","ai-summaries.js"),"utf8");
+ const mod={exports:{}};
+ const context={
+   module:mod,console,Date,Map,Set,AbortSignal,
+   process:{env:{
+     OPENAI_API_KEY:"unit-test-fake-key",
+     OPENAI_SUMMARY_MODEL:"integration-test-model",
+     AI_DAILY_LIMIT:"10",AI_MONTHLY_LIMIT:"10"
+   }},
+   require(name){
+     assert.equal(name,"./article-reader");
+     return {readOriginalArticle:articleReader};
+   },
+   async fetch(_url,options){
+     requests.push(JSON.parse(options.body));
+     return {ok:true,async json(){return {output:[{
+       type:"message",content:[{type:"output_text",
+         text:"Viranomaisten mukaan toiminta muuttuu ensi vuonna. Muutokset arvioidaan vaiheittain uuden suunnitelman mukaisesti."}]
+     }]};}};
+   }
+ };
+ vm.runInNewContext(source,context,{filename:"ai-summaries.js"});
+ return {summarize:mod.exports.summarize,requests};
+}
+const item={
+ title:"Uutistapahtumasta julkaistiin uusia tietoja",
+ description:"RSS syöte sisältää vain yhden lauseen.",
+ url:"https://publisher.example/uutinen-123",
+ source:"Julkaisija"
+};
+test("opening an article sends extracted publisher text, not RSS excerpt, to AI",async()=>{
+ let reads=0;
+ const {summarize,requests}=harness(async()=>{
+   reads++;
+   return {text:"Koko alkuperäisestä uutisesta kerätty tekstisisältö, joka käsittelee useita eri päätöksiä ja niiden vaikutuksia.".repeat(7),
+     url:item.url};
+ });
+ const response=await summarize(item);
+ assert.equal(response.ai,true);
+ assert.equal(response.scope,"Alkuperäinen artikkeli");
+ assert.equal(reads,1);
+ assert.equal(requests.length,1);
+ const payload=JSON.parse(requests[0].input);
+ assert.ok(payload.alkuperainen_artikkeli.includes("Koko alkuperäisestä"));
+ assert.equal(payload.rss_kuvaus,undefined);
+ await summarize(item);
+ assert.equal(requests.length,1,"success should be cached for subsequent readers");
+ assert.equal(reads,1);
+});
+test("blocked publisher access is transparently labelled as RSS fallback",async()=>{
+ const {summarize,requests}=harness(async()=>{throw Error("Maksumuuri");});
+ const response=await summarize(item);
+ assert.equal(response.ai,true);
+ assert.equal(response.scope,"RSS-kuvaus");
+ assert.equal(response.articleUnavailable,true);
+ assert.equal(requests.length,1);
+ const payload=JSON.parse(requests[0].input);
+ assert.equal(payload.rss_kuvaus,item.description);
+ assert.equal(payload.alkuperainen_artikkeli,undefined);
+});
+test("shared RSS briefing remains RSS-based and never downloads publisher page",async()=>{
+ const {summarize,requests}=harness(async()=>{throw Error("Must not fetch article");});
+ const response=await summarize({...item,url:"briefing:123",briefing:true});
+ assert.equal(response.scope,"Usean RSS-lähteen tilannekuva");
+ assert.equal(response.articleUnavailable,undefined);
+ assert.ok(requests[0].instructions.includes("RSS-otsikoista"));
+});
