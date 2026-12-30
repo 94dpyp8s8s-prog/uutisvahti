@@ -11,6 +11,7 @@ const {DailyDigest}=require("./daily-digest");
 const {YearReview}=require("./year-review");
 const {loadWikipediaYearEvents,SOURCE_TTL}=require("./wikipedia-year-source");
 const {classifyNewsRegion}=require("./public/news-region");
+const {categoryForFeed}=require("./feed-categories");
 const {briefingForNews}=require("./briefing-response");
 // Generate versioned PNG app icons from the approved black-and-white U logo.
 try{require("./generate-icons").ensureAppIcons();}
@@ -273,7 +274,8 @@ app.post("/api/custom-news", async (req,res) => {
          !Number.isFinite(f.location.lat) || !Number.isFinite(f.location.lon) ||
          Math.abs(f.location.lat)>90 || Math.abs(f.location.lon)>180) throw Error("Tarkista lähteen tiedot.");
       validateUrl(f.url);
-      valid.push({source:f.source,url:f.url,region:f.region,
+      if(f.category!==undefined&&categoryForFeed(f.category)!==f.category)throw Error("Tuntematon RSS-osasto.");
+      valid.push({source:f.source.trim(),url:f.url,region:f.region,category:categoryForFeed(f.category),
         language:typeof f.language==="string"?f.language.slice(0,8):"fi",
         location:{name:f.location.name,lat:f.location.lat,lon:f.location.lon}});
     }
