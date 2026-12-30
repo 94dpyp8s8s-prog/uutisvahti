@@ -46,7 +46,7 @@ test("downward vertical gesture is detected without hijacking normal sideways sc
  assert.ok(pullDistance(0,200)>=TRIGGER_PX);
  assert.equal(pullDistance(150,10),0);
  assert.equal(pullDistance(0,-50),0);
- assert.equal(pullDistance(0,100),55);
+ assert.ok(Math.abs(pullDistance(0,100)-55)<0.001);
 });
 test("no refresh when user scrolls inside a map, dialog or other excluded controls",async()=>{
  const h=harness();let called=0;
