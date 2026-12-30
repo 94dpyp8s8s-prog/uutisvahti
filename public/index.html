@@ -33,7 +33,7 @@
       <button id="settings-open" class="settings-open" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Avaa asetukset"><span aria-hidden="true">⚙</span><span class="settings-open-text">Asetukset</span></button>
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
-      <p class="news-intro">Päivän tärkeimmät uutiset yhdellä silmäyksellä.</p>
+      
     <div id="news-layout" class="news-layout">
       <section id="daily-digest" class="daily-digest" data-news-section="digest" aria-labelledby="daily-digest-title">
         <div class="daily-digest-heading">
@@ -49,7 +49,7 @@
       </section>
     <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
       <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
-      <p class="briefing-description">Tärkeimmät uutistapahtumat pysyvät esillä enintään 24 tuntia. Uusi nosto syrjäyttää vanhan vain, jos se on selvästi merkittävämpi.</p>
+      
       <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
     </section>
     <section class="news-section" data-news-section="fi">
@@ -129,20 +129,25 @@
         <option value="important">Tärkeimmät ensin</option>
         <option value="latest">Viimeisimmät ensin</option>
       </select>
-      <h3 class="settings-label" id="section-order-heading">Uutisosioiden järjestys</h3>
-      <p class="settings-help">Valitse näkyvät osiot ja muuta niiden järjestystä nuolipainikkeilla. Valinnat säilyvät tässä laitteessa.</p>
+      <h3 class="settings-label" id="section-order-heading">Etusivun osiot</h3>
+      <p class="settings-help">Piilota osio poistamalla valinta. Vaihda järjestystä nuolilla.</p>
       <div id="settings-news-order" class="settings-news-order" aria-labelledby="section-order-heading"></div>
       <button id="settings-reset" class="settings-reset" type="button">Palauta oletusasetukset</button>
       <div class="settings-separator"></div>
-      <h3 class="settings-group-heading">Omat uutiset ja RSS-lähteet</h3>
+      <h3 class="settings-group-heading">Omat</h3>
+      <details class="settings-content-group" id="settings-saved-group">
+        <summary>Tallennetut uutiset</summary>
             <section class="saved-section" aria-labelledby="saved-heading">
-        <div class="section-head"><div><h2 id="saved-heading">Tallennetut uutiset</h2></div><span class="counter" id="saved-count">0 UUTISTA</span></div>
+        <div class="section-head"><div><h3 id="saved-heading">Tallennetut uutiset</h3></div><span class="counter" id="saved-count">0 UUTISTA</span></div>
         <p class="saved-help">Tallenna kiinnostavat uutiset kirjanmerkistä. Ne säilyvät tässä laitteessa.</p>
         <div id="saved-news" class="news-list"><div class="empty">Ei vielä tallennettuja uutisia.</div></div>
       </section>
+      </details>
+      <details class="settings-content-group" id="settings-feeds-group" open>
+        <summary>RSS-lähteet</summary>
     <section class="feed-section" aria-labelledby="feeds-heading">
-      <div class="section-head"><div><h2 id="feeds-heading">RSS-lähteet</h2></div></div>
-      <p class="map-intro">Valitse alta, mitkä uutislähteet ovat käytössä. Voit lisätä myös enintään viisi omaa RSS-syötettä. Valinnat tallennetaan vain tähän selaimeen.</p>
+      <div class="section-head"><div><h3 id="feeds-heading">Uutislähteiden hallinta</h3></div></div>
+      <p class="settings-help">Hallitse lähteitä ja lisää omia RSS-syötteitä. Valinnat tallentuvat tähän selaimeen.</p>
       <details class="feed-manager">
         <summary>Lisää oma RSS-syöte</summary>
         <form id="feed-form" class="feed-form">
@@ -163,7 +168,7 @@
       </details>
       <details class="feed-manager" id="source-catalog"><summary>Valitse aktiiviset uutislähteet</summary><div id="source-list">Ladataan lähdeluetteloa…</div></details>
     </section>
-
+      </details>
     </div>
   </aside>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
