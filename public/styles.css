@@ -169,3 +169,25 @@ footer button:hover{border-color:var(--accent);color:var(--accent)}
  footer{padding-bottom:max(32px,env(safe-area-inset-bottom))}
 }
 @media(display-mode:standalone){.iphone-install{display:none!important}}
+
+/* v2.0: quick-scan headlines; details appear only when opened */
+.news-details{min-width:0;width:100%}
+.news-toggle{display:flex;align-items:flex-start;gap:12px;cursor:pointer;list-style:none;padding:0;min-height:26px}
+.news-toggle::-webkit-details-marker{display:none}
+.news-toggle::marker{content:""}
+.news-toggle .news-title{display:block;flex:1;margin:0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.news-chevron{flex:0 0 auto;margin-top:1px;color:var(--accent);font-size:21px;line-height:1;transition:transform .18s ease}
+.news-details[open] .news-chevron{transform:rotate(180deg)}
+.news-toggle:hover .news-title{color:var(--accent)}
+.news-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:4px}
+.news-expanded{padding:12px 0 0;animation:news-expand .16s ease-out}
+.news-expanded .summary{max-width:100%;margin-bottom:4px}
+.news-expanded .meta{margin-top:10px}
+.news-item{align-items:start;padding:13px 0}
+.snapshot .news-item{align-items:flex-start;min-width:0;padding:16px}
+.snapshot .news-details{flex:1;min-width:0}
+.snapshot .news-toggle .news-title{font-size:16px}
+.news-item .number{padding-top:2px}
+@keyframes news-expand{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.news-chevron{transition:none}.news-expanded{animation:none}}
+@media(max-width:700px){.news-item{padding:12px 0}.snapshot .news-item{padding:14px}.news-toggle{gap:9px}.news-toggle .news-title{font-size:15px}}
