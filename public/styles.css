@@ -1083,3 +1083,74 @@ body.settings-visible{overflow:hidden}
   padding:7px 11px;font-size:12px;border-radius:18px}
 .header .header-filter-panel .quick-topic.is-active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .header .header-filter-panel #news-filter-clear{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+
+
+/* Refined filter popover: strong hierarchy, clean controls, no sideways scrolling. */
+.header.filters-open{z-index:1500}
+.header-filters[open]{z-index:2}
+.header-filters[open]>summary{background:var(--soft);border-color:var(--muted)}
+.header-filter-backdrop{display:none}
+.header-filters[open]>.header-filter-backdrop{
+  display:block;position:fixed;inset:0;z-index:0;background:rgba(0,0,0,.32);
+  cursor:default;animation:filter-overlay-in .14s ease-out
+}
+.header-filters .header-filter-panel{
+  position:absolute;z-index:1;right:0;top:calc(100% + 12px);
+  width:380px;max-width:calc(100vw - 24px);box-sizing:border-box;
+  padding:0;background:var(--white);color:var(--ink);
+  border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 20px 55px rgba(0,0,0,.24);
+  overflow:hidden;animation:filter-panel-in .16s ease-out
+}
+.header-filter-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding:19px 19px 14px;border-bottom:1px solid var(--line)}
+.header-filter-heading h2{margin:0;font-size:17px;font-weight:850;line-height:1.35;letter-spacing:-.3px}
+.header-filter-heading p{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.header .header-filter-heading .header-filter-close{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  padding:0;border:1px solid var(--line);border-radius:9px;
+  background:var(--paper);color:var(--ink);font-size:23px;font-weight:400;line-height:1;cursor:pointer
+}
+.header-filter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;
+  padding:17px 19px 18px}
+.header-filter-fields label{min-width:0;gap:7px;font-size:12px;font-weight:800;letter-spacing:.1px}
+.header-filter-fields label:first-child,.header-filter-fields label:last-child{grid-column:1/-1}
+.header-filter-fields label:first-child{grid-column:1/-1}
+.header-filter-fields label:last-child{grid-column:1/-1}
+.header-filter-fields select{height:44px;min-height:44px;width:100%;font-size:13px;
+  border-radius:9px;padding:8px 11px;background:var(--paper);border:1px solid var(--line)}
+.header-filter-bottom{display:block;margin:0;padding:16px 19px 18px;background:var(--paper);
+  border-top:1px solid var(--line)}
+.header-filter-subheading{margin:0 0 10px;font-size:12px;font-weight:850;color:var(--ink)}
+.header-filter-bottom .quick-topics{display:flex;flex-wrap:wrap;overflow:visible;
+  column-gap:7px;row-gap:7px;padding:0;margin:0}
+.header .header-filter-panel .quick-topic{flex:0 0 auto;min-height:34px;border-radius:20px;
+  padding:6px 11px;font-size:11px;font-weight:750;line-height:1.25}
+.header-filter-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:18px}
+.header .header-filter-actions #news-filter-clear{
+  flex:1;border:1px solid var(--line);min-height:40px;border-radius:9px;
+  background:var(--white);color:var(--ink);font-size:12px;font-weight:750
+}
+.header .header-filter-actions #news-filter-clear[hidden]{display:none}
+.header .header-filter-actions #header-filter-done{
+  min-width:105px;min-height:40px;border:0;border-radius:9px;
+  background:var(--ink);color:var(--paper);font-size:12px;font-weight:800
+}
+.header .header-filter-actions button:focus-visible,
+.header .header-filter-heading button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes filter-panel-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes filter-overlay-in{from{opacity:0}to{opacity:1}}
+@media(max-width:700px){
+ .header-filters .header-filter-panel{
+   position:fixed;top:calc(var(--uutisvahti-header-height) + 6px);
+   left:12px;right:12px;width:auto;max-width:none;
+   max-height:calc(100dvh - var(--uutisvahti-header-height) - 18px);
+   overflow-y:auto;overscroll-behavior:contain
+ }
+ .header-filter-heading{padding:16px 17px 13px}
+ .header-filter-fields{padding:15px 17px}
+ .header-filter-bottom{padding:14px 17px 16px}
+}
+@media(prefers-reduced-motion:reduce){
+ .header-filters .header-filter-panel,.header-filters[open]>.header-filter-backdrop{animation:none}
+}
