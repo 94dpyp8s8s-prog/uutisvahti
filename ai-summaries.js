@@ -14,7 +14,7 @@ function resetPeriods(){
 }
 function fallback(item,reason){
  return {ai:false,summary:item.summary||item.description||
-  "RSS-lähde ei tarjoa erillistä uutiskuvausta. Avaa alkuperäinen uutinen.",
+  "Avaa alkuperäinen uutinen lisätietoja varten.",
   reason};
 }
 function outputText(data,limit=850){
