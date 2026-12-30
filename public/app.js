@@ -222,8 +222,19 @@ function showYearReview(){
   if(d.status==="ready"&&typeof d.summary==="string"){
     target.textContent=d.summary;
     label+=" Kooste laadittu "+fmt(d.generatedAt)+".";
+  }else if(d.status==="partial"&&Array.isArray(d.keyEvents)&&d.keyEvents.length){
+    target.textContent="Saatavilla olevista lähteistä poimittuja tapahtumia (ei valmis AI-vuosikatsaus):";
+    const list=document.createElement("ol");
+    list.className="year-review-events";
+    for(const entry of d.keyEvents){
+      if(!entry||typeof entry.title!=="string")continue;
+      const li=document.createElement("li");
+      li.textContent=String(entry.month||"")+" · "+entry.title+" ("+String(entry.source||"lähde")+")";
+      list.appendChild(li);
+    }
+    target.appendChild(list);
   }else if(d.status==="no_api_key"){
-    target.textContent="Vuoden kooste vaatii palvelimen OPENAI_API_KEY-asetuksen. Historialähteitä voidaan kerätä ilman AI:ta.";
+    target.textContent="Vuoden AI-katsaus ei ole käytössä. Lähdeaineisto kerätään mahdollisuuksien mukaan.";
   }else if(d.status==="error"){
     target.textContent="Vuoden yhteenvedon muodostus epäonnistui: "+String(d.message||"Tuntematon virhe.");
   }else if(months<6){
@@ -231,6 +242,7 @@ function showYearReview(){
   }else{
     target.textContent="Merkittävien tapahtumien vuosi­koostetta muodostetaan arkistoitujen lähteiden perusteella.";
   }
+  if(d.sourceErrors?.length)label+=" Ulkoisen vuosilähteen haku epäonnistui; näytetään saatavilla oleva aineisto.";
   meta.textContent=label+" Lähteet: ";
   const sources=Array.isArray(d.externalSources)?d.externalSources:[];
   let shown=0;
