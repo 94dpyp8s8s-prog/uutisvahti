@@ -79,6 +79,16 @@ test("MediaWiki recommended REST page endpoint used before action API fallback",
  assert.ok(result.urls.some(x=>x.endsWith("/2025")));
  assert.ok(result.errors.some(x=>x.startsWith("2026:")));
 });
+test("annual card reports a real error instead of loading forever when the archive is empty",()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"uutisvahti-year-error-"));
+ try{
+   const review=new YearReview({file:path.join(dir,"year.json"),clock:()=>Date.parse("2026-12-30T12:00:00Z")});
+   review.setExternalResult({errors:["2026: HTTP 403"]});
+   assert.equal(review.get().status,"source_error");
+   assert.equal(review.get().summary,null);
+   assert.ok(app.includes('d.status==="source_error"'));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test("year UI reports external source errors rather than infinite generating state",()=>{
  assert.ok(app.includes('d.sourceErrors?.length'));
  assert.ok(app.includes('Ulkoisen vuosilähteen haku epäonnistui'));
