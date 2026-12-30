@@ -549,7 +549,9 @@ document.addEventListener("click",e=>{
     const marker=markers.get(key);
     if(!marker||!newsMap)return;
     $("news-map").scrollIntoView({behavior:"smooth",block:"center"});
-    newsMap.setView(marker.getLatLng(),Math.max(newsMap.getZoom(),5));selectCityNews(placeKey({lat:marker.getLatLng().lat,lon:marker.getLatLng().lng}));
+    newsMap.setView(marker.getLatLng(),Math.max(newsMap.getZoom(),5));
+    // Reuse the original location ID instead of reconstructing coordinates.
+    selectCityNews(JSON.parse(key)[1]);
   },110);
 });
 
