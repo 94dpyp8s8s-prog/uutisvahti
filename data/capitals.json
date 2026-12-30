@@ -1,78 +1,78 @@
 [
   {
     "name": "Kabul",
-    "lat": 34.31,
-    "lon": 69.11,
+    "lat": 34.51667,
+    "lon": 69.18333,
     "country": "Afganistan",
     "iso": "AF"
   },
   {
     "name": "Luanda",
-    "lat": -8.5,
-    "lon": 13.14,
+    "lat": -8.83333,
+    "lon": 13.21667,
     "country": "Angola",
     "iso": "AO"
   },
   {
     "name": "Tirana",
-    "lat": 41.19,
-    "lon": 19.49,
+    "lat": 41.31667,
+    "lon": 19.81667,
     "country": "Albania",
     "iso": "AL"
   },
   {
     "name": "Andorra la Vella",
-    "lat": 42.3,
-    "lon": 1.31,
+    "lat": 42.5,
+    "lon": 1.51667,
     "country": "Andorra",
     "iso": "AD"
   },
   {
     "name": "Abu Dhabi",
-    "lat": 24.28,
-    "lon": 54.22,
+    "lat": 24.46667,
+    "lon": 54.36667,
     "country": "Arabiemiraatit",
     "iso": "AE"
   },
   {
     "name": "Buenos Aires",
-    "lat": -34.36,
-    "lon": -58.4,
+    "lat": -34.58333,
+    "lon": -58.66667,
     "country": "Argentiina",
     "iso": "AR"
   },
   {
     "name": "Yerevan",
-    "lat": 40.1,
-    "lon": 44.3,
+    "lat": 40.16667,
+    "lon": 44.5,
     "country": "Armenia",
     "iso": "AM"
   },
   {
     "name": "Saint John's",
-    "lat": 17.07,
-    "lon": -61.51,
+    "lat": 17.11667,
+    "lon": -61.85,
     "country": "Antigua ja Barbuda",
     "iso": "AG"
   },
   {
     "name": "Canberra",
-    "lat": -35.17,
+    "lat": -35.2809,
     "lon": 149.13,
     "country": "Australia",
     "iso": "AU"
   },
   {
     "name": "Vienna",
-    "lat": 48.12,
-    "lon": 16.22,
+    "lat": 48.2,
+    "lon": 16.36667,
     "country": "Itävalta",
     "iso": "AT"
   },
   {
     "name": "Baku",
-    "lat": 40.23,
-    "lon": 49.52,
+    "lat": 40.38333,
+    "lon": 49.86667,
     "country": "Azerbaidžan",
     "iso": "AZ"
   },
@@ -85,71 +85,71 @@
   },
   {
     "name": "Brussels",
-    "lat": 50.5,
-    "lon": 4.2,
+    "lat": 50.83333,
+    "lon": 4.33333,
     "country": "Belgia",
     "iso": "BE"
   },
   {
     "name": "Porto-Novo",
-    "lat": 6.29,
-    "lon": 2.37,
+    "lat": 6.48333,
+    "lon": 2.61667,
     "country": "Benin",
     "iso": "BJ"
   },
   {
     "name": "Ouagadougou",
-    "lat": 12.22,
-    "lon": -1.31,
+    "lat": 12.36667,
+    "lon": -1.51667,
     "country": "Burkina Faso",
     "iso": "BF"
   },
   {
     "name": "Dhaka",
-    "lat": 23.43,
-    "lon": 90.24,
+    "lat": 23.71667,
+    "lon": 90.4,
     "country": "Bangladesh",
     "iso": "BD"
   },
   {
     "name": "Sofia",
-    "lat": 42.41,
-    "lon": 23.19,
+    "lat": 42.68333,
+    "lon": 23.31667,
     "country": "Bulgaria",
     "iso": "BG"
   },
   {
     "name": "Manama",
-    "lat": 26.14,
-    "lon": 50.34,
+    "lat": 26.23333,
+    "lon": 50.56667,
     "country": "Bahrain",
     "iso": "BH"
   },
   {
     "name": "Nassau",
-    "lat": 25.05,
-    "lon": -77.21,
+    "lat": 25.08333,
+    "lon": -77.35,
     "country": "Bahamasaaret",
     "iso": "BS"
   },
   {
     "name": "Sarajevo",
-    "lat": 43.52,
-    "lon": 18.25,
+    "lat": 43.86667,
+    "lon": 18.41667,
     "country": "Bosnia ja Hertsegovina",
     "iso": "BA"
   },
   {
     "name": "Minsk",
-    "lat": 53.54,
-    "lon": 27.34,
+    "lat": 53.9,
+    "lon": 27.56667,
     "country": "Valko-Venäjä",
     "iso": "BY"
   },
   {
     "name": "Belmopan",
-    "lat": 17.15,
-    "lon": -88.46,
+    "lat": 17.25,
+    "lon": -88.76667,
     "country": "Belize",
     "iso": "BZ"
   },
@@ -162,316 +162,316 @@
   },
   {
     "name": "Brasília",
-    "lat": -15.47,
-    "lon": -47.55,
+    "lat": -15.7939,
+    "lon": -47.8828,
     "country": "Brasilia",
     "iso": "BR"
   },
   {
     "name": "Bridgetown",
-    "lat": 13.06,
-    "lon": -59.37,
+    "lat": 13.1,
+    "lon": -59.61667,
     "country": "Barbados",
     "iso": "BB"
   },
   {
     "name": "Bandar Seri Begawan",
-    "lat": 4.53,
-    "lon": 114.56,
+    "lat": 4.88333,
+    "lon": 114.93333,
     "country": "Brunei",
     "iso": "BN"
   },
   {
     "name": "Thimphu",
-    "lat": 27.29,
-    "lon": 89.36,
+    "lat": 27.46667,
+    "lon": 89.63333,
     "country": "Bhutan",
     "iso": "BT"
   },
   {
     "name": "Gaborone",
-    "lat": -24.45,
-    "lon": 25.55,
+    "lat": -24.63333,
+    "lon": 25.9,
     "country": "Botswana",
     "iso": "BW"
   },
   {
     "name": "Bangui",
-    "lat": 4.22,
-    "lon": 18.35,
+    "lat": 4.36667,
+    "lon": 18.58333,
     "country": "Keski-Afrikan tasavalta",
     "iso": "CF"
   },
   {
     "name": "Ottawa",
-    "lat": 45.25,
-    "lon": -75.42,
+    "lat": 45.41667,
+    "lon": -75.7,
     "country": "Kanada",
     "iso": "CA"
   },
   {
     "name": "Bern",
-    "lat": 46.57,
-    "lon": 7.26,
+    "lat": 46.91667,
+    "lon": 7.46667,
     "country": "Sveitsi",
     "iso": "CH"
   },
   {
     "name": "Santiago",
-    "lat": -33.27,
-    "lon": -70.4,
+    "lat": -33.45,
+    "lon": -70.66667,
     "country": "Chile",
     "iso": "CL"
   },
   {
     "name": "Beijing",
-    "lat": 39.55,
-    "lon": 116.23,
+    "lat": 39.91667,
+    "lon": 116.38333,
     "country": "Kiina",
     "iso": "CN"
   },
   {
     "name": "Yamoussoukro",
-    "lat": 6.49,
-    "lon": -5.17,
+    "lat": 6.81667,
+    "lon": -5.26667,
     "country": "Norsunluurannikko",
     "iso": "CI"
   },
   {
     "name": "Yaoundé",
-    "lat": 3.52,
-    "lon": 11.31,
+    "lat": 3.86667,
+    "lon": 11.51667,
     "country": "Kamerun",
     "iso": "CM"
   },
   {
     "name": "Kinshasa",
-    "lat": -4.19,
-    "lon": 15.18,
+    "lat": -4.31667,
+    "lon": 15.3,
     "country": "Kongon demokraattinen tasavalta",
     "iso": "CD"
   },
   {
     "name": "Brazzaville",
-    "lat": -4.15,
-    "lon": 15.17,
+    "lat": -4.25,
+    "lon": 15.28333,
     "country": "Kongo-Brazzaville",
     "iso": "CG"
   },
   {
     "name": "Avarua",
-    "lat": -21.12,
-    "lon": -159.46,
+    "lat": -21.2,
+    "lon": -159.76667,
     "country": "Cookinsaaret",
     "iso": "CK"
   },
   {
     "name": "Bogotá",
-    "lat": 4.36,
-    "lon": -74.05,
+    "lat": 4.6,
+    "lon": -74.08333,
     "country": "Kolumbia",
     "iso": "CO"
   },
   {
     "name": "Moroni",
-    "lat": -11.42,
-    "lon": 43.14,
+    "lat": -11.7,
+    "lon": 43.23333,
     "country": "Komorit",
     "iso": "KM"
   },
   {
     "name": "Praia",
-    "lat": 14.55,
-    "lon": -23.31,
+    "lat": 14.91667,
+    "lon": -23.51667,
     "country": "Kap Verde",
     "iso": "CV"
   },
   {
     "name": "San José",
-    "lat": 9.56,
-    "lon": -84.05,
+    "lat": 9.93333,
+    "lon": -84.08333,
     "country": "Costa Rica",
     "iso": "CR"
   },
   {
     "name": "Havana",
-    "lat": 23.07,
-    "lon": -82.21,
+    "lat": 23.11667,
+    "lon": -82.35,
     "country": "Kuuba",
     "iso": "CU"
   },
   {
     "name": "Nicosia",
-    "lat": 35.1,
-    "lon": 33.22,
+    "lat": 35.16667,
+    "lon": 33.36667,
     "country": "Kypros",
     "iso": "CY"
   },
   {
     "name": "Prague",
-    "lat": 50.05,
-    "lon": 14.28,
+    "lat": 50.08333,
+    "lon": 14.46667,
     "country": "Tšekki",
     "iso": "CZ"
   },
   {
     "name": "Berlin",
-    "lat": 52.31,
-    "lon": 13.24,
+    "lat": 52.51667,
+    "lon": 13.4,
     "country": "Saksa",
     "iso": "DE"
   },
   {
     "name": "Djibouti",
-    "lat": 11.35,
-    "lon": 43.09,
+    "lat": 11.58333,
+    "lon": 43.15,
     "country": "Djibouti",
     "iso": "DJ"
   },
   {
     "name": "Roseau",
-    "lat": 15.18,
-    "lon": -61.24,
+    "lat": 15.3,
+    "lon": -61.4,
     "country": "Dominica",
     "iso": "DM"
   },
   {
     "name": "Copenhagen",
-    "lat": 55.4,
-    "lon": 12.35,
+    "lat": 55.66667,
+    "lon": 12.58333,
     "country": "Tanska",
     "iso": "DK"
   },
   {
     "name": "Santo Domingo",
-    "lat": 18.28,
-    "lon": -69.54,
+    "lat": 18.46667,
+    "lon": -69.9,
     "country": "Dominikaaninen tasavalta",
     "iso": "DO"
   },
   {
     "name": "Algiers",
-    "lat": 36.45,
-    "lon": 3.03,
+    "lat": 36.75,
+    "lon": 3.05,
     "country": "Algeria",
     "iso": "DZ"
   },
   {
     "name": "Quito",
-    "lat": -0.13,
-    "lon": -78.3,
+    "lat": -0.21667,
+    "lon": -78.5,
     "country": "Ecuador",
     "iso": "EC"
   },
   {
     "name": "Cairo",
-    "lat": 30.03,
-    "lon": 31.15,
+    "lat": 30.05,
+    "lon": 31.25,
     "country": "Egypti",
     "iso": "EG"
   },
   {
     "name": "Asmara",
-    "lat": 15.2,
-    "lon": 38.56,
+    "lat": 15.33333,
+    "lon": 38.93333,
     "country": "Eritrea",
     "iso": "ER"
   },
   {
     "name": "Madrid",
-    "lat": 40.24,
-    "lon": -3.41,
+    "lat": 40.4,
+    "lon": -3.68333,
     "country": "Espanja",
     "iso": "ES"
   },
   {
     "name": "Tallinn",
-    "lat": 59.26,
-    "lon": 24.43,
+    "lat": 59.43333,
+    "lon": 24.71667,
     "country": "Viro",
     "iso": "EE"
   },
   {
     "name": "Addis Ababa",
-    "lat": 9.02,
-    "lon": 38.42,
+    "lat": 9.03333,
+    "lon": 38.7,
     "country": "Etiopia",
     "iso": "ET"
   },
   {
     "name": "Helsinki",
-    "lat": 60.1,
-    "lon": 24.56,
+    "lat": 60.1699,
+    "lon": 24.9384,
     "country": "Suomi",
     "iso": "FI"
   },
   {
     "name": "Suva",
-    "lat": -18.08,
-    "lon": 178.25,
+    "lat": -18.13333,
+    "lon": 178.41667,
     "country": "Fidži",
     "iso": "FJ"
   },
   {
     "name": "Paris",
-    "lat": 48.52,
-    "lon": 2.2,
+    "lat": 48.86667,
+    "lon": 2.33333,
     "country": "Ranska",
     "iso": "FR"
   },
   {
     "name": "Palikir",
-    "lat": 6.55,
-    "lon": 158.09,
+    "lat": 6.91667,
+    "lon": 158.15,
     "country": "Mikronesia",
     "iso": "FM"
   },
   {
     "name": "Libreville",
-    "lat": 0.23,
-    "lon": 9.27,
+    "lat": 0.38333,
+    "lon": 9.45,
     "country": "Gabon",
     "iso": "GA"
   },
   {
     "name": "London",
-    "lat": 51.3,
-    "lon": -0.1,
+    "lat": 51.5,
+    "lon": -0.08333,
     "country": "Yhdistynyt kuningaskunta",
     "iso": "GB"
   },
   {
     "name": "Tbilisi",
-    "lat": 41.43,
-    "lon": 44.47,
+    "lat": 41.68333,
+    "lon": 44.83333,
     "country": "Georgia",
     "iso": "GE"
   },
   {
     "name": "Accra",
-    "lat": 5.33,
-    "lon": -0.13,
+    "lat": 5.55,
+    "lon": -0.21667,
     "country": "Ghana",
     "iso": "GH"
   },
   {
     "name": "Conakry",
-    "lat": 9.33,
-    "lon": -13.42,
+    "lat": 9.5,
+    "lon": -13.7,
     "country": "Guinea",
     "iso": "GN"
   },
   {
     "name": "Banjul",
-    "lat": 13.27,
-    "lon": -16.34,
+    "lat": 13.45,
+    "lon": -16.56667,
     "country": "Gambia",
     "iso": "GM"
   },
   {
     "name": "Bissau",
-    "lat": 11.51,
-    "lon": -15.35,
+    "lat": 11.85,
+    "lon": -15.58333,
     "country": "Guinea-Bissau",
     "iso": "GW"
   },
@@ -484,183 +484,183 @@
   },
   {
     "name": "Athens",
-    "lat": 37.59,
-    "lon": 23.44,
+    "lat": 37.98333,
+    "lon": 23.73333,
     "country": "Kreikka",
     "iso": "GR"
   },
   {
     "name": "St. George's",
-    "lat": 12.03,
-    "lon": -61.45,
+    "lat": 12.05,
+    "lon": -61.75,
     "country": "Grenada",
     "iso": "GD"
   },
   {
     "name": "Guatemala City",
-    "lat": 14.37,
-    "lon": -90.31,
+    "lat": 14.61667,
+    "lon": -90.51667,
     "country": "Guatemala",
     "iso": "GT"
   },
   {
     "name": "Georgetown",
-    "lat": 6.48,
-    "lon": -58.1,
+    "lat": 6.8,
+    "lon": -58.15,
     "country": "Guyana",
     "iso": "GY"
   },
   {
     "name": "Tegucigalpa",
-    "lat": 14.06,
-    "lon": -87.13,
+    "lat": 14.1,
+    "lon": -87.21667,
     "country": "Honduras",
     "iso": "HN"
   },
   {
     "name": "Zagreb",
-    "lat": 45.48,
+    "lat": 45.8,
     "lon": 16,
     "country": "Kroatia",
     "iso": "HR"
   },
   {
     "name": "Port-au-Prince",
-    "lat": 18.32,
-    "lon": -72.2,
+    "lat": 18.53333,
+    "lon": -72.33333,
     "country": "Haiti",
     "iso": "HT"
   },
   {
     "name": "Budapest",
-    "lat": 47.3,
-    "lon": 19.05,
+    "lat": 47.5,
+    "lon": 19.08333,
     "country": "Unkari",
     "iso": "HU"
   },
   {
     "name": "Jakarta",
-    "lat": -6.1,
-    "lon": 106.49,
+    "lat": -6.2088,
+    "lon": 106.8456,
     "country": "Indonesia",
     "iso": "ID"
   },
   {
     "name": "New Delhi",
-    "lat": 28.36,
-    "lon": 77.12,
+    "lat": 28.6,
+    "lon": 77.2,
     "country": "Intia",
     "iso": "IN"
   },
   {
     "name": "Dublin",
-    "lat": 53.19,
-    "lon": -6.14,
+    "lat": 53.31667,
+    "lon": -6.23333,
     "country": "Irlanti",
     "iso": "IE"
   },
   {
     "name": "Tehran",
-    "lat": 35.4,
-    "lon": 51.25,
+    "lat": 35.7,
+    "lon": 51.41667,
     "country": "Iran",
     "iso": "IR"
   },
   {
     "name": "Baghdad",
-    "lat": 33.2,
-    "lon": 44.23,
+    "lat": 33.33333,
+    "lon": 44.4,
     "country": "Irak",
     "iso": "IQ"
   },
   {
     "name": "Reykjavik",
-    "lat": 64.09,
-    "lon": -21.57,
+    "lat": 64.15,
+    "lon": -21.95,
     "country": "Islanti",
     "iso": "IS"
   },
   {
     "name": "Jerusalem",
-    "lat": 31.46,
-    "lon": 35.14,
+    "lat": 31.76667,
+    "lon": 35.23333,
     "country": "Israel",
     "iso": "IL"
   },
   {
     "name": "Rome",
-    "lat": 41.54,
-    "lon": 12.29,
+    "lat": 41.9,
+    "lon": 12.48333,
     "country": "Italia",
     "iso": "IT"
   },
   {
     "name": "Kingston",
     "lat": 18,
-    "lon": -76.48,
+    "lon": -76.8,
     "country": "Jamaika",
     "iso": "JM"
   },
   {
     "name": "Amman",
-    "lat": 31.57,
-    "lon": 35.56,
+    "lat": 31.95,
+    "lon": 35.93333,
     "country": "Jordania",
     "iso": "JO"
   },
   {
     "name": "Tokyo",
-    "lat": 35.41,
-    "lon": 139.45,
+    "lat": 35.68333,
+    "lon": 139.75,
     "country": "Japani",
     "iso": "JP"
   },
   {
     "name": "Astana",
-    "lat": 51.1,
-    "lon": 71.25,
+    "lat": 51.16667,
+    "lon": 71.41667,
     "country": "Kazakstan",
     "iso": "KZ"
   },
   {
     "name": "Nairobi",
-    "lat": -1.17,
-    "lon": 36.49,
+    "lat": -1.28333,
+    "lon": 36.81667,
     "country": "Kenia",
     "iso": "KE"
   },
   {
     "name": "Bishkek",
-    "lat": 42.52,
-    "lon": 74.36,
+    "lat": 42.86667,
+    "lon": 74.6,
     "country": "Kirgisia",
     "iso": "KG"
   },
   {
     "name": "Phnom Penh",
-    "lat": 11.33,
-    "lon": 104.55,
+    "lat": 11.55,
+    "lon": 104.91667,
     "country": "Kambodža",
     "iso": "KH"
   },
   {
     "name": "South Tarawa",
-    "lat": 1.19,
-    "lon": 172.58,
+    "lat": -0.88333,
+    "lon": 169.53333,
     "country": "Kiribati",
     "iso": "KI"
   },
   {
     "name": "Basseterre",
-    "lat": 17.18,
-    "lon": -62.43,
+    "lat": 17.3,
+    "lon": -62.71667,
     "country": "Saint Kitts ja Nevis",
     "iso": "KN"
   },
   {
     "name": "Seoul",
-    "lat": 37.33,
-    "lon": 126.59,
+    "lat": 37.55,
+    "lon": 126.98333,
     "country": "Etelä-Korea",
     "iso": "KR"
   },
@@ -673,155 +673,155 @@
   },
   {
     "name": "Kuwait City",
-    "lat": 29.22,
-    "lon": 47.58,
+    "lat": 29.36667,
+    "lon": 47.96667,
     "country": "Kuwait",
     "iso": "KW"
   },
   {
     "name": "Vientiane",
-    "lat": 17.58,
-    "lon": 102.36,
+    "lat": 17.96667,
+    "lon": 102.6,
     "country": "Laos",
     "iso": "LA"
   },
   {
     "name": "Beirut",
-    "lat": 33.52,
-    "lon": 35.3,
+    "lat": 33.86667,
+    "lon": 35.5,
     "country": "Libanon",
     "iso": "LB"
   },
   {
     "name": "Monrovia",
-    "lat": 6.18,
-    "lon": -10.48,
+    "lat": 6.3,
+    "lon": -10.8,
     "country": "Liberia",
     "iso": "LR"
   },
   {
     "name": "Tripoli",
-    "lat": 32.53,
-    "lon": 13.1,
+    "lat": 32.88333,
+    "lon": 13.16667,
     "country": "Libya",
     "iso": "LY"
   },
   {
     "name": "Castries",
-    "lat": 14.01,
+    "lat": 14,
     "lon": -61,
     "country": "Saint Lucia",
     "iso": "LC"
   },
   {
     "name": "Vaduz",
-    "lat": 47.08,
-    "lon": 9.31,
+    "lat": 47.13333,
+    "lon": 9.51667,
     "country": "Liechtenstein",
     "iso": "LI"
   },
   {
     "name": "Colombo",
-    "lat": 6.56,
-    "lon": 79.51,
+    "lat": 6.91667,
+    "lon": 79.83333,
     "country": "Sri Lanka",
     "iso": "LK"
   },
   {
     "name": "Maseru",
-    "lat": -29.19,
-    "lon": 27.29,
+    "lat": -29.31667,
+    "lon": 27.48333,
     "country": "Lesotho",
     "iso": "LS"
   },
   {
     "name": "Vilnius",
-    "lat": 54.41,
-    "lon": 25.19,
+    "lat": 54.68333,
+    "lon": 25.31667,
     "country": "Liettua",
     "iso": "LT"
   },
   {
     "name": "Luxembourg",
-    "lat": 49.36,
-    "lon": 6.07,
+    "lat": 49.6,
+    "lon": 6.11667,
     "country": "Luxemburg",
     "iso": "LU"
   },
   {
     "name": "Riga",
-    "lat": 56.57,
-    "lon": 24.06,
+    "lat": 56.95,
+    "lon": 24.1,
     "country": "Latvia",
     "iso": "LV"
   },
   {
     "name": "Rabat",
-    "lat": 34.01,
-    "lon": -6.49,
+    "lat": 34.01667,
+    "lon": -6.81667,
     "country": "Marokko",
     "iso": "MA"
   },
   {
     "name": "Monaco",
-    "lat": 43.44,
-    "lon": 7.25,
+    "lat": 43.73333,
+    "lon": 7.41667,
     "country": "Monaco",
     "iso": "MC"
   },
   {
     "name": "Chișinău",
     "lat": 47,
-    "lon": 28.51,
+    "lon": 28.85,
     "country": "Moldova",
     "iso": "MD"
   },
   {
     "name": "Antananarivo",
-    "lat": -18.55,
-    "lon": 47.31,
+    "lat": -18.91667,
+    "lon": 47.51667,
     "country": "Madagaskar",
     "iso": "MG"
   },
   {
     "name": "Malé",
-    "lat": 4.1,
-    "lon": 73.3,
+    "lat": 4.16667,
+    "lon": 73.5,
     "country": "Malediivit",
     "iso": "MV"
   },
   {
     "name": "Mexico City",
-    "lat": 19.26,
-    "lon": -99.08,
+    "lat": 19.43333,
+    "lon": -99.13333,
     "country": "Meksiko",
     "iso": "MX"
   },
   {
     "name": "Majuro",
-    "lat": 7.06,
-    "lon": 171.23,
+    "lat": 7.1,
+    "lon": 171.38333,
     "country": "Marshallinsaaret",
     "iso": "MH"
   },
   {
     "name": "Skopje",
     "lat": 42,
-    "lon": 21.26,
+    "lon": 21.43333,
     "country": "Pohjois-Makedonia",
     "iso": "MK"
   },
   {
     "name": "Bamako",
-    "lat": 12.39,
+    "lat": 12.65,
     "lon": -8,
     "country": "Mali",
     "iso": "ML"
   },
   {
     "name": "Valletta",
-    "lat": 35.53,
-    "lon": 14.3,
+    "lat": 35.88333,
+    "lon": 14.5,
     "country": "Malta",
     "iso": "MT"
   },
@@ -834,106 +834,106 @@
   },
   {
     "name": "Podgorica",
-    "lat": 42.26,
-    "lon": 19.16,
+    "lat": 42.43333,
+    "lon": 19.26667,
     "country": "Montenegro",
     "iso": "ME"
   },
   {
     "name": "Ulan Bator",
-    "lat": 47.55,
-    "lon": 106.55,
+    "lat": 47.91667,
+    "lon": 106.91667,
     "country": "Mongolia",
     "iso": "MN"
   },
   {
     "name": "Maputo",
-    "lat": -25.57,
-    "lon": 32.35,
+    "lat": -25.95,
+    "lon": 32.58333,
     "country": "Mosambik",
     "iso": "MZ"
   },
   {
     "name": "Nouakchott",
-    "lat": 18.07,
-    "lon": -16.02,
+    "lat": 18.06667,
+    "lon": -15.96667,
     "country": "Mauritania",
     "iso": "MR"
   },
   {
     "name": "Port Louis",
-    "lat": -20.09,
-    "lon": 57.29,
+    "lat": -20.15,
+    "lon": 57.48333,
     "country": "Mauritius",
     "iso": "MU"
   },
   {
     "name": "Lilongwe",
-    "lat": -13.59,
-    "lon": 33.47,
+    "lat": -13.96667,
+    "lon": 33.78333,
     "country": "Malawi",
     "iso": "MW"
   },
   {
     "name": "Kuala Lumpur",
-    "lat": 3.1,
-    "lon": 101.42,
+    "lat": 3.16667,
+    "lon": 101.7,
     "country": "Malesia",
     "iso": "MY"
   },
   {
     "name": "Windhoek",
-    "lat": -22.34,
-    "lon": 17.05,
+    "lat": -22.56667,
+    "lon": 17.08333,
     "country": "Namibia",
     "iso": "NA"
   },
   {
     "name": "Niamey",
-    "lat": 13.31,
-    "lon": 2.07,
+    "lat": 13.51667,
+    "lon": 2.11667,
     "country": "Niger",
     "iso": "NE"
   },
   {
     "name": "Abuja",
-    "lat": 9.05,
-    "lon": 7.32,
+    "lat": 9.08333,
+    "lon": 7.53333,
     "country": "Nigeria",
     "iso": "NG"
   },
   {
     "name": "Managua",
-    "lat": 12.09,
-    "lon": -86.17,
+    "lat": 12.13333,
+    "lon": -86.25,
     "country": "Nicaragua",
     "iso": "NI"
   },
   {
     "name": "Alofi",
-    "lat": -19.01,
-    "lon": -169.55,
+    "lat": -19.01667,
+    "lon": -169.91667,
     "country": "Niue",
     "iso": "NU"
   },
   {
     "name": "Amsterdam",
-    "lat": 52.23,
-    "lon": 4.54,
+    "lat": 52.35,
+    "lon": 4.91667,
     "country": "Alankomaat",
     "iso": "NL"
   },
   {
     "name": "Oslo",
-    "lat": 59.55,
-    "lon": 10.45,
+    "lat": 59.91667,
+    "lon": 10.75,
     "country": "Norja",
     "iso": "NO"
   },
   {
     "name": "Kathmandu",
-    "lat": 27.43,
-    "lon": 85.19,
+    "lat": 27.71667,
+    "lon": 85.31667,
     "country": "Nepal",
     "iso": "NP"
   },
@@ -946,43 +946,43 @@
   },
   {
     "name": "Wellington",
-    "lat": -41.28,
-    "lon": 174.51,
+    "lat": -41.2866,
+    "lon": 174.7756,
     "country": "Uusi-Seelanti",
     "iso": "NZ"
   },
   {
     "name": "Muscat",
-    "lat": 23.37,
-    "lon": 58.35,
+    "lat": 23.61667,
+    "lon": 58.58333,
     "country": "Oman",
     "iso": "OM"
   },
   {
     "name": "Islamabad",
-    "lat": 33.42,
-    "lon": 73.1,
+    "lat": 33.68333,
+    "lon": 73.05,
     "country": "Pakistan",
     "iso": "PK"
   },
   {
     "name": "Panama City",
-    "lat": 8.58,
-    "lon": -79.32,
+    "lat": 8.96667,
+    "lon": -79.53333,
     "country": "Panama",
     "iso": "PA"
   },
   {
     "name": "Lima",
-    "lat": -12.03,
-    "lon": -77.03,
+    "lat": -12.05,
+    "lon": -77.05,
     "country": "Peru",
     "iso": "PE"
   },
   {
     "name": "Manila",
-    "lat": 14.35,
-    "lon": 121,
+    "lat": 14.6,
+    "lon": 120.96667,
     "country": "Filippiinit",
     "iso": "PH"
   },
@@ -995,36 +995,36 @@
   },
   {
     "name": "Port Moresby",
-    "lat": -9.3,
-    "lon": 147.1,
+    "lat": -9.45,
+    "lon": 147.18333,
     "country": "Papua-Uusi-Guinea",
     "iso": "PG"
   },
   {
     "name": "Warsaw",
-    "lat": 52.15,
+    "lat": 52.25,
     "lon": 21,
     "country": "Puola",
     "iso": "PL"
   },
   {
     "name": "Pyongyang",
-    "lat": 39.01,
-    "lon": 125.45,
+    "lat": 39.01667,
+    "lon": 125.75,
     "country": "Pohjois-Korea",
     "iso": "KP"
   },
   {
     "name": "Lisbon",
-    "lat": 38.43,
-    "lon": -9.08,
+    "lat": 38.71667,
+    "lon": -9.13333,
     "country": "Portugali",
     "iso": "PT"
   },
   {
     "name": "Asunción",
-    "lat": -25.16,
-    "lon": -57.4,
+    "lat": -25.26667,
+    "lon": -57.66667,
     "country": "Paraguay",
     "iso": "PY"
   },
@@ -1037,99 +1037,99 @@
   },
   {
     "name": "Doha",
-    "lat": 25.17,
-    "lon": 51.32,
+    "lat": 25.28333,
+    "lon": 51.53333,
     "country": "Qatar",
     "iso": "QA"
   },
   {
     "name": "Bucharest",
-    "lat": 44.26,
-    "lon": 26.06,
+    "lat": 44.43333,
+    "lon": 26.1,
     "country": "Romania",
     "iso": "RO"
   },
   {
     "name": "Moscow",
-    "lat": 55.45,
-    "lon": 37.35,
+    "lat": 55.75,
+    "lon": 37.6,
     "country": "Venäjä",
     "iso": "RU"
   },
   {
     "name": "Kigali",
-    "lat": -1.57,
-    "lon": 30.04,
+    "lat": -1.95,
+    "lon": 30.05,
     "country": "Ruanda",
     "iso": "RW"
   },
   {
     "name": "Riyadh",
-    "lat": 24.38,
-    "lon": 46.43,
+    "lat": 24.65,
+    "lon": 46.7,
     "country": "Saudi-Arabia",
     "iso": "SA"
   },
   {
     "name": "Khartoum",
-    "lat": 15.36,
-    "lon": 32.32,
+    "lat": 15.6,
+    "lon": 32.53333,
     "country": "Sudan",
     "iso": "SD"
   },
   {
     "name": "Dakar",
-    "lat": 14.4,
-    "lon": -17.26,
+    "lat": 14.73333,
+    "lon": -17.63333,
     "country": "Senegal",
     "iso": "SN"
   },
   {
     "name": "Singapore",
-    "lat": 1.17,
-    "lon": 103.51,
+    "lat": 1.28333,
+    "lon": 103.85,
     "country": "Singapore",
     "iso": "SG"
   },
   {
     "name": "Honiara",
-    "lat": -9.26,
-    "lon": 159.57,
+    "lat": -9.43333,
+    "lon": 159.95,
     "country": "Salomonsaaret",
     "iso": "SB"
   },
   {
     "name": "Freetown",
-    "lat": 8.3,
-    "lon": -13.15,
+    "lat": 8.48333,
+    "lon": -13.23333,
     "country": "Sierra Leone",
     "iso": "SL"
   },
   {
     "name": "San Salvador",
-    "lat": 13.42,
-    "lon": -89.12,
+    "lat": 13.7,
+    "lon": -89.2,
     "country": "El Salvador",
     "iso": "SV"
   },
   {
     "name": "City of San Marino",
-    "lat": 43.56,
-    "lon": 12.25,
+    "lat": 43.93333,
+    "lon": 12.41667,
     "country": "San Marino",
     "iso": "SM"
   },
   {
     "name": "Mogadishu",
-    "lat": 2.04,
-    "lon": 45.22,
+    "lat": 2.06667,
+    "lon": 45.33333,
     "country": "Somalia",
     "iso": "SO"
   },
   {
     "name": "Belgrade",
-    "lat": 44.5,
-    "lon": 20.3,
+    "lat": 44.83333,
+    "lon": 20.5,
     "country": "Serbia",
     "iso": "RS"
   },
@@ -1142,36 +1142,36 @@
   },
   {
     "name": "São Tomé",
-    "lat": 0.12,
-    "lon": 6.39,
+    "lat": 0.33333,
+    "lon": 6.73333,
     "country": "São Tomé ja Príncipe",
     "iso": "ST"
   },
   {
     "name": "Paramaribo",
-    "lat": 5.5,
-    "lon": -55.1,
+    "lat": 5.83333,
+    "lon": -55.16667,
     "country": "Suriname",
     "iso": "SR"
   },
   {
     "name": "Bratislava",
-    "lat": 48.09,
-    "lon": 17.07,
+    "lat": 48.15,
+    "lon": 17.11667,
     "country": "Slovakia",
     "iso": "SK"
   },
   {
     "name": "Ljubljana",
-    "lat": 46.03,
-    "lon": 14.31,
+    "lat": 46.05,
+    "lon": 14.51667,
     "country": "Slovenia",
     "iso": "SI"
   },
   {
     "name": "Stockholm",
-    "lat": 59.2,
-    "lon": 18.03,
+    "lat": 59.33333,
+    "lon": 18.05,
     "country": "Ruotsi",
     "iso": "SE"
   },
@@ -1184,99 +1184,99 @@
   },
   {
     "name": "Victoria",
-    "lat": -4.38,
-    "lon": 55.27,
+    "lat": -4.61667,
+    "lon": 55.45,
     "country": "Seychellit",
     "iso": "SC"
   },
   {
     "name": "Damascus",
-    "lat": 33.3,
-    "lon": 36.18,
+    "lat": 33.5,
+    "lon": 36.3,
     "country": "Syyria",
     "iso": "SY"
   },
   {
     "name": "N'Djamena",
-    "lat": 12.06,
-    "lon": 15.02,
+    "lat": 12.1,
+    "lon": 15.03333,
     "country": "Tšad",
     "iso": "TD"
   },
   {
     "name": "Lomé",
-    "lat": 6.08,
-    "lon": 1.13,
+    "lat": 6.11667,
+    "lon": 1.21667,
     "country": "Togo",
     "iso": "TG"
   },
   {
     "name": "Bangkok",
-    "lat": 13.45,
-    "lon": 100.31,
+    "lat": 13.75,
+    "lon": 100.51667,
     "country": "Thaimaa",
     "iso": "TH"
   },
   {
     "name": "Dushanbe",
-    "lat": 38.35,
-    "lon": 68.48,
+    "lat": 38.55,
+    "lon": 68.76667,
     "country": "Tadžikistan",
     "iso": "TJ"
   },
   {
     "name": "Ashgabat",
-    "lat": 37.57,
-    "lon": 58.23,
+    "lat": 37.95,
+    "lon": 58.38333,
     "country": "Turkmenistan",
     "iso": "TM"
   },
   {
     "name": "Dili",
-    "lat": -8.35,
-    "lon": 125.36,
+    "lat": -8.58333,
+    "lon": 125.6,
     "country": "Itä-Timor",
     "iso": "TL"
   },
   {
     "name": "Nuku'alofa",
-    "lat": -21.08,
-    "lon": -175.12,
+    "lat": -21.13333,
+    "lon": -175.2,
     "country": "Tonga",
     "iso": "TO"
   },
   {
     "name": "Port of Spain",
-    "lat": 10.39,
-    "lon": -61.31,
+    "lat": 10.65,
+    "lon": -61.51667,
     "country": "Trinidad ja Tobago",
     "iso": "TT"
   },
   {
     "name": "Tunis",
-    "lat": 36.48,
-    "lon": 10.11,
+    "lat": 36.8,
+    "lon": 10.18333,
     "country": "Tunisia",
     "iso": "TN"
   },
   {
     "name": "Ankara",
-    "lat": 39.56,
-    "lon": 32.52,
+    "lat": 39.93333,
+    "lon": 32.86667,
     "country": "Turkki",
     "iso": "TR"
   },
   {
     "name": "Funafuti",
-    "lat": -8.3,
-    "lon": 179.12,
+    "lat": -8.51667,
+    "lon": 179.21667,
     "country": "Tuvalu",
     "iso": "TV"
   },
   {
     "name": "Taipei",
-    "lat": 25.03,
-    "lon": 121.3,
+    "lat": 25.03333,
+    "lon": 121.51667,
     "country": "Taiwan",
     "iso": "TW"
   },
@@ -1289,22 +1289,22 @@
   },
   {
     "name": "Kampala",
-    "lat": 0.19,
-    "lon": 32.25,
+    "lat": 0.31667,
+    "lon": 32.55,
     "country": "Uganda",
     "iso": "UG"
   },
   {
     "name": "Kyiv",
-    "lat": 50.441,
-    "lon": 30.554,
+    "lat": 50.43333,
+    "lon": 30.51667,
     "country": "Ukraina",
     "iso": "UA"
   },
   {
     "name": "Montevideo",
-    "lat": -34.53,
-    "lon": -56.11,
+    "lat": -34.85,
+    "lon": -56.16667,
     "country": "Uruguay",
     "iso": "UY"
   },
@@ -1317,64 +1317,64 @@
   },
   {
     "name": "Tashkent",
-    "lat": 41.2,
-    "lon": 69.18,
+    "lat": 41.31667,
+    "lon": 69.25,
     "country": "Uzbekistan",
     "iso": "UZ"
   },
   {
     "name": "Vatican City",
-    "lat": 41.54,
-    "lon": 12.27,
+    "lat": 41.9,
+    "lon": 12.45,
     "country": "Vatikaani",
     "iso": "VA"
   },
   {
     "name": "Kingstown",
-    "lat": 13.09,
-    "lon": -61.14,
+    "lat": 13.13333,
+    "lon": -61.21667,
     "country": "Saint Vincent ja Grenadiinit",
     "iso": "VC"
   },
   {
     "name": "Caracas",
-    "lat": 10.3,
-    "lon": -66.56,
+    "lat": 10.48333,
+    "lon": -66.86667,
     "country": "Venezuela",
     "iso": "VE"
   },
   {
     "name": "Hanoi",
-    "lat": 21.02,
-    "lon": 105.51,
+    "lat": 21.03333,
+    "lon": 105.85,
     "country": "Vietnam",
     "iso": "VN"
   },
   {
     "name": "Port Vila",
-    "lat": -17.44,
-    "lon": 168.19,
+    "lat": -17.73333,
+    "lon": 168.31667,
     "country": "Vanuatu",
     "iso": "VU"
   },
   {
     "name": "Apia",
-    "lat": -13.5,
-    "lon": -171.44,
+    "lat": -13.81667,
+    "lon": -171.76667,
     "country": "Samoa",
     "iso": "WS"
   },
   {
     "name": "Sana'a",
-    "lat": 15.21,
-    "lon": 44.12,
+    "lat": 15.35,
+    "lon": 44.2,
     "country": "Jemen",
     "iso": "YE"
   },
   {
     "name": "Pretoria",
-    "lat": -25.42,
-    "lon": 28.13,
+    "lat": -25.7461,
+    "lon": 28.1881,
     "country": "Etelä-Afrikka",
     "iso": "ZA"
   },
@@ -1394,15 +1394,15 @@
   },
   {
     "name": "Lusaka",
-    "lat": -15.25,
-    "lon": 28.17,
+    "lat": -15.41667,
+    "lon": 28.28333,
     "country": "Sambia",
     "iso": "ZM"
   },
   {
     "name": "Harare",
-    "lat": -17.5,
-    "lon": 31.03,
+    "lat": -17.81667,
+    "lon": 31.03333,
     "country": "Zimbabwe",
     "iso": "ZW"
   }
