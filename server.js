@@ -12,14 +12,28 @@ if (!fs.existsSync(indexFile)) {
   console.error("Virhe: public/index.html puuttuu. Tarkista GitHubin kansiorakenne.");
   process.exit(1);
 }
-app.use(express.static(publicDir));
-app.get("/", (_req, res) => res.sendFile(indexFile));
+app.use(express.static(publicDir, {setHeaders: (res, file) => { if (/\.(?:html|js|css)$/.test(file)) res.setHeader("Cache-Control", "no-store"); }}));
+app.get("/", (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.sendFile(indexFile); });
 
 const FEEDS = [
-  { region: "fi", source: "Yle", url: "https://yle.fi/rss/uutiset/paauutiset" },
-  { region: "world", source: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
-  { region: "world", source: "BBC Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
-  { region: "world", source: "The Guardian – World", url: "https://www.theguardian.com/world/rss" }
+  { region: "fi", source: "Yle", url: "https://yle.fi/rss/uutiset/paauutiset", location: {name:"Helsinki",lat:60.1699,lon:24.9384}, language:"fi" },
+  { region: "fi", source: "Helsingin Sanomat", url: "https://www.hs.fi/rss/tuoreimmat.xml", location: {name:"Helsinki",lat:60.1699,lon:24.9384}, language:"fi" },
+  { region: "fi", source: "MTV Uutiset", url: "https://www.mtvuutiset.fi/api/feed/rss/uutiset_uusimmat", location: {name:"Helsinki",lat:60.1699,lon:24.9384}, language:"fi" },
+  { region: "fi", source: "Ilta-Sanomat", url: "https://www.is.fi/rss/tuoreimmat.xml", location: {name:"Helsinki",lat:60.1699,lon:24.9384}, language:"fi" },
+  { region: "world", source: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", location: {name:"Lontoo",lat:51.5072,lon:-0.1276}, language:"en" },
+  { region: "world", source: "BBC Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml", location: {name:"Lontoo",lat:51.5072,lon:-0.1276}, language:"en" },
+  { region: "world", source: "The Guardian", url: "https://www.theguardian.com/world/rss", location: {name:"Lontoo",lat:51.5072,lon:-0.1276}, language:"en" },
+  { region: "world", source: "Deutsche Welle", url: "https://rss.dw.com/xml/rss-en-world", location: {name:"Bonn",lat:50.7374,lon:7.0982}, language:"en" },
+  { region: "world", source: "France 24", url: "https://www.france24.com/en/rss", location: {name:"Issy-les-Moulineaux",lat:48.8232,lon:2.2738}, language:"en" },
+  { region: "world", source: "ERR", url: "https://news.err.ee/rss/news", location: {name:"Tallinna",lat:59.437,lon:24.7536}, language:"en" },
+  { region: "world", source: "SVT", url: "https://www.svt.se/rss.xml", location: {name:"Tukholma",lat:59.3293,lon:18.0686}, language:"sv" }
+];
+// Lähteille, joille ei ole varmistettua avoimen RSS-syötteen osoitetta, ei keksitä syötettä.
+const PENDING_SOURCES = [
+  {source:"Reuters",region:"world",location:{name:"Lontoo",lat:51.5072,lon:-0.1276}},
+  {source:"Associated Press",region:"world",location:{name:"New York",lat:40.7128,lon:-74.006}},
+  {source:"Al Jazeera",region:"world",location:{name:"Doha",lat:25.2854,lon:51.531}},
+  {source:"NHK World",region:"world",location:{name:"Tokio",lat:35.6762,lon:139.6503}}
 ];
 
 let cache = { updatedAt: null, items: [], error: null };
@@ -50,7 +64,8 @@ async function fetchFeed(feed) {
       date: x.isoDate || x.pubDate || new Date().toISOString(),
       source: feed.source,
       region: feed.region,
-      language: feed.region === "fi" ? "fi" : "en"
+      language: feed.language || (feed.region === "fi" ? "fi" : "en"),
+      sourceLocation: feed.location
     })).filter(x => x.title && x.url && Date.now() - new Date(x.date).getTime() <= 24 * 3600 * 1000);
   } catch (e) {
     console.warn(`Syötteen haku epäonnistui (${feed.source}): ${e.message}`);
@@ -132,7 +147,8 @@ app.get("/api/news", async (_req, res) => {
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,5);
   const top = [...fi, ...world].sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,3);
-  res.json({ updatedAt: cache.updatedAt, fi, world, top, error: cache.error });
+  res.setHeader("Cache-Control","no-store");
+  res.json({ updatedAt: cache.updatedAt, fi, world, top, error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
 });
 app.post("/api/refresh", async (_req, res) => { await refresh(); res.json({ ok: true, updatedAt: cache.updatedAt }); });
 app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); refresh(); });
