@@ -19,14 +19,6 @@ if (!fs.existsSync(indexFile)) {
 // Separate ephemeral page-load count: not unique visitors and resets on Render restart.
 const stats={since:Date.now(),views:0};
 installAdmin(app,()=>({since:stats.since,views:stats.views,articles:cache.items.length}));
-app.get("/analytics.js",(_req,res)=>{
-  res.set({"Content-Type":"application/javascript; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
-  const token=(process.env.CLOUDFLARE_WEB_ANALYTICS_TOKEN||"").trim();
-  if(!/^[a-f0-9]{32}$/i.test(token))return res.send("/* Cloudflare Web Analytics: seurantatunnistetta ei ole vielä asetettu */");
-  // This token is a PUBLIC site identifier, not a Cloudflare API secret.
-  const source='https://static.cloudflareinsights.com/beacon.min.js';
-  return res.send('(function(){var s=document.createElement("script");s.defer=true;s.src='+JSON.stringify(source)+';s.setAttribute("data-cf-beacon",JSON.stringify({token:'+JSON.stringify(token)+'}));document.head.appendChild(s);})();');
-});
 const serveHome=(_req,res)=>{
   stats.views++;
   res.setHeader("Cache-Control","no-store");
