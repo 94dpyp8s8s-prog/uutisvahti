@@ -118,6 +118,7 @@ test("UI labels and AI instructions describe seven days, not one day",()=>{
  assert.ok(app.includes('digest:"Viimeiset 7 päivää"'));
  assert.ok(app.includes("weekly-digest-highlights"));
  assert.ok(prompts.includes("viimeisen seitsemän vuorokauden olennaisiin tapahtumiin"));
- assert.ok(server.includes("weeklyArchive=yearReview.archive.filter"));
- assert.ok(server.includes("void refreshYearSource()"));
+ assert.ok(server.includes("weeklyArchive.ingest(enriched)"));
+ assert.ok(server.includes("dailyDigest.update(weeklyItems,summarize)"));
+ assert.ok(!server.includes("refreshYearSource"));
 });
