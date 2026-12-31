@@ -71,14 +71,25 @@ test("density control is persisted, compact CSS and spacious default are present
  assert.ok(css.includes('[data-reader-density="compact"]'));
  assert.ok(app.includes("applyReaderDensity();"));
 });
-test("bookmarks keep offline summaries and service worker caches shell but not news API",()=>{
- assert.ok(app.includes('offlineSummary:String(offlineSummary).slice(0,3500)'));
- assert.ok(app.includes("offlineSummary:data.summary.slice(0,3500)"));
- assert.ok(app.includes("if(!navigator.onLine)"));
+test("bookmarks are removed but service worker still caches offline shell without caching news API",()=>{
+ assert.ok(!app.includes('data-bookmark'));
+ assert.ok(!app.includes('setBookmarked('));
+ assert.ok(!app.includes('refreshSaved()'));
+ assert.equal($("#settings-saved-group, #saved-news, #saved-count").length,0);
  assert.ok(sw.includes('"/","/offline.html","/styles.css","/app.js"'));
  assert.ok(sw.includes('url.pathname.startsWith("/api/")'));
- assert.ok(sw.includes('await cache.match("/")'));
  assert.ok(!sw.includes('cache.put("/api/news"'));
+});
+test("news cards display large explicit summary open and close actions",()=>{
+ assert.ok(app.includes('class="news-open-action"'));
+ assert.ok(app.includes('class="news-open-label">Lue tiivistelmä'));
+ assert.ok(app.includes('class="news-close-label">Sulje'));
+ assert.ok(!app.includes('class="news-chevron"'));
+ assert.ok(css.includes('.news-details .news-toggle'));
+ assert.ok(css.includes('.news-open-action{'));
+ assert.ok(css.includes('min-height:44px'));
+ assert.ok(css.includes('.news-details[open] .news-open-label{display:none}'));
+ assert.ok(app.includes('class="reader-launch"'));
 });
 test("illustrated iPhone home-screen instructions appear in settings with accessible SVGs",()=>{
  assert.equal($("#settings-panel #iphone-home-guide").length,1);
@@ -88,8 +99,8 @@ test("illustrated iPhone home-screen instructions appear in settings with access
  assert.ok($("#iphone-home-guide").text().includes("Jaa"));
  assert.ok($("#iphone-home-guide a[href^='https://support.apple.com/']").length===1);
 });
-test("existing news, map, RSS, bookmarks, briefing and 24h digest remain",()=>{
- for(const id of ["view-news","view-map","news-map","feed-form","saved-news",
+test("existing news, map, RSS and briefing survive removing favorites",()=>{
+ for(const id of ["view-news","view-map","news-map","feed-form",
   "daily-digest","snapshot-title","settings-news-order","refresh","settings-panel"])
  assert.equal($("#"+id).length,1,id);
  assert.ok(app.includes("window.UutisvahtiPullRefresh.installPullRefresh"));

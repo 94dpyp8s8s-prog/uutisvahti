@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.4.13">
+  <link rel="stylesheet" href="/styles.css?v=1.4.14">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -199,16 +199,6 @@
       <div id="settings-news-order" class="settings-news-order" aria-labelledby="section-order-heading"></div>
       <button id="settings-reset" class="settings-reset" type="button">Palauta oletusasetukset</button>
       <div class="settings-separator"></div>
-      <h3 class="settings-group-heading">Omat</h3>
-      <details class="settings-content-group" id="settings-saved-group">
-        <summary id="saved-heading">Tallennetut uutiset</summary>
-            <section class="saved-section" aria-labelledby="saved-heading">
-        <div class="section-head"><span class="counter" id="saved-count">0 UUTISTA</span></div>
-        <p class="saved-help">Tallennetut uutiset ja niiden tiivistelmät ovat luettavissa myös ilman verkkoyhteyttä tässä laitteessa. Alkuperäisten julkaisijoiden sivut vaativat verkkoyhteyden.</p>
-      <div id="offline-status" class="offline-status" role="status"></div>
-        <div id="saved-news" class="news-list"><div class="empty">Ei vielä tallennettuja uutisia.</div></div>
-      </section>
-      </details>
       <details class="settings-content-group" id="settings-feeds-group" open>
         <summary id="feeds-heading">RSS-lähteet</summary>
     <section class="feed-section" aria-labelledby="feeds-heading">
@@ -325,7 +315,7 @@
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
   <script src="/news-experience.js?v=1.4.0"></script>
-  <script src="/app.js?v=1.4.13"></script>
+  <script src="/app.js?v=1.4.14"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->
