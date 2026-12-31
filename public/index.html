@@ -23,7 +23,13 @@
   <header class="shell header">
     <a class="brand" href="/" aria-label="Uutisvahti etusivu"><img class="brand-mark" src="/icons/uutisvahti-logo.svg" alt="" width="34" height="34"><span>Uutisvahti</span></a>
     <div class="header-actions">
-<div class="refresh-group"><button id="refresh" type="button" aria-label="Päivitä uutiset"><span class="refresh-icon" aria-hidden="true">↻</span><span class="refresh-text">Päivitä</span></button><span class="updated" id="updated" role="status" aria-live="polite">Ei vielä päivitetty</span></div><div class="header-meta"><span class="live-dot"></span><span id="status">Haetaan uutisia…</span></div></div>
+      <div class="header-news-sort" role="group" aria-label="Uutisten järjestys">
+        <button id="sort-important" type="button" class="header-sort-option is-active" data-sort="important" aria-pressed="true">Tärkeimmät</button>
+        <button id="sort-latest" type="button" class="header-sort-option" data-sort="latest" aria-pressed="false">Uusimmat</button>
+      </div>
+      <span id="updated" class="sr-only" role="status" aria-live="polite"></span>
+      <span id="status" class="sr-only" role="status" aria-live="polite">Haetaan uutisia…</span>
+    </div>
   </header>
   <main class="shell">
     
