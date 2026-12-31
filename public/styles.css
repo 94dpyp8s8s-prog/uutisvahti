@@ -1156,3 +1156,121 @@ body.settings-visible{overflow:hidden}
 }
 
 .header-filters>summary{position:relative;z-index:2}
+
+
+/* Bottom navigation is deliberately the LAST app-tab rule: all historical
+   sticky/top navigation overrides must never take precedence on iPhone. */
+:root{--bottom-nav-height:82px}
+body{padding-bottom:calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 22px)}
+.app-tabs{
+  position:fixed!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  left:50%!important;right:auto!important;transform:translateX(-50%);
+  display:flex!important;align-items:stretch;justify-content:space-between;
+  box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-width:none!important;
+  min-height:69px;margin:0!important;padding:6px!important;gap:4px;
+  z-index:2400!important;border:1px solid var(--line)!important;
+  border-radius:23px!important;background:var(--white)!important;
+  box-shadow:0 10px 38px #0004,0 1px 5px #0002!important;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)
+}
+.app-tabs .app-tab,.app-tabs>.settings-open{
+  flex:1 1 0;min-width:0;width:auto!important;min-height:56px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:4px!important;align-self:stretch;
+  margin:0!important;padding:7px 5px!important;border:0!important;
+  border-radius:17px!important;background:transparent!important;
+  color:var(--muted)!important;font-size:12px!important;font-weight:750!important;
+  line-height:1.15;cursor:pointer
+}
+.app-tabs .app-tab.active,.app-tabs>.settings-open.active{
+  background:var(--ink)!important;color:var(--paper)!important
+}
+.app-tabs .tab-symbol,.app-tabs>.settings-open .tab-symbol{
+  display:block!important;width:23px!important;height:23px!important;
+  flex:0 0 23px;stroke:currentColor
+}
+.app-tabs .settings-open-text{display:inline!important;font-size:12px!important}
+.app-tabs .app-tab:focus-visible,.app-tabs>.settings-open:focus-visible{
+  outline:2px solid var(--accent)!important;outline-offset:3px
+}
+.settings-overlay{z-index:1998}
+.settings-panel{z-index:1999;box-sizing:border-box;
+  padding-bottom:calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 18px)}
+.settings-panel-body{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain}
+.settings-discovery{width:100%;margin-bottom:16px}
+.settings-panel .settings-search-filters{
+  position:static!important;display:block;width:100%;border:1px solid var(--line);
+  border-radius:13px;background:var(--white);overflow:visible
+}
+.settings-panel .settings-search-filters>summary{
+  position:static!important;z-index:auto;display:flex;justify-content:space-between;
+  padding:13px 15px;min-height:44px;background:var(--paper);color:var(--ink);
+  font-weight:800;font-size:14px;border:0;border-radius:12px
+}
+.settings-panel .settings-search-filters[open]>summary{border-radius:12px 12px 0 0;border-bottom:1px solid var(--line)}
+.settings-panel .settings-search-filters .header-filter-panel{
+  position:static!important;top:auto!important;left:auto!important;right:auto!important;
+  width:100%!important;max-width:none!important;max-height:none!important;
+  box-sizing:border-box;overflow:visible!important;margin:0;padding:0;
+  border:0!important;border-radius:0 0 12px 12px!important;
+  background:var(--white);box-shadow:none!important;animation:none!important;
+  transform:none!important
+}
+.settings-panel .settings-search-filters .header-search{display:block;width:100%;max-width:none;padding:14px 15px 0;box-sizing:border-box}
+.settings-panel .settings-search-filters #news-search{
+  box-sizing:border-box;width:100%;max-width:none;min-height:45px;padding:10px 12px;
+  font-size:15px;background:var(--paper);color:var(--ink)
+}
+.settings-panel .settings-search-filters .header-filter-heading{
+  padding:10px 15px 5px;border:0;display:block
+}
+.settings-panel .settings-search-filters .header-filter-heading h2{font-size:13px}
+.settings-panel .settings-search-filters .header-filter-heading p{font-size:12px;margin:4px 0 0;line-height:1.5}
+.settings-panel .settings-search-filters .header-filter-fields{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  padding:13px 15px 16px
+}
+.settings-panel .settings-search-filters .header-filter-fields label:first-child{grid-column:1/-1}
+.settings-panel .settings-search-filters .header-filter-fields label:last-child{grid-column:1/-1}
+.settings-panel .settings-search-filters .header-filter-fields select{
+  min-width:0;min-height:44px;font-size:14px;background:var(--paper)
+}
+.settings-panel .settings-search-filters .header-filter-bottom{
+  margin:0;padding:14px 15px;background:var(--paper);border-radius:0 0 12px 12px
+}
+.settings-panel .settings-search-filters .quick-topics{flex-wrap:wrap;overflow:visible;gap:6px}
+.settings-panel .settings-search-filters .quick-topic{
+  flex:0 0 auto;min-height:36px;border-radius:19px;
+  padding:7px 11px;background:var(--white)!important;color:var(--ink)!important;
+  border:1px solid var(--line)!important;font-size:12px
+}
+.settings-panel .settings-search-filters .quick-topic.is-active{
+  background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)!important
+}
+.settings-panel .settings-search-filters #news-filter-clear{
+  width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;
+  color:var(--ink);background:var(--white);font-size:13px
+}
+.settings-panel .settings-search-filters #news-filter-clear[hidden]{display:none}
+.settings-map-topic-filters .filters{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-start}
+.settings-map-topic-filters .filter{margin:0;min-height:38px;border-radius:18px}
+:root[data-theme="dark"] .app-tabs{background:#1b1b1b!important;border-color:#444!important}
+:root[data-theme="dark"] .app-tabs .app-tab.active,
+:root[data-theme="dark"] .app-tabs>.settings-open.active{background:#f7f7f7!important;color:#080808!important}
+@media(max-width:700px), (display-mode:standalone){
+  .app-tabs{
+    position:fixed!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    left:50%!important;right:auto!important;width:calc(100vw - 24px)!important;
+    max-width:460px!important;margin:0!important;padding:6px!important
+  }
+  .app-tabs .app-tab,.app-tabs>.settings-open{
+    flex-direction:column!important;min-height:55px!important;font-size:11px!important;
+    padding:6px 4px!important
+  }
+  .app-tabs .settings-open-text{display:inline!important;font-size:11px!important}
+  .settings-panel{width:100%;max-width:none}
+}
+@media(max-width:360px){
+  .app-tabs{width:calc(100vw - 16px)!important}
+  .app-tabs .app-tab,.app-tabs>.settings-open{gap:2px!important}
+}
