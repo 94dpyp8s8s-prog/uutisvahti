@@ -9,15 +9,14 @@ const root=path.join(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"public/index.html"),"utf8");
 const app=fs.readFileSync(path.join(root,"public/app.js"),"utf8");
 const css=fs.readFileSync(path.join(root,"public/styles.css"),"utf8");
-test("updated timestamp remains adjacent to the refresh button on mobile",()=>{
+test("top bar presents only Tärkeimmät and Uusimmat, with hidden update status",()=>{
  const $=cheerio.load(html);
- const group=$(".header .header-actions .refresh-group");
+ const group=$(".header .header-news-sort");
  assert.equal(group.length,1);
- assert.equal(group.find("#refresh").length,1);
- assert.equal(group.find("#updated").length,1);
- assert.equal($(".header-meta #updated").length,0,"timestamp must not be hidden with desktop-only meta");
- assert.equal(group.find("#refresh .refresh-icon").length,1);
- assert.equal(group.find("#refresh .refresh-text").length,1);
+ assert.deepEqual(group.children("button").map((_i,b)=>$(b).text().trim()).get(),["Tärkeimmät","Uusimmat"]);
+ assert.equal($(".header #refresh, .header .refresh-group").length,0);
+ assert.equal($(".header #updated.sr-only").length,1);
+ assert.equal($(".header #status.sr-only").length,1);
 });
 test("sticky navigation is offset by measured header height across mobile and standalone",()=>{
  assert.ok(css.includes("--uutisvahti-header-height"));
@@ -28,20 +27,17 @@ test("sticky navigation is offset by measured header height across mobile and st
  assert.ok(app.includes("ResizeObserver(syncStickyNavPosition).observe"));
  assert.ok(app.includes('header.getBoundingClientRect().height'));
 });
-test("refresh animation works until request finishes, with reduced-motion fallback",()=>{
- assert.ok(css.includes("#refresh.is-loading .refresh-icon"));
- assert.ok(css.includes("@keyframes uutisvahti-refresh-spin"));
+test("pull-to-refresh remains available without the removed header button",()=>{
+ assert.ok(app.includes("function refreshNow()"));
+ assert.ok(app.includes('onRefresh:refreshNow'));
+ assert.ok(!app.includes('setRefreshLoading('));
+ assert.ok(!app.includes('$("refresh")'));
+ assert.ok(css.includes(".pull-refresh-indicator.is-refreshing"));
  assert.ok(css.includes("@media(prefers-reduced-motion:reduce)"));
- assert.ok(css.includes("content:none!important"));
- assert.ok(app.includes("setRefreshLoading(true)"));
- assert.ok(app.includes("setRefreshLoading(false)"));
- assert.ok(app.includes('button.classList.toggle("is-loading",Boolean(isLoading))'));
- assert.ok(app.includes('button.setAttribute("aria-busy"'));
- assert.ok(!app.includes('b.textContent="Päivitetään…"'));
 });
 test("last refresh label uses actual server timestamp, not browser load time",()=>{
  const start=app.indexOf("function formatLastRefresh(");
- const end=app.indexOf("function setRefreshLoading(",start);
+ const end=app.indexOf("function syncStickyNavPosition(",start);
  assert.ok(start>=0&&end>start);
  const context=vm.createContext({Date,Intl});
  vm.runInContext(app.slice(start,end)+"\nglobalThis.formatLastRefresh=formatLastRefresh;",context);
