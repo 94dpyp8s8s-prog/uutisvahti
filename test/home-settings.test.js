@@ -32,20 +32,20 @@ test("news headings have no explanatory eyebrow labels",()=>{
  assert.equal($("#daily-digest-title").text().trim(),"Viimeiset 7 päivää");
  assert.equal($("#snapshot-title").text().trim(),"Juuri nyt tärkeintä");
 });
-test("Omat tab is combined into settings; bookmarks and RSS editor survive",()=>{
+test("settings retain RSS editor without a favorites section",()=>{
  const $=dom();
  assert.equal($(".app-tab[data-tab='my']").length,0);
  assert.equal($("#view-my").length,0);
  assert.equal($(".app-tab[data-tab='news']").length,1);
  assert.equal($(".app-tab[data-tab='map']").length,1);
- assert.equal($("#settings-panel #settings-saved-group #saved-news").length,1);
+ assert.equal($("#settings-panel #settings-saved-group, #settings-panel #saved-news").length,0);
  assert.equal($("#settings-panel #settings-feeds-group #feed-form").length,1);
  assert.equal($("#settings-panel #settings-feeds-group #custom-feed-list").length,1);
  assert.equal($("#settings-panel #settings-feeds-group #source-list").length,1);
  assert.equal($("#feed-form #feed-url").length,1);
  assert.equal($("#feed-form #feed-name").length,1);
  assert.ok(app.includes("setupFeedEditor();load();"),"RSS editor handlers remain wired");
- assert.ok(app.includes("refreshSaved();"),"saved news remains accessible");
+ assert.ok(!app.includes("refreshSaved();"),"favorites section no longer exists");
 });
 test("settings have reorder/visibility controls and an all-hidden recovery",()=>{
  const $=dom();
