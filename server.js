@@ -8,8 +8,7 @@ const {summarize, status: aiStatus} = require("./ai-summaries");
 const {installAdmin} = require("./admin");
 const {StableBriefing}=require("./stable-briefing");
 const {DailyDigest}=require("./daily-digest");
-const {YearReview}=require("./year-review");
-const {loadWikipediaYearEvents,SOURCE_TTL}=require("./wikipedia-year-source");
+const {WeeklyArchive}=require("./weekly-archive");
 const {classifyNewsRegion}=require("./public/news-region");
 const {categoryForFeed}=require("./feed-categories");
 const {briefingForNews}=require("./briefing-response");
@@ -66,29 +65,7 @@ const HISTORY_MS=7*24*3600*1000;
 let cache = { updatedAt: null, items: [], error: null };
 const briefing=new StableBriefing();
 const dailyDigest=new DailyDigest();
-const yearReview=new YearReview();
-let yearSourcePromise=null;
-function refreshYearSource(){
-  if(yearSourcePromise)return yearSourcePromise;
-  const now=Date.now(),last=Date.parse(yearReview.externalFetchedAt)||0;
-  const historicalMonths=new Set(yearReview.archive.filter(item=>String(item.source||"").startsWith("Wikipedia")).map(item=>String(item.date).slice(0,7))).size;
-  const minInterval=historicalMonths>=6?SOURCE_TTL:5*60000;
-  if(now-last<minInterval)return Promise.resolve(yearReview.get());
-  yearSourcePromise=(async()=>{
-    try{
-      const data=await loadWikipediaYearEvents(now);
-      if(data.items.length)yearReview.ingest(data.items);
-      yearReview.setExternalResult(data);
-      if(data.items.length)await yearReview.update([],summarize);
-      else console.warn("Wikipedian vuoden tapahtuma-arkisto ei ollut saatavilla:",data.errors.join("; "));
-    }catch(error){
-      yearReview.setExternalResult({errors:[String(error.message||error)]});
-      console.warn("Wikipedian vuoden tapahtumien haku epäonnistui:",error.message);
-    }
-    return yearReview.get();
-  })().finally(()=>{yearSourcePromise=null;});
-  return yearSourcePromise;
-}
+const weeklyArchive=new WeeklyArchive();
 
 let refreshTask = null;
 const customArticleIndex=new Map(); // Publicly fetchable verified RSS entries, 24-hour TTL.
@@ -209,12 +186,9 @@ async function refresh() {
       Date.now()-new Date(x.date).getTime()<=HISTORY_MS);
     const enriched=deduplicate([...incoming,...retained])
       .map(addFreeSummaryAndLocation).sort((a,b)=>b.importance-a.importance);
-    // Request historical Wikimedia year data separately; never delay the live
-    // RSS endpoint while fetching a historical source.
-    void refreshYearSource();
-    // Persist verified RSS headlines into the rolling-year source archive.
-    // Free Render's local filesystem is ephemeral; coverage is always disclosed.
-    if(enriched.length)yearReview.ingest(enriched);
+    // Keep only the RSS headlines needed for the visible seven-day digest.
+    // Free Render can discard local files on restart.
+    const weeklyItems=weeklyArchive.ingest(enriched);
     // Reconcile pinned events only after a successful, nonempty RSS refresh.
     if(enriched.length)briefing.update(enriched);
     cache = {
@@ -228,13 +202,8 @@ async function refresh() {
       void briefing.enrich(enriched,summarize).catch(error=>
         console.warn("Tilannekuvan AI-tiivistelmä epäonnistui:",error.message));
       // Shared across all readers; generated only every 8 hours, never per visit.
-      const weekStart=Date.now()-7*24*3600000;
-      const weeklyArchive=yearReview.archive.filter(item=>
-        !String(item.source||"").startsWith("Wikipedia")&&Date.parse(item.date)>weekStart);
-      void dailyDigest.update(weeklyArchive,summarize).catch(error=>
+      void dailyDigest.update(weeklyItems,summarize).catch(error=>
         console.warn("7 päivän AI-katsauksen alustus epäonnistui:",error.message));
-      void yearReview.update(enriched,summarize).catch(error=>
-        console.warn("12 kuukauden AI-katsauksen alustus epäonnistui:",error.message));
     }
   } catch (e) {
     cache.error = "Uutisten päivitys epäonnistui.";
@@ -246,8 +215,6 @@ async function refresh() {
 }
 
 app.get("/api/news", async (_req, res) => {
-  // Refresh missing annual events independently of the 15-minute RSS cache.
-  if(new Set(yearReview.archive.filter(item=>String(item.source||"").startsWith("Wikipedia")).map(item=>String(item.date).slice(0,7))).size<6)void refreshYearSource();
   if (!cache.updatedAt || Date.now() - new Date(cache.updatedAt).getTime() > 15 * 60 * 1000) await refresh();
   const fi = cache.items.filter(x => x.region === "fi").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
   const world = cache.items.filter(x => x.region === "world").sort((a,b) => (b.importance || 0) - (a.importance || 0)).slice(0,100);
@@ -256,14 +223,7 @@ app.get("/api/news", async (_req, res) => {
   res.setHeader("Cache-Control","no-store");
   res.json({ updatedAt: cache.updatedAt, fi, world, top,
     briefing:currentBriefing, briefingStatus, dailyDigest:dailyDigest.get(),
-    yearReview:yearReview.get(),
     error: cache.error, sources: FEEDS.map(({source,url,region,language,location})=>({source,url,region,language,location})), pendingSources:PENDING_SOURCES });
-});
-// Explicit retry and status endpoint for the annual timeline; server cooldown still applies.
-app.post("/api/year-review/refresh",(_req,res)=>{
-  void refreshYearSource();
-  res.setHeader("Cache-Control","no-store");
-  res.json({ok:true,yearReview:yearReview.get(),loading:Boolean(yearSourcePromise)});
 });
 // Custom feeds are scoped to a single browser; no global source list is mutated.
 app.use(express.json({limit:"16kb"}));
@@ -327,4 +287,4 @@ app.get("/api/summary-status",(_req,res)=>{
   res.setHeader("Cache-Control","no-store");res.json(aiStatus());
 });
 app.post("/api/refresh", async (_req, res) => { await refresh(); res.json({ ok: true, updatedAt: cache.updatedAt }); });
-app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); void refreshYearSource(); refresh(); });
+app.listen(PORT, async () => { console.log(`Uutisvahti käynnissä: http://localhost:${PORT}`); refresh(); });
