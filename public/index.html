@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.4.14">
+  <link rel="stylesheet" href="/styles.css?v=1.4.15">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -23,7 +23,13 @@
   <header class="shell header">
     <a class="brand" href="/" aria-label="Uutisvahti etusivu"><img class="brand-mark" src="/icons/uutisvahti-logo.svg" alt="" width="34" height="34"><span>Uutisvahti</span></a>
     <div class="header-actions">
-<div class="refresh-group"><button id="refresh" type="button" aria-label="Päivitä uutiset"><span class="refresh-icon" aria-hidden="true">↻</span><span class="refresh-text">Päivitä</span></button><span class="updated" id="updated" role="status" aria-live="polite">Ei vielä päivitetty</span></div><div class="header-meta"><span class="live-dot"></span><span id="status">Haetaan uutisia…</span></div></div>
+      <div class="header-news-sort" role="group" aria-label="Uutisten järjestys">
+        <button id="sort-important" type="button" class="header-sort-option is-active" data-sort="important" aria-pressed="true">Tärkeimmät</button>
+        <button id="sort-latest" type="button" class="header-sort-option" data-sort="latest" aria-pressed="false">Uusimmat</button>
+      </div>
+      <span id="updated" class="sr-only" role="status" aria-live="polite"></span>
+      <span id="status" class="sr-only" role="status" aria-live="polite">Haetaan uutisia…</span>
+    </div>
   </header>
   <main class="shell">
     
@@ -315,7 +321,7 @@
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
   <script src="/news-experience.js?v=1.4.0"></script>
-  <script src="/app.js?v=1.4.14"></script>
+  <script src="/app.js?v=1.4.15"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->

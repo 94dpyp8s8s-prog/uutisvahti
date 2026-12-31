@@ -315,6 +315,7 @@ function renderCurrent(){
   $("world-count").textContent=`${visibleWorld.length} / ${filteredWorld.length} UUTISTA`;
   $("snapshot-title").textContent="Juuri nyt tärkeintä";
   $("settings-sort").value=sortMode;
+  syncHeaderSort();
   // Update marker data even when the map tab is hidden.
   allNewsForMap=mapNews;
   if(!$("view-map").hidden)renderMap(mapNews);
@@ -565,7 +566,7 @@ function card(item,index,plainNumber=false){
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
         <span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span>
-        <span class="news-open-action"><span class="news-open-label">Lue tiivistelmä</span><span class="news-close-label">Sulje</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+        <span class="news-open-action"><span class="news-open-label">Lue</span><span class="news-close-label">Sulje</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
       </summary>
       <div class="news-expanded">
         <div class="summary-label">${summaryLabel}</div>
@@ -739,14 +740,6 @@ function formatLastRefresh(value,now=Date.now()){
   return sameDay?"Päivitetty klo "+clock:
     "Päivitetty "+new Intl.DateTimeFormat("fi-FI",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}).format(updated);
 }
-function setRefreshLoading(isLoading){
-  const button=$("refresh");
-  if(!button)return;
-  button.disabled=Boolean(isLoading);
-  button.classList.toggle("is-loading",Boolean(isLoading));
-  button.setAttribute("aria-busy",String(Boolean(isLoading)));
-  button.setAttribute("aria-label",isLoading?"Uutisia päivitetään":"Päivitä uutiset");
-}
 function syncStickyNavPosition(){
   const header=document.querySelector(".header");
   if(!header)return;
@@ -909,11 +902,18 @@ function updateSectionVisibility(key,visible){
   persistNewsPreferences();
   applyNewsOrder();
 }
+function syncHeaderSort(){
+  for(const button of document.querySelectorAll(".header-sort-option")){
+    const selected=button.dataset.sort===sortMode;
+    button.classList.toggle("is-active",selected);
+    button.setAttribute("aria-pressed",String(selected));
+  }
+}
 function updateSortMode(value){
   sortMode=value==="latest"?"latest":"important";
   try{localStorage.setItem(SORT_KEY,sortMode);}catch{}
   $("settings-sort").value=sortMode;
-  $("settings-sort").value=sortMode;
+  syncHeaderSort();
   visibleCounts.fi=PAGE_SIZE;visibleCounts.world=PAGE_SIZE;
   if(currentData){
     currentData.fi.sort(compareNews);currentData.world.sort(compareNews);
@@ -955,6 +955,7 @@ function initializeSettings(){
   $("theme-choice").value=themePreference;
   $("settings-map-style").value=mapStyle;
   $("settings-sort").value=sortMode;
+  syncHeaderSort();
   $("settings-open").addEventListener("click",()=>setSettingsOpen($("settings-panel").hidden));
   $("news-empty-settings").addEventListener("click",()=>setSettingsOpen(true));
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
@@ -994,12 +995,11 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
-// Button and pull gesture always share one in-flight update. An automatic
-// five-minute load is separate and does not issue the /api/refresh POST.
+// The news still refresh automatically every five minutes; pull-to-refresh
+// remains available on touch devices without taking space in the header.
 let manualRefreshPromise=null;
 function refreshNow(){
   if(manualRefreshPromise)return manualRefreshPromise;
-  setRefreshLoading(true);
   manualRefreshPromise=(async()=>{
     try{
       const response=await fetch("/api/refresh",{method:"POST"});
@@ -1009,19 +1009,22 @@ function refreshNow(){
       console.warn("Uutisten manuaalinen päivitys epäonnistui:",error);
       $("status").textContent="Päivitys epäonnistui";
     }finally{
-      setRefreshLoading(false);
       manualRefreshPromise=null;
     }
   })();
   return manualRefreshPromise;
 }
-$("refresh").addEventListener("click",refreshNow);
 if(window.UutisvahtiPullRefresh){
   window.UutisvahtiPullRefresh.installPullRefresh({
     onRefresh:refreshNow,
     indicator:$("pull-refresh-indicator")
   });
 }
+document.querySelector(".header-news-sort").addEventListener("click",event=>{
+  const button=event.target.closest("[data-sort]");
+  if(button)updateSortMode(button.dataset.sort);
+});
+syncHeaderSort();
 
 for(const region of ["fi","world"]){
   $("more-"+region).addEventListener("click",()=>{

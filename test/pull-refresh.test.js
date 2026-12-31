@@ -98,12 +98,13 @@ test("gesture listener cleanup prevents duplicate handlers",()=>{
  cleanup();
  assert.equal(h.handlers.size,0);
 });
-test("touch refresh and existing button use one guarded network refresh",()=>{
+test("pull gesture keeps guarded refresh without a header refresh button",()=>{
  assert.ok(app.includes("function refreshNow()"));
  assert.ok(app.includes("if(manualRefreshPromise)return manualRefreshPromise"));
  assert.ok(app.includes('window.UutisvahtiPullRefresh.installPullRefresh({'));
  assert.ok(app.includes("onRefresh:refreshNow"));
- assert.ok(app.includes('$("refresh").addEventListener("click",refreshNow)'));
+ assert.ok(!app.includes('$("refresh")'));
+ assert.ok(!html.includes('id="refresh"'));
  assert.ok(css.includes("@media(prefers-reduced-motion:reduce)"));
  assert.ok(css.includes(".pull-refresh-indicator.is-refreshing"));
  const $=cheerio.load(html);
