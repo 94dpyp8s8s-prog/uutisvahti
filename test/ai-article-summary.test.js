@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 
-function harness(articleReader){
+function harness(articleReader,responseData){
  const requests=[];
  const source=fs.readFileSync(path.join(__dirname,"..","ai-summaries.js"),"utf8");
  const mod={exports:{}};
@@ -22,7 +22,7 @@ function harness(articleReader){
    },
    async fetch(_url,options){
      requests.push(JSON.parse(options.body));
-     return {ok:true,async json(){return {output:[{
+     return {ok:true,async json(){return responseData||{output:[{
        type:"message",content:[{type:"output_text",
          text:"Viranomaisten mukaan toiminta muuttuu ensi vuonna. Muutokset arvioidaan vaiheittain uuden suunnitelman mukaisesti."}]
      }]};}};
@@ -106,4 +106,36 @@ test("retired annual summaries never make a paid request",async()=>{
  const response=await summarize({...item,url:"year-review:old",yearlyReview:true});
  assert.equal(response.ai,false);
  assert.equal(requests.length,0);
+});
+
+
+test("long complete news summaries are never cut at 850 characters",async()=>{
+ const long=Array.from({length:16},(_,i)=>"Viranomaiset julkaisivat päätöksen numero "+(i+1)+", ja päätös vahvistettiin tiedotustilaisuudessa.").join(" ");
+ assert.ok(long.length>850);
+ const responseData={status:"completed",output:[{type:"message",content:[{type:"output_text",text:long}]}]};
+ const {summarize,requests}=harness(async()=>({text:"Tarkistettu artikkeliteksti. ".repeat(100),
+   url:item.url}),responseData);
+ const result=await summarize({...item,url:"https://publisher.example/long-complete"});
+ assert.equal(result.ai,true);
+ assert.equal(result.summary,long);
+ assert.ok(requests[0].max_output_tokens>=1000);
+});
+test("incomplete model output does not appear as a finished AI summary",async()=>{
+ const partial={status:"incomplete",incomplete_details:{reason:"max_output_tokens"},
+  output:[{type:"message",content:[{type:"output_text",text:"Hallitus päätti ja sen jälkeen"}]}]};
+ const {summarize}=harness(async()=>({text:"Artikkelin teksti. ".repeat(70),url:item.url}),partial);
+ const result=await summarize({...item,url:"https://publisher.example/incomplete"});
+ assert.equal(result.ai,false);
+ assert.equal(result.summary,item.description);
+ assert.match(result.reason,/kesken/);
+});
+test("unfinished trailing sentence is not cached as a complete AI text",async()=>{
+ const partial={status:"completed",
+  output:[{type:"message",content:[{type:"output_text",text:"Hallitus teki merkittävän päätöksen mutta"}]}]};
+ const {summarize,requests}=harness(async()=>({text:"Artikkelin teksti. ".repeat(70),url:item.url}),partial);
+ const first=await summarize({...item,url:"https://publisher.example/unfinished"});
+ const second=await summarize({...item,url:"https://publisher.example/unfinished"});
+ assert.equal(first.ai,false);
+ assert.equal(second.ai,false);
+ assert.equal(requests.length,2,"partial AI outputs must not be cached");
 });
