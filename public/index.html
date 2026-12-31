@@ -86,16 +86,6 @@
           <span>Näytä uutispallot</span>
         </label>
       </div>
-      <div class="map-tools">
-        <div class="filters" id="filters" aria-label="Suodata uutisia aiheen mukaan">
-          <button class="filter active" data-category="all" type="button">Kaikki</button>
-          <button class="filter" data-category="politics" type="button">Politiikka</button>
-          <button class="filter" data-category="security" type="button">Turvallisuus</button>
-          <button class="filter" data-category="economy" type="button">Talous</button>
-          <button class="filter" data-category="technology" type="button">Teknologia</button>
-          <button class="filter" data-category="environment" type="button">Ympäristö</button>
-        </div>
-      </div>
       <div id="news-map" role="application" aria-label="Kartta uutistapahtumien sijainneista"></div>
       <div id="map-note" class="map-note" role="status" hidden></div>
       <section class="map-nearby" aria-label="Kartalla näkyvän alueen uutiset">
@@ -165,6 +155,17 @@
         </div>
       </details>
       </section>
+      <h3 class="settings-label">Kartan aihesuodatus</h3>
+      <div class="settings-map-topic-filters">
+        <div class="filters" id="filters" aria-label="Rajaa kartan tapahtumia aiheittain">
+          <button class="filter active" data-category="all" type="button">Kaikki</button>
+          <button class="filter" data-category="politics" type="button">Politiikka</button>
+          <button class="filter" data-category="security" type="button">Turvallisuus</button>
+          <button class="filter" data-category="economy" type="button">Talous</button>
+          <button class="filter" data-category="technology" type="button">Teknologia</button>
+          <button class="filter" data-category="environment" type="button">Ympäristö</button>
+        </div>
+      </div>
       <div class="settings-separator"></div>
       <label class="settings-label" for="theme-choice">Ulkoasu</label>
       <select id="theme-choice" class="settings-select">
