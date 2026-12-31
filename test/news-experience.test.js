@@ -82,7 +82,7 @@ test("bookmarks are removed but service worker still caches offline shell withou
 });
 test("news cards display large explicit summary open and close actions",()=>{
  assert.ok(app.includes('class="news-open-action"'));
- assert.ok(app.includes('class="news-open-label">Lue tiivistelmä'));
+ assert.ok(app.includes('class="news-open-label">Lue</span>'));
  assert.ok(app.includes('class="news-close-label">Sulje'));
  assert.ok(!app.includes('class="news-chevron"'));
  assert.ok(css.includes('.news-details .news-toggle'));
@@ -101,7 +101,7 @@ test("illustrated iPhone home-screen instructions appear in settings with access
 });
 test("existing news, map, RSS and briefing survive removing favorites",()=>{
  for(const id of ["view-news","view-map","news-map","feed-form",
-  "daily-digest","snapshot-title","settings-news-order","refresh","settings-panel"])
+  "daily-digest","snapshot-title","settings-news-order","sort-important","sort-latest","settings-panel"])
  assert.equal($("#"+id).length,1,id);
  assert.ok(app.includes("window.UutisvahtiPullRefresh.installPullRefresh"));
  assert.ok(html.includes('src="/briefing-time.js'));
@@ -152,7 +152,10 @@ test("Uutiset, Kartta and Asetukset are persistent three-item bottom navigation"
 test("all search and filtering belongs to settings, not the news or map toolbar",()=>{
  const $=cheerio.load(html);
  assert.equal($("header #news-search, header #header-filters, header #sort-order").length,0);
- assert.equal($("header #refresh").length,1);
+ assert.equal($("header #refresh, header .refresh-group").length,0);
+ assert.equal($("header #sort-important").text().trim(),"Tärkeimmät");
+ assert.equal($("header #sort-latest").text().trim(),"Uusimmat");
+ assert.equal($("header .header-sort-option").length,2);
  assert.equal($("#settings-panel #news-search").length,1);
  assert.equal($("#settings-panel #header-filters[open]").length,1);
  for(const id of ["news-topic","news-country","news-source","quick-topics","news-filter-clear","settings-sort","filters"])
@@ -182,4 +185,20 @@ test("AI prose starts with news rather than source-processing introductions",()=
  assert.ok(app.includes("const teaser=aiReady?directNewsText(entry.aiSummary)"));
  assert.ok(app.includes("text.textContent=directNewsText(result.summary)"));
  assert.ok(!html.includes("Kooste perustuu Uutisvahdin seuraamien uutislähteiden"));
+});
+
+
+test("top bar sort buttons use persisted sorting and stay in sync with settings",()=>{
+ const $=cheerio.load(html);
+ assert.equal($("header #sort-important[data-sort=important][aria-pressed=true]").length,1);
+ assert.equal($("header #sort-latest[data-sort=latest][aria-pressed=false]").length,1);
+ assert.ok(app.includes('document.querySelector(".header-news-sort").addEventListener("click"'));
+ assert.ok(app.includes("if(button)updateSortMode(button.dataset.sort)"));
+ assert.ok(app.includes('button.setAttribute("aria-pressed",String(selected))'));
+ assert.ok(app.includes('localStorage.setItem(SORT_KEY,sortMode)'));
+ assert.ok(app.includes('syncHeaderSort();'));
+ assert.ok(css.includes('.header-news-sort{'));
+ assert.ok(css.includes('.news-details .news-open-action{margin-left:auto'));
+ assert.ok(css.includes('min-height:38px'));
+ assert.ok(!app.includes('$("refresh")'));
 });
