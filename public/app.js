@@ -1018,14 +1018,7 @@ function initializeSettings(){
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
   $("settings-overlay").addEventListener("click",()=>setSettingsOpen(false));
   document.addEventListener("keydown",event=>{
-    if($("settings-panel").hidden)return;
-    if(event.key==="Escape"){setSettingsOpen(false);return;}
-    if(event.key!=="Tab")return;
-    const items=[...$("settings-panel").querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),a[href],summary')]
-      .filter(el=>el.getClientRects().length>0);
-    const first=items[0],last=items[items.length-1];
-    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    if(event.key==="Escape"&&!$("settings-panel").hidden)setSettingsOpen(false);
   });
   $("theme-choice").addEventListener("change",e=>setTheme(e.target.value));
   $("settings-map-style").addEventListener("change",e=>updateMapStyle(e.target.value));
