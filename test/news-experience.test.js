@@ -121,46 +121,39 @@ test("weekly overview prioritizes nine sourced headlines with optional expandabl
 });
 
 
-test("search, sort, refresh and grouped subject/area/source filters are all in the header",()=>{
+test("Uutiset, Kartta and Asetukset are persistent three-item bottom navigation",()=>{
  const $=cheerio.load(html);
- assert.equal($("header #news-search").length,1);
- assert.equal($("header #sort-order").length,1);
+ const nav=$("nav.app-tabs");
+ assert.equal(nav.length,1);
+ assert.deepEqual(nav.children("button").map((_i,b)=>$(b).text().trim()).get(),
+   ["Uutiset","Kartta","Asetukset"]);
+ assert.equal(nav.find("[data-tab=news][aria-controls=view-news]").length,1);
+ assert.equal(nav.find("[data-tab=map][aria-controls=view-map]").length,1);
+ assert.equal(nav.find("#settings-open[aria-controls=settings-panel]").length,1);
+ assert.equal(nav.find("svg.tab-symbol").length,3);
+ assert.ok(css.includes("position:fixed!important;top:auto!important"));
+ assert.ok(css.includes("env(safe-area-inset-bottom)"));
+ assert.ok(css.includes(".app-tabs>.settings-open.active"));
+ assert.ok(css.includes(".settings-panel{z-index:1999"));
+ assert.ok(app.includes("if(!$(\"settings-panel\").hidden)setSettingsOpen(false,false)"));
+ assert.ok(app.includes('settingsButton.classList.toggle("active",open)'));
+});
+test("all search and filtering belongs to settings, not the news or map toolbar",()=>{
+ const $=cheerio.load(html);
+ assert.equal($("header #news-search, header #header-filters, header #sort-order").length,0);
  assert.equal($("header #refresh").length,1);
- assert.equal($("header #header-filters").length,1);
- assert.equal($("header #header-filters #news-topic").length,1);
- assert.equal($("header #header-filters #news-country").length,1);
- assert.equal($("header #header-filters #news-source").length,1);
- assert.equal($("header #header-filters #quick-topics").length,1);
- assert.equal($("header #news-filter-clear").length,1);
- assert.equal($("#view-news .discovery-toolbar").length,0);
+ assert.equal($("#settings-panel #news-search").length,1);
+ assert.equal($("#settings-panel #header-filters[open]").length,1);
+ for(const id of ["news-topic","news-country","news-source","quick-topics","news-filter-clear","settings-sort","filters"])
+   assert.equal($("#settings-panel #"+id).length,1,id);
+ assert.equal($("#view-news #news-search, #view-map #filters").length,0);
+ assert.equal($("#settings-panel .settings-search-filters .header-filter-fields label").length,3);
+ assert.ok(css.includes(".settings-panel .settings-search-filters .header-filter-panel"));
+ assert.ok(css.includes(".settings-map-topic-filters .filters"));
  assert.equal($("[id=news-search]").length,1);
- assert.ok(css.includes("@media(max-width:700px)"));
- assert.ok(css.includes(".header-filter-panel"));
- assert.ok(app.includes('const indicator=$("header-filter-indicator")'));
- assert.ok(app.includes('filterPanel.open=false'));
+ assert.ok(!app.includes('$("sort-order")'));
+ assert.ok(!app.includes('header-filter-backdrop").addEventListener'));
 });
-
-
-test("polished filter menu has grouped fields, wrapped quick topics and reliable close actions",()=>{
- const $=cheerio.load(html);
- const panel=$("#header-filters .header-filter-panel");
- assert.equal(panel.length,1);
- assert.equal(panel.find(".header-filter-heading h2").text().trim(),"Rajaa uutisia");
- assert.equal(panel.find(".header-filter-fields label").length,3);
- assert.equal(panel.find(".header-filter-subheading").text().trim(),"Pikavalinnat");
- assert.equal(panel.find(".quick-topic").length,5);
- assert.equal(panel.find("#header-filter-done").length,1);
- assert.equal(panel.find("#header-filter-close").length,1);
- assert.equal($("#header-filters .header-filter-backdrop").length,1);
- assert.ok(css.includes(".header-filter-bottom .quick-topics{display:flex;flex-wrap:wrap;overflow:visible"));
- assert.ok(css.includes(".header.filters-open{z-index:1500}"));
- assert.ok(css.includes("@media(max-width:700px)"));
- assert.ok(css.includes("@media(prefers-reduced-motion:reduce)"));
- assert.ok(app.includes('filterPanel.addEventListener("toggle"'));
- assert.ok(app.includes('filterPanel.querySelector(".header-filter-backdrop").addEventListener("click",closeFilters)'));
- assert.ok(app.includes('$("header-filter-done").addEventListener("click",closeFilters)'));
-});
-
 
 test("AI prose starts with news rather than source-processing introductions",()=>{
  const helper=app.match(/function directNewsText\(value\)\{[\s\S]*?\n\}/);
