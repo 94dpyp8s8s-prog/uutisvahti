@@ -106,26 +106,6 @@ function initNewsExperience(){
     $("news-topic").value=topic;
     syncNewsFilters();renderCurrent();
   });
-  const filterPanel=$("header-filters");
-  const closeFilters=()=>{
-    filterPanel.open=false;
-    filterPanel.querySelector("summary")?.focus();
-  };
-  filterPanel.addEventListener("toggle",()=>{
-    document.querySelector(".header")?.classList.toggle("filters-open",filterPanel.open);
-  });
-  $("header-filter-close").addEventListener("click",closeFilters);
-  $("header-filter-done").addEventListener("click",closeFilters);
-  filterPanel.querySelector(".header-filter-backdrop").addEventListener("click",closeFilters);
-  document.addEventListener("pointerdown",event=>{
-    if(filterPanel.open&&!filterPanel.contains(event.target))filterPanel.open=false;
-  });
-  document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&filterPanel.open){
-      filterPanel.open=false;
-      filterPanel.querySelector("summary")?.focus();
-    }
-  });
   const rerender=()=>{syncNewsFilters();renderCurrent();};
   $("news-search").addEventListener("input",event=>{activeSearch=event.target.value.trim();rerender();});
   $("news-topic").addEventListener("change",event=>{selectedTopic=event.target.value;rerender();});
@@ -343,7 +323,7 @@ function renderCurrent(){
   $("fi-count").textContent=`${visibleFi.length} / ${filteredFi.length} UUTISTA`;
   $("world-count").textContent=`${visibleWorld.length} / ${filteredWorld.length} UUTISTA`;
   $("snapshot-title").textContent="Juuri nyt tärkeintä";
-  $("sort-order").value=sortMode;
+  $("settings-sort").value=sortMode;
   // Update marker data even when the map tab is hidden.
   allNewsForMap=mapNews;
   if(!$("view-map").hidden)renderMap(mapNews);
@@ -480,7 +460,10 @@ function showView(name){
 }
 document.querySelector(".app-tabs")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-tab]");
-  if(button)showView(button.dataset.tab);
+  if(button){
+    if(!$("settings-panel").hidden)setSettingsOpen(false,false);
+    showView(button.dataset.tab);
+  }
 });
 document.addEventListener("click",event=>{
   const bookmark=event.target.closest("[data-bookmark]");
@@ -987,7 +970,7 @@ function updateSectionVisibility(key,visible){
 function updateSortMode(value){
   sortMode=value==="latest"?"latest":"important";
   try{localStorage.setItem(SORT_KEY,sortMode);}catch{}
-  $("sort-order").value=sortMode;
+  $("settings-sort").value=sortMode;
   $("settings-sort").value=sortMode;
   visibleCounts.fi=PAGE_SIZE;visibleCounts.world=PAGE_SIZE;
   if(currentData){
@@ -1005,13 +988,24 @@ function updateMapStyle(value){
   $("settings-map-style").value=value;
   updateBaseLayer();
 }
-function setSettingsOpen(open){
+function setSettingsOpen(open,restoreFocus=true){
   $("settings-panel").hidden=!open;
   $("settings-overlay").hidden=!open;
-  $("settings-open").setAttribute("aria-expanded",String(open));
+  const settingsButton=$("settings-open");
+  settingsButton.setAttribute("aria-expanded",String(open));
+  settingsButton.setAttribute("aria-label",open?"Asetukset avoinna":"Avaa asetukset");
+  settingsButton.classList.toggle("active",open);
+  if(open)settingsButton.setAttribute("aria-current","page");
+  else settingsButton.removeAttribute("aria-current");
+  for(const button of document.querySelectorAll(".app-tab")){
+    button.classList.toggle("active",!open&&button.dataset.tab===
+      (document.querySelector(".view-panel:not([hidden])")?.id==="view-map"?"map":"news"));
+    if(open)button.removeAttribute("aria-current");
+    else if(button.classList.contains("active"))button.setAttribute("aria-current","page");
+  }
   document.body.classList.toggle("settings-visible",open);
-  if(open){refreshSaved();$("theme-choice").focus();}
-  else $("settings-open").focus();
+  if(open){refreshSaved();$("settings-close").focus();}
+  else if(restoreFocus)settingsButton.focus();
 }
 function initializeSettings(){
   applyTheme();
@@ -1093,8 +1087,7 @@ if(window.UutisvahtiPullRefresh){
     indicator:$("pull-refresh-indicator")
   });
 }
-$("sort-order").value=sortMode;
-$("sort-order").addEventListener("change",e=>updateSortMode(e.target.value));
+
 for(const region of ["fi","world"]){
   $("more-"+region).addEventListener("click",()=>{
     visibleCounts[region]+=PAGE_SIZE;
