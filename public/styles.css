@@ -1560,3 +1560,114 @@ body{background:var(--paper)}
  .editorial-columns .section-head-actions{gap:6px}
  .editorial-columns .section-sort-option{padding:7px 8px;font-size:11px}
 }
+
+
+/* Top-right newsroom navigation replaces the old fixed bottom dock everywhere. */
+body{padding-bottom:0!important}
+.header{position:sticky;top:0;z-index:1800;min-height:72px;height:auto;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-top:9px;padding-bottom:9px;background:var(--paper)}
+.header .brand{min-width:0;flex:0 1 auto;white-space:nowrap}
+.header .header-actions{display:flex;align-items:center;justify-content:flex-end;
+  flex:0 1 auto;min-width:0;width:auto!important;margin-left:auto}
+.header .app-tabs{
+  position:static!important;top:auto!important;bottom:auto!important;
+  left:auto!important;right:auto!important;transform:none!important;
+  z-index:auto!important;display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:flex-end!important;
+  flex:0 1 auto!important;width:auto!important;max-width:none!important;
+  min-height:0!important;height:auto!important;gap:5px!important;
+  margin:0!important;padding:0!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;
+  background:transparent!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.header .app-tabs .app-tab,.header .app-tabs>.settings-open{
+  display:inline-flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:center!important;flex:0 0 auto!important;align-self:center!important;
+  gap:7px!important;min-height:42px!important;min-width:0!important;width:auto!important;
+  height:auto!important;margin:0!important;padding:9px 13px!important;
+  border:1px solid transparent!important;border-radius:9px!important;
+  background:transparent!important;color:var(--ink)!important;
+  font:inherit;font-size:13px!important;font-weight:760!important;cursor:pointer;
+}
+.header .app-tabs .app-tab.active,.header .app-tabs>.settings-open.active{
+  background:var(--ink)!important;color:var(--paper)!important;
+  border-color:var(--ink)!important
+}
+.header .app-tabs .tab-symbol,.header .app-tabs>.settings-open .tab-symbol{
+  display:block!important;width:18px!important;height:18px!important;flex:0 0 18px!important
+}
+.header .app-tabs .settings-open-text{display:inline!important;font-size:inherit!important}
+.header .app-tabs .app-tab:not(.active):hover,
+.header .app-tabs>.settings-open:not(.active):hover{
+  background:var(--soft)!important
+}
+.header .app-tabs .app-tab:focus-visible,.header .app-tabs>.settings-open:focus-visible{
+  outline:2px solid var(--accent)!important;outline-offset:3px
+}
+:root[data-theme="dark"] .header .app-tabs{background:transparent!important;border:0!important}
+:root[data-theme="dark"] .header .app-tabs .app-tab.active,
+:root[data-theme="dark"] .header .app-tabs>.settings-open.active{
+  color:#111!important;background:#f5f5f5!important;border-color:#f5f5f5!important
+}
+:root[data-theme="dark"] .header .app-tabs .app-tab:not(.active),
+:root[data-theme="dark"] .header .app-tabs>.settings-open:not(.active){color:#f5f5f5!important;background:transparent!important}
+:root[data-theme="dark"] .header .app-tabs .app-tab:not(.active):hover,
+:root[data-theme="dark"] .header .app-tabs>.settings-open:not(.active):hover{background:#292929!important}
+.footer-rss{margin:0 auto 34px;padding:12px 0 0;max-width:100%}
+.footer-rss #settings-feeds-group{margin:0;border:0;background:transparent;border-radius:0}
+.footer-rss #settings-feeds-group>summary{
+  display:list-item;list-style-position:inside;margin:0;padding:13px 10px;
+  font-size:14px;font-weight:800;letter-spacing:0;border:0;border-radius:7px;
+  color:var(--ink);background:var(--soft);cursor:pointer
+}
+.footer-rss #settings-feeds-group[open]>summary{border-bottom:1px solid var(--line);border-radius:7px 7px 0 0}
+.footer-rss .feed-section{padding:18px;max-width:820px}
+.footer-rss .settings-help{font-size:12px;line-height:1.55}
+.footer-rss .feed-manager{margin:12px 0}
+.footer-rss .feed-form{min-width:0}
+.footer-rss .feed-form input,.footer-rss .feed-form select{min-width:0;max-width:100%}
+.footer-rss .source-row,.footer-rss .custom-feed-row{max-width:100%;overflow-wrap:anywhere}
+:root[data-theme="dark"] .footer-rss #settings-feeds-group>summary{color:#f5f5f5;background:#242424}
+.settings-panel{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.settings-panel-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:700px), (display-mode:standalone){
+  .header{top:0;flex-direction:row;align-items:center;flex-wrap:wrap;
+    min-height:0;height:auto!important;gap:8px;padding:9px 0}
+  .header .brand{font-size:19px;flex:0 1 auto}
+  .header .brand-mark{width:28px;height:28px}
+  .header .header-actions{margin-left:auto;flex:0 0 auto!important;width:auto!important;
+    justify-content:flex-end!important;min-width:0}
+  .header .app-tabs{position:static!important;top:auto!important;bottom:auto!important;
+    left:auto!important;right:auto!important;transform:none!important;
+    width:auto!important;max-width:none!important;margin:0!important;padding:0!important;
+    gap:2px!important}
+  .header .app-tabs .app-tab,.header .app-tabs>.settings-open{
+    flex-direction:row!important;min-height:42px!important;
+    padding:8px 9px!important;gap:4px!important;font-size:11px!important;
+  }
+  .header .app-tabs .tab-symbol,.header .app-tabs>.settings-open .tab-symbol{
+    width:15px!important;height:15px!important;flex:0 0 15px!important
+  }
+  .header .app-tabs .settings-open-text{font-size:11px!important}
+  .footer-rss .feed-section{padding:15px 0}
+  .footer-rss .feed-form{grid-template-columns:1fr}
+  .settings-panel{max-width:440px!important;width:100%!important}
+}
+@media(max-width:530px){
+  .header .brand{flex:1 1 100%;font-size:20px}
+  .header .header-actions{flex:1 1 100%!important;width:100%!important;justify-content:flex-end!important}
+  .header .app-tabs{width:100%!important;justify-content:flex-end!important}
+  .header .app-tabs .app-tab,.header .app-tabs>.settings-open{
+    flex:1 1 0!important;min-width:0!important;min-height:43px!important;
+    font-size:12px!important;padding:8px 5px!important;gap:5px!important
+  }
+  .header .app-tabs .settings-open-text{font-size:12px!important}
+}
+@media(max-width:340px){
+  .header .app-tabs .app-tab,.header .app-tabs>.settings-open{gap:3px!important;font-size:11px!important}
+  .header .app-tabs .tab-symbol,.header .app-tabs>.settings-open .tab-symbol{
+    width:14px!important;height:14px!important;flex-basis:14px!important
+  }
+}
