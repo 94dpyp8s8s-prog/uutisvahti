@@ -600,7 +600,7 @@ function card(item,index,plainNumber=false){
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
         ${newsImage(item)}
-        <span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span>
+        <span class="news-headline"><span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span><span class="news-card-meta">${esc(item.source)} · ${age(item.date)}</span></span>
         <span class="news-open-action"><span class="news-open-label">Lue</span><span class="news-close-label">Sulje</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
       </summary>
       <div class="news-expanded">
