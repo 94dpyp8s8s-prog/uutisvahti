@@ -304,6 +304,18 @@ app.post("/api/custom-news", async (req,res) => {
 });
 // Summarize on first expansion, never on every page load. Only known RSS article URLs.
 const summaryHits=new Map();
+const rateLimitCleanup=setInterval(()=>{
+  const expireBefore=Date.now()-60000;
+  for(const entries of [customRate,summaryHits]){
+    for(const [key,times] of entries){
+      const recent=times.filter(t=>t>expireBefore);
+      if(recent.length)entries.set(key,recent);
+      else entries.delete(key);
+    }
+  }
+},60000);
+rateLimitCleanup.unref?.();
+
 app.get("/api/summary", async (req,res)=>{
   res.setHeader("Cache-Control","no-store");
   const url=typeof req.query.url==="string"?req.query.url:"";
