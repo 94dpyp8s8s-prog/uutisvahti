@@ -28,17 +28,10 @@ let availableSources=[];
 
 const EXPERIENCE=window.UutisvahtiExperience;
 const LAST_VISIT_KEY="uutisvahti-previous-visit-v1";
-const INTEREST_KEY="uutisvahti-interest-topics-v1";
 const DENSITY_KEY="uutisvahti-reader-density-v1";
 const previousVisit=(()=>{
   try{const timestamp=Number(localStorage.getItem(LAST_VISIT_KEY));return Number.isFinite(timestamp)&&timestamp>0?timestamp:0;}
   catch{return 0;}
-})();
-let activeSearch="",selectedTopic="all",selectedCountry="all",selectedSource="all";
-let interestTopics=(()=>{
-  try{const value=JSON.parse(localStorage.getItem(INTEREST_KEY)||"[]");
-    return Array.isArray(value)?value.filter(id=>EXPERIENCE.TOPICS.some(t=>t.id===id)):[];}
-  catch{return [];}
 })();
 let readerDensity=(()=>{
   try{return localStorage.getItem(DENSITY_KEY)==="compact"?"compact":"comfortable";}
@@ -48,82 +41,15 @@ function applyReaderDensity(){
   document.documentElement.dataset.readerDensity=readerDensity;
   const control=$("news-density");if(control)control.value=readerDensity;
 }
-function persistInterests(){try{localStorage.setItem(INTEREST_KEY,JSON.stringify(interestTopics));}catch{}}
-function renderInterestChoices(){
-  const target=$("interest-choices");if(!target)return;
-  target.innerHTML=EXPERIENCE.TOPICS.map(topic=>
-    '<label><input type="checkbox" data-interest="'+topic.id+'" '+
-    (interestTopics.includes(topic.id)?"checked":"")+'><span>'+topic.name+'</span></label>').join("");
-}
-function filterArticles(items){
-  const filtered=(items||[]).filter(item=>EXPERIENCE.matchesStory(item,{
-    query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
-  },categoryOf));
-  return EXPERIENCE.sortForInterests(filtered,interestTopics,categoryOf,compareNews);
-}
-function hasActiveNewsFilter(){
-  return Boolean(activeSearch||selectedTopic!=="all"||selectedCountry!=="all"||selectedSource!=="all");
-}
-function syncQuickTopics(){
-  document.querySelectorAll("[data-quick-topic]").forEach(button=>{
-    const active=button.dataset.quickTopic===selectedTopic;
-    button.classList.toggle("is-active",active);
-    button.setAttribute("aria-pressed",String(active));
-  });
-}
-function syncNewsFilters(){
-  if(!$("news-search"))return;
-  const all=currentData?[...currentData.fi,...currentData.world]:[];
-  const publishers=[...new Set(all.map(x=>String(x.source||"")).filter(Boolean))]
-    .sort((a,b)=>a.localeCompare(b,"fi"));
-  const source=$("news-source"),previous=selectedSource;
-  source.innerHTML='<option value="all">Kaikki lähteet</option>'+
-    publishers.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
-  if(previous!=="all"&&publishers.includes(previous))source.value=previous;
-  else{source.value="all";selectedSource="all";}
-  $("news-filter-clear").hidden=!hasActiveNewsFilter();
-  const indicator=$("header-filter-indicator");
-  if(indicator)indicator.textContent=[selectedTopic,selectedCountry,selectedSource].filter(x=>x!=="all").length?"●":"";
-  const total=all.filter(x=>EXPERIENCE.matchesStory(x,{
-    query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
-  },categoryOf)).length;
-  syncQuickTopics();
-  $("news-filter-count").textContent=hasActiveNewsFilter()
-    ?total+" uutista vastaa hakua · Suodatus ei muuta yhteistä tärkeimpien tapahtumien tilannekuvaa":"";
-}
 function initNewsExperience(){
-  applyReaderDensity();renderInterestChoices();
+  applyReaderDensity();
   $("news-density").addEventListener("change",event=>{
     readerDensity=event.target.value==="compact"?"compact":"comfortable";
     try{localStorage.setItem(DENSITY_KEY,readerDensity);}catch{}
     applyReaderDensity();
   });
-  $("interest-choices").addEventListener("change",event=>{
-    const input=event.target.closest("[data-interest]");if(!input)return;
-    const topic=input.dataset.interest;
-    if(input.checked&&!interestTopics.includes(topic))interestTopics.push(topic);
-    if(!input.checked)interestTopics=interestTopics.filter(t=>t!==topic);
-    persistInterests();renderCurrent();
-  });
-  $("quick-topics").addEventListener("click",event=>{
-    const button=event.target.closest("[data-quick-topic]");
-    if(!button)return;
-    const topic=button.dataset.quickTopic;
-    selectedTopic=topic;
-    $("news-topic").value=topic;
-    syncNewsFilters();renderCurrent();
-  });
-  const rerender=()=>{syncNewsFilters();renderCurrent();};
-  $("news-search").addEventListener("input",event=>{activeSearch=event.target.value.trim();rerender();});
-  $("news-topic").addEventListener("change",event=>{selectedTopic=event.target.value;rerender();});
-  $("news-country").addEventListener("change",event=>{selectedCountry=event.target.value;rerender();});
-  $("news-source").addEventListener("change",event=>{selectedSource=event.target.value;rerender();});
-  $("news-filter-clear").addEventListener("click",()=>{
-    activeSearch="";selectedTopic="all";selectedCountry="all";selectedSource="all";
-    $("news-search").value="";$("news-topic").value="all";$("news-country").value="all";
-    rerender();
-  });
 }
+function filterArticles(items){return (items||[]).slice().sort(compareNews);}
 const SECTION_SORT_KEY="uutisvahti-section-sort-v1";
 const sectionSortModes=(()=>{
   let saved={};
@@ -320,10 +246,7 @@ function newsImage(item){
 function renderSidebar(){
   if(!currentData)return;
   // Both rankings are independent of the selected main feed order.
-  const source=[...new Map([...currentData.fi,...currentData.world].map(item=>[articleKey(item),item])).values()]
-    .filter(item=>EXPERIENCE.matchesStory(item,{
-      query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
-    },categoryOf));
+  const source=[...new Map([...currentData.fi,...currentData.world].map(item=>[articleKey(item),item])).values()];
   const important=source.slice().sort((a,b)=>(b.importance||0)-(a.importance||0)||
     newsTimestamp(b)-newsTimestamp(a)).slice(0,7);
   const latest=source.slice().sort((a,b)=>newsTimestamp(b)-newsTimestamp(a)).slice(0,10);
@@ -810,7 +733,6 @@ async function load(){
     }
     try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(seen).slice(-600))));}catch{}
     currentData=normalizeNews(d,custom);
-    syncNewsFilters();
     try{localStorage.setItem(LAST_VISIT_KEY,String(Date.now()));}catch{}
     currentBriefing=Array.isArray(d.briefing?.entries)?d.briefing.entries:[];
     briefingStatus=d.briefingStatus||null;
@@ -871,83 +793,6 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["fi","world","digest"];
-const sectionNames={digest:"Viimeiset 7 päivää",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
-const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
-const NEWS_ORDER_WEEK_MIGRATION_KEY="uutisvahti-week-after-regions-v1";
-function savedOrder(){
-  // Retire the 12-month section from old saved arrangements, without resetting
-  // the reader's ordering of the four remaining sections.
-  let order=defaultNewsOrder.slice();
-  try{
-    const old=JSON.parse(localStorage.getItem(NEWS_ORDER_KEY)||"null");
-    if(Array.isArray(old)&&new Set(old).size===old.length){
-      const kept=old.filter(key=>defaultNewsOrder.includes(key));
-      order=[...kept,...defaultNewsOrder.filter(key=>!kept.includes(key))];
-    }
-    if(localStorage.getItem(NEWS_ORDER_WEEK_MIGRATION_KEY)!=="1"){
-      order=order.filter(key=>key!=="digest");
-      const afterRegions=Math.max(order.indexOf("fi"),order.indexOf("world"));
-      order.splice(afterRegions+1,0,"digest");
-      localStorage.setItem(NEWS_ORDER_KEY,JSON.stringify(order));
-      localStorage.setItem(NEWS_ORDER_WEEK_MIGRATION_KEY,"1");
-    }
-  }catch{}
-  return order;
-}
-function savedHidden(){
-  try{
-    const values=JSON.parse(localStorage.getItem(NEWS_HIDDEN_KEY)||"[]");
-    return new Set(Array.isArray(values)?values.filter(key=>defaultNewsOrder.includes(key)):[]);
-  }catch{return new Set();}
-}
-let newsOrder=savedOrder(),hiddenNewsSections=savedHidden();
-function persistNewsPreferences(){
-  try{
-    localStorage.setItem(NEWS_ORDER_KEY,JSON.stringify(newsOrder));
-    localStorage.setItem(NEWS_HIDDEN_KEY,JSON.stringify([...hiddenNewsSections]));
-  }catch{}
-}
-function applyNewsOrder(){
-  newsOrder.forEach((key,i)=>{
-    const el=document.querySelector('[data-news-section="'+key+'"]');
-    if(el){
-      el.style.order=String(i);
-      el.hidden=hiddenNewsSections.has(key);
-      el.classList.toggle("news-layout-first",i===0);
-    }
-  });
-  const layout=$("news-layout");
-  if(layout)layout.classList.toggle("news-layout-custom",newsOrder.some((key,i)=>key!==defaultNewsOrder[i]));
-  const empty=$("news-empty");
-  if(empty)empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key));
-  const list=$("settings-news-order");
-  if(!list)return;
-  list.innerHTML=newsOrder.map((key,i)=>{
-    const label=sectionNames[key],visible=!hiddenNewsSections.has(key);
-    return '<div class="settings-order-row">'+
-      '<label class="settings-order-name"><input type="checkbox" data-section-visible="'+key+'" '+
-      (visible?'checked ':'')+'aria-label="Näytä '+label+'"><span>'+label+'</span></label>'+
-      '<div class="settings-order-controls">'+
-      '<button type="button" data-move="'+key+'" data-direction="-1" aria-label="Siirrä '+label+' ylemmäs" '+(i===0?'disabled':'')+'>↑</button>'+
-      '<button type="button" data-move="'+key+'" data-direction="1" aria-label="Siirrä '+label+' alemmas" '+(i===newsOrder.length-1?'disabled':'')+'>↓</button>'+
-      '</div></div>';
-  }).join("");
-}
-function updateNewsOrder(key,direction){
-  const idx=newsOrder.indexOf(key),next=idx+direction;
-  if(idx<0||next<0||next>=newsOrder.length)return;
-  [newsOrder[idx],newsOrder[next]]=[newsOrder[next],newsOrder[idx]];
-  persistNewsPreferences();
-  applyNewsOrder();
-}
-function updateSectionVisibility(key,visible){
-  if(!defaultNewsOrder.includes(key))return;
-  if(visible)hiddenNewsSections.delete(key);
-  else hiddenNewsSections.add(key);
-  persistNewsPreferences();
-  applyNewsOrder();
-}
 function updateMapStyle(value){
   if(!mapStyles[value])return;
   mapStyle=value;
@@ -977,11 +822,9 @@ function setSettingsOpen(open,restoreFocus=true){
 }
 function initializeSettings(){
   applyTheme();
-  applyNewsOrder();
   $("theme-choice").value=themePreference;
   $("settings-map-style").value=mapStyle;
   $("settings-open").addEventListener("click",()=>setSettingsOpen($("settings-panel").hidden));
-  $("news-empty-settings").addEventListener("click",()=>setSettingsOpen(true));
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
   $("settings-overlay").addEventListener("click",()=>setSettingsOpen(false));
   document.addEventListener("keydown",event=>{
@@ -989,23 +832,11 @@ function initializeSettings(){
   });
   $("theme-choice").addEventListener("change",e=>setTheme(e.target.value));
   $("settings-map-style").addEventListener("change",e=>updateMapStyle(e.target.value));
-  $("settings-news-order").addEventListener("click",event=>{
-    const button=event.target.closest("[data-move]");
-    if(button)updateNewsOrder(button.dataset.move,Number(button.dataset.direction));
-  });
-  $("settings-news-order").addEventListener("change",event=>{
-    const input=event.target.closest("[data-section-visible]");
-    if(input)updateSectionVisibility(input.dataset.sectionVisible,input.checked);
-  });
   $("settings-reset").addEventListener("click",()=>{
     setTheme("system");updateMapStyle("road");
-    readerDensity="comfortable";interestTopics=[];
-    try{localStorage.removeItem(DENSITY_KEY);localStorage.removeItem(INTEREST_KEY);}catch{}
-    applyReaderDensity();persistInterests();renderInterestChoices();
-    newsOrder=defaultNewsOrder.slice();
-    hiddenNewsSections.clear();
-    try{localStorage.removeItem(NEWS_ORDER_KEY);localStorage.removeItem(NEWS_HIDDEN_KEY);}catch{}
-    applyNewsOrder();
+    readerDensity="comfortable";
+    try{localStorage.removeItem(DENSITY_KEY);}catch{}
+    applyReaderDensity();
   });
 }
 
@@ -1017,7 +848,6 @@ $("map-pins").addEventListener("change",event=>{
   try{localStorage.setItem(MAP_PINS_KEY,pinsVisible?"yes":"no");}catch{}
   if(newsMap)renderMap(allNewsForMap);
 });
-$("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
 document.querySelector("#news-layout").addEventListener("click",event=>{
   const button=event.target.closest("button[data-section-sort]");
   if(button)setSectionSort(button.dataset.sectionSort,button.dataset.order);
