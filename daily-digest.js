@@ -87,7 +87,8 @@ class DailyDigest{
     // Publish verifiable weekly highlights even if AI is disabled or fails.
     this.state.highlights=selected.slice(0,14).map(item=>({
       title:String(item.title).slice(0,240),url:String(item.url).slice(0,1600),
-      date:item.date,source:String(item.source||"").slice(0,100)
+      date:item.date,source:String(item.source||"").slice(0,100),
+      importance:Number.isFinite(Number(item.importance))?Number(item.importance):0
     }));
     if(this.state.period!==PERIOD){
       this.state.summary=null;this.state.generatedAt=null;
