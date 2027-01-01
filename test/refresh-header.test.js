@@ -9,12 +9,11 @@ const root=path.join(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"public/index.html"),"utf8");
 const app=fs.readFileSync(path.join(root,"public/app.js"),"utf8");
 const css=fs.readFileSync(path.join(root,"public/styles.css"),"utf8");
-test("top bar presents only Tärkeimmät and Uusimmat, with hidden update status",()=>{
+test("header contains branding only and hidden operational status",()=>{
  const $=cheerio.load(html);
- const group=$(".header .header-news-sort");
- assert.equal(group.length,1);
- assert.deepEqual(group.children("button").map((_i,b)=>$(b).text().trim()).get(),["Tärkeimmät","Uusimmat"]);
- assert.equal($(".header #refresh, .header .refresh-group").length,0);
+ assert.equal($(".header .header-news-sort, #sort-important, #sort-latest").length,0);
+ assert.equal($(".header .refresh-group, #refresh").length,0);
+ assert.equal($(".header .brand").length,1);
  assert.equal($(".header #updated.sr-only").length,1);
  assert.equal($(".header #status.sr-only").length,1);
 });
