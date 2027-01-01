@@ -181,7 +181,7 @@ test("AI prose starts with news rather than source-processing introductions",()=
  assert.equal(format("Ministeriön mukaan päätös astuu voimaan huomenna."),
    "Ministeriön mukaan päätös astuu voimaan huomenna.");
  assert.ok(app.includes("paragraph.textContent=directNewsText(d.summary)"));
- assert.ok(app.includes("const teaser=aiReady?directNewsText(entry.aiSummary)"));
+ assert.ok(!app.includes("const teaser=aiReady?directNewsText(entry.aiSummary)"));
  assert.ok(app.includes("text.textContent=directNewsText(result.summary)"));
  assert.ok(!html.includes("Kooste perustuu Uutisvahdin seuraamien uutislähteiden"));
 });
