@@ -5,9 +5,11 @@ function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt
 function newsDateTime(value){
   const date=new Date(value);
   if(!value||!Number.isFinite(date.getTime()))return "Ei julkaisuaikaa";
-  return new Intl.DateTimeFormat("fi-FI",{
-    day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"
-  }).format(date).replace(/\\s*klo\\s*/iu," ").replace(/\\s+/gu," ").trim();
+  const parts=new Intl.DateTimeFormat("fi-FI",{
+    day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+  }).formatToParts(date);
+  const part=key=>parts.find(p=>p.type===key)?.value||"";
+  return part("day")+"."+part("month")+". "+part("hour")+":"+part("minute");
 }
 function age(date){const h=Math.max(0,Math.floor((Date.now()-new Date(date))/3600000));return h<1?"alle tunti sitten":`${h} h sitten`;}
 const palette=["#2563eb","#dc2626","#16803d","#9333ea","#d97706","#0891b2","#be185d","#665020","#475569","#111827"];
