@@ -2,6 +2,15 @@ const $ = id => document.getElementById(id);
 
 const fmt = value => value ? new Intl.DateTimeFormat("fi-FI",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)) : "Ei saatavilla";
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function newsDateTime(value){
+  const date=new Date(value);
+  if(!value||!Number.isFinite(date.getTime()))return "Ei julkaisuaikaa";
+  const parts=new Intl.DateTimeFormat("fi-FI",{
+    day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+  }).formatToParts(date);
+  const part=key=>parts.find(p=>p.type===key)?.value||"";
+  return part("day")+"."+part("month")+". "+part("hour")+":"+part("minute");
+}
 function age(date){const h=Math.max(0,Math.floor((Date.now()-new Date(date))/3600000));return h<1?"alle tunti sitten":`${h} h sitten`;}
 const palette=["#2563eb","#dc2626","#16803d","#9333ea","#d97706","#0891b2","#be185d","#665020","#475569","#111827"];
 let articleColors=new Map();
@@ -115,6 +124,36 @@ function initNewsExperience(){
     rerender();
   });
 }
+const SECTION_SORT_KEY="uutisvahti-section-sort-v1";
+const sectionSortModes=(()=>{
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(SECTION_SORT_KEY)||"{}")||{};}catch{}
+  return Object.fromEntries(["fi","world","digest"].map(id=>
+    [id,saved[id]==="important"?"important":"latest"]));
+})();
+function compareSectionNews(a,b,id){
+  return sectionSortModes[id]==="important"
+    ?(Number(b.importance)||0)-(Number(a.importance)||0)||newsTimestamp(b)-newsTimestamp(a)
+    :newsTimestamp(b)-newsTimestamp(a)||(Number(b.importance)||0)-(Number(a.importance)||0);
+}
+function syncSectionSorts(){
+  document.querySelectorAll("[data-section-sort]").forEach(button=>{
+    const active=sectionSortModes[button.dataset.sectionSort]===button.dataset.order;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
+}
+function setSectionSort(id,value){
+  if(!["fi","world","digest"].includes(id)||!["important","latest"].includes(value))return;
+  sectionSortModes[id]=value;
+  try{localStorage.setItem(SECTION_SORT_KEY,JSON.stringify(sectionSortModes));}catch{}
+  syncSectionSorts();
+  if(id==="digest")showDailyDigest();
+  else{
+    visibleCounts[id]=PAGE_SIZE;
+    renderCurrent();
+  }
+}
 const PAGE_SIZE=5;
 const visibleCounts={fi:PAGE_SIZE,world:PAGE_SIZE};
 let currentData=null;
@@ -205,7 +244,14 @@ function showDailyDigest(){
   if(!target||!meta)return;
   const d=currentDigest||{};
   target.replaceChildren();
-  const available=Array.isArray(d.highlights)?d.highlights:[];
+  const available=Array.isArray(d.highlights)?d.highlights.slice():[];
+  const knownScores=new Map((currentData?[...currentData.fi,...currentData.world]:[])
+    .map(item=>[item.url,Number(item.importance)||0]));
+  const score=item=>Number(item.importance)||knownScores.get(item.url)||0;
+  available.sort((a,b)=>sectionSortModes.digest==="important"
+    ?score(b)-score(a)||newsTimestamp(b)-newsTimestamp(a)
+    :newsTimestamp(b)-newsTimestamp(a)||score(b)-score(a));
+  syncSectionSorts();
   if(available.length){
     const list=document.createElement("ol");
     list.className="weekly-digest-highlights";
@@ -216,8 +262,7 @@ function showDailyDigest(){
       const url=String(entry.url||"");
       if(/^https?:\/\//i.test(url)){link.href=url;link.target="_blank";link.rel="noopener noreferrer";}
       const date=Date.parse(entry.date),small=document.createElement("small");
-      small.textContent=[Number.isFinite(date)?new Date(date).toLocaleDateString("fi-FI"):"",entry.source]
-        .filter(Boolean).join(" · ");
+      small.textContent=[entry.source,Number.isFinite(date)?newsDateTime(entry.date):""].filter(Boolean).join(" · ");
       li.append(link,small);list.appendChild(li);
     }
     target.appendChild(list);
@@ -285,7 +330,7 @@ function renderSidebar(){
   const draw=(id,items)=>{$(id).innerHTML=items.length?items.map(item=>
     '<li>'+(id==="sidebar-latest"?'<span class="sidebar-rank">'+esc(age(item.date))+'</span>':"")+
     '<div class="sidebar-story"><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+
-    esc(item.title)+'</a><small>'+esc(item.source)+'</small></div></li>').join("")
+    esc(item.title)+'</a><small>'+esc(item.source)+' · '+esc(newsDateTime(item.date))+'</small></div></li>').join("")
     :'<li class="sidebar-placeholder">Ei uutisia valituilla rajauksilla.</li>';};
   draw("sidebar-important",important);
   draw("sidebar-latest",latest);
@@ -298,7 +343,8 @@ document.addEventListener("error",event=>{
 function renderCurrent(){
   if(!currentData)return;
   const {fi,world,top}=currentData;
-  const filteredFi=filterArticles(fi),filteredWorld=filterArticles(world);
+  const filteredFi=filterArticles(fi).sort((a,b)=>compareSectionNews(a,b,"fi")),
+    filteredWorld=filterArticles(world).sort((a,b)=>compareSectionNews(a,b,"world"));
   const visibleFi=filteredFi.slice(0,visibleCounts.fi);
   const visibleWorld=filteredWorld.slice(0,visibleCounts.world);
   // The map and its viewport results include all fetched active stories, not
@@ -308,6 +354,7 @@ function renderCurrent(){
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
   renderSidebar();
+  syncSectionSorts();
   const fiButton=$("more-fi"),worldButton=$("more-world");
   fiButton.hidden=filteredFi.length<=visibleCounts.fi;
   worldButton.hidden=filteredWorld.length<=visibleCounts.world;
@@ -564,14 +611,14 @@ function card(item,index,plainNumber=false){
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
         ${newsImage(item)}
-        <span class="news-headline"><span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span><span class="news-card-meta">${esc(item.source)} · ${age(item.date)}</span></span>
+        <span class="news-headline"><span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span><span class="news-card-meta">${esc(item.source)} · <time datetime="${esc(item.date||"")}">${esc(newsDateTime(item.date))}</time></span></span>
         <span class="news-open-action"><span class="news-open-label">Lue</span><span class="news-close-label">Sulje</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
       </summary>
       <div class="news-expanded">
         <div class="summary-label">${summaryLabel}</div>
         <p class="summary">${esc(summary)}</p>
         <p class="summary-error" role="status" hidden></p>
-        <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${age(item.date)}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
+        <div class="meta"><span class="source">${esc(item.source)}</span><span>·</span><time datetime="${esc(item.date||"")}">${esc(newsDateTime(item.date))}</time><span>·</span><a class="read" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Alkuperäinen uutinen ↗</a></div>
         ${places?`<div class="meta">${places}</div>`:""}
         <button type="button" class="reader-launch" data-reader="${esc(key)}">Avaa lukutila</button>
         ${timeline}
@@ -971,6 +1018,11 @@ $("map-pins").addEventListener("change",event=>{
   if(newsMap)renderMap(allNewsForMap);
 });
 $("filters").addEventListener("click",event=>{const button=event.target.closest("[data-category]");if(button)setCategory(button.dataset.category);});
+document.querySelector("#news-layout").addEventListener("click",event=>{
+  const button=event.target.closest("button[data-section-sort]");
+  if(button)setSectionSort(button.dataset.sectionSort,button.dataset.order);
+});
+syncSectionSorts();
 // The news still refresh automatically every five minutes; pull-to-refresh
 // remains available on touch devices without taking space in the header.
 let manualRefreshPromise=null;
