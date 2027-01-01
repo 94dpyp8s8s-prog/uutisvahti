@@ -83,10 +83,13 @@ test("security headers and ephemeral salted abuse controls are configured",()=>{
 test("privacy statement is up-to-date and does not claim unverified legal compliance",()=>{
  for(const word of ["rekisterinpitäjä","oikeusperuste","Render",
    "OpenAI","OpenStreetMap","tietosuojavaltuutetun","Poista omat selaintiedot",
-   "IP-osoitteen","YLLÄPITÄJÄN TAI YRITYKSEN NIMI"]){
+   "IP-osoitteen","Uutisvahti","uutisvahtina@gmail.com"]){
   assert.ok(policy.toLowerCase().includes(word.toLowerCase()),word);
  }
  assert.ok(policy.includes("store:false"));
+ assert.ok(policy.includes('href="mailto:uutisvahtina@gmail.com"'));
+ assert.ok(!policy.includes("täydennettävä"));
+ assert.ok(!policy.includes("Rekisterinpitäjän tiedot on vielä vahvistettava"));
  assert.ok(policy.includes("Cloudflare Web Analytics"));
  assert.ok(!policy.includes("kirjanmerkit"));
  assert.ok(!policy.includes("kaikkia käyttäjätietoja ei kerätä"));
