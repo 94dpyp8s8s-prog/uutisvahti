@@ -4,15 +4,14 @@ const crypto=require("node:crypto");
 const REALM='Uutisvahti - yllapito';
 const attempts=new Map();
 const attemptSalt=crypto.randomBytes(32);
-const attemptCleanup=setInterval(()=>{
-  const cutoff=Date.now()-15*60*1000;
+function pruneAttempts(now){
+  const cutoff=now-15*60*1000;
   for(const [key,times] of attempts){
     const active=times.filter(t=>t>cutoff);
     if(active.length)attempts.set(key,active);
     else attempts.delete(key);
   }
-},60000);
-attemptCleanup.unref?.();
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function configured(){
@@ -62,6 +61,7 @@ function requireAdmin(req,res,next){
     '<section><h1>Ylläpito ei ole vielä käytössä</h1><p>Aseta Renderin Environment-osioon <code>ADMIN_PASSWORD</code>, jossa on vähintään 16 merkkiä.</p></section>'
   ));
   const key=clientKey(req),now=Date.now();
+  pruneAttempts(now);
   const recent=(attempts.get(key)||[]).filter(ts=>ts>now-15*60*1000);
   if(recent.length>=10){
     return res.status(429).send(page('<section><h1>Liikaa kirjautumisyrityksiä</h1><p>Yritä uudelleen myöhemmin.</p></section>'));
