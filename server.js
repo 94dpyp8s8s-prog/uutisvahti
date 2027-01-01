@@ -92,7 +92,8 @@ async function fetchFeed(feed) {
     return (parsed.items || []).map(x => ({
       title: clean(x.title),
       description: clean(x.contentSnippet || x.content || x.summary || ""),
-      image: rssImage(x),
+      // Yle expressly prohibits reuse of its news photographs on external sites.
+      image: feed.source==="Yle"?null:rssImage(x),
       url: x.link,
       date: x.isoDate || x.pubDate || new Date().toISOString(),
       source: feed.source,
