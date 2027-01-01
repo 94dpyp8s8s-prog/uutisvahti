@@ -1481,3 +1481,16 @@ body{background:var(--paper)}
   .editorial-columns #news-layout .news-toggle .news-title{flex:1 1 100%;width:100%}
   .editorial-columns #news-layout .news-media{flex:1 1 100%;width:100%;height:auto;aspect-ratio:16/9}
 }
+
+
+.editorial-columns #news-layout .news-headline{flex:1 1 190px;min-width:0;display:block}
+.editorial-columns #news-layout .news-headline .news-title{display:block;width:100%;margin-bottom:7px}
+.editorial-columns #news-layout .news-card-meta{display:block;color:var(--muted);
+  font-size:11px;font-weight:650;line-height:1.4}
+.editorial-columns #news-layout .briefing-entry:first-child .news-headline{width:100%;flex:auto}
+@media(max-width:740px){
+ .editorial-columns #news-layout .news-headline{flex:1 1 140px}
+}
+@media(max-width:370px){
+ .editorial-columns #news-layout .news-headline{flex:1 1 100%;width:100%}
+}
