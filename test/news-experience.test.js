@@ -44,7 +44,8 @@ test("personal interests prioritize news but do not modify shared briefing",()=>
  assert.equal(prioritized[0].category,"economy");
  assert.ok(app.includes("filteredFi=filterArticles(fi)"));
  assert.ok(app.includes("filteredWorld=filterArticles(world)"));
- assert.ok(app.includes("const briefing=activeBriefingEntries(currentBriefing,Date.now())"));
+ assert.ok(!app.includes('$("top").innerHTML'));
+ assert.equal($("#view-news .snapshot").length,0);
  assert.equal($("#interest-choices").length,1);
 });
 test("event timeline matches strong headline overlap and orders chronologically",()=>{
@@ -99,9 +100,9 @@ test("illustrated iPhone home-screen instructions appear in settings with access
  assert.ok($("#iphone-home-guide").text().includes("Jaa"));
  assert.ok($("#iphone-home-guide a[href^='https://support.apple.com/']").length===1);
 });
-test("existing news, map, RSS and briefing survive removing favorites",()=>{
+test("news, map, RSS and weekly digest survive removing top section and favorites",()=>{
  for(const id of ["view-news","view-map","news-map","feed-form",
-  "daily-digest","snapshot-title","settings-news-order","sort-important","sort-latest","settings-panel"])
+  "daily-digest","settings-news-order","sidebar-important","sidebar-latest","settings-panel"])
  assert.equal($("#"+id).length,1,id);
  assert.ok(app.includes("window.UutisvahtiPullRefresh.installPullRefresh"));
  assert.ok(html.includes('src="/briefing-time.js'));
@@ -153,12 +154,10 @@ test("all search and filtering belongs to settings, not the news or map toolbar"
  const $=cheerio.load(html);
  assert.equal($("header #news-search, header #header-filters, header #sort-order").length,0);
  assert.equal($("header #refresh, header .refresh-group").length,0);
- assert.equal($("header #sort-important").text().trim(),"Tärkeimmät");
- assert.equal($("header #sort-latest").text().trim(),"Uusimmat");
- assert.equal($("header .header-sort-option").length,2);
+ assert.equal($("header .header-news-sort, header .header-sort-option").length,0);
  assert.equal($("#settings-panel #news-search").length,1);
  assert.equal($("#settings-panel #header-filters[open]").length,1);
- for(const id of ["news-topic","news-country","news-source","quick-topics","news-filter-clear","settings-sort","filters"])
+ for(const id of ["news-topic","news-country","news-source","quick-topics","news-filter-clear","filters"])
    assert.equal($("#settings-panel #"+id).length,1,id);
  assert.equal($("#view-news #news-search, #view-map #filters").length,0);
  assert.equal($("#settings-panel .settings-search-filters .header-filter-fields label").length,3);
@@ -188,17 +187,20 @@ test("AI prose starts with news rather than source-processing introductions",()=
 });
 
 
-test("top bar sort buttons use persisted sorting and stay in sync with settings",()=>{
+test("news cards are unnumbered and one per row with no redundant sorting selectors",()=>{
  const $=cheerio.load(html);
- assert.equal($("header #sort-important[data-sort=important][aria-pressed=true]").length,1);
- assert.equal($("header #sort-latest[data-sort=latest][aria-pressed=false]").length,1);
- assert.ok(app.includes('document.querySelector(".header-news-sort").addEventListener("click"'));
- assert.ok(app.includes("if(button)updateSortMode(button.dataset.sort)"));
- assert.ok(app.includes('button.setAttribute("aria-pressed",String(selected))'));
- assert.ok(app.includes('localStorage.setItem(SORT_KEY,sortMode)'));
- assert.ok(app.includes('syncHeaderSort();'));
- assert.ok(css.includes('.header-news-sort{'));
- assert.ok(css.includes('.news-details .news-open-action{margin-left:auto'));
- assert.ok(css.includes('min-height:38px'));
- assert.ok(!app.includes('$("refresh")'));
+ assert.equal($("#view-news .snapshot, #snapshot-title, #top").length,0);
+ assert.equal($(".header-news-sort, #sort-important, #sort-latest, #settings-sort").length,0);
+ assert.equal($(".editorial-sidebar #sidebar-important").length,1);
+ assert.equal($(".editorial-sidebar #sidebar-latest").length,1);
+ assert.ok(!app.includes("Esillä vielä enintään"));
+ assert.ok(!app.includes('<div class="number">'));
+ assert.ok(!app.includes("index+1:esc(age(item.date))"));
+ assert.ok(!app.includes("syncHeaderSort"));
+ assert.ok(!app.includes("updateSortMode"));
+ assert.ok(css.includes(".editorial-columns #news-layout .news-list{"));
+ assert.ok(css.includes("flex-direction:column!important"));
+ assert.ok(css.includes("grid-template-columns:none!important"));
+ assert.ok(css.includes(".editorial-columns #news-layout .number{display:none!important}"));
+ assert.ok(app.includes("newsTimestamp(b)-newsTimestamp(a)"));
 });
