@@ -1524,3 +1524,39 @@ body{background:var(--paper)}
  .editorial-columns #news-layout>.news-section,
  .editorial-columns #news-layout>.daily-digest{width:100%;grid-column:auto!important}
 }
+
+
+/* Per-section editorial ordering: compact controls in each top-right corner. */
+.editorial-columns .section-head,
+.editorial-columns .daily-digest-heading{display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;column-gap:12px;row-gap:11px}
+.editorial-columns .section-head-actions{display:flex;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;gap:8px 12px;margin-left:auto}
+.editorial-columns .section-head-actions .counter{font-size:10px;white-space:nowrap}
+.editorial-columns .section-sort{display:inline-flex;align-items:center;flex:0 0 auto;gap:3px;
+  padding:3px;border:1px solid var(--line);border-radius:11px;
+  background:var(--paper);max-width:100%}
+.editorial-columns .section-sort-option{min-height:36px;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);padding:7px 10px;
+  font:inherit;font-weight:800;font-size:11px;cursor:pointer;white-space:nowrap}
+.editorial-columns .section-sort-option.is-active{background:var(--ink);color:var(--paper);
+  box-shadow:0 1px 5px #0002}
+.editorial-columns .section-sort-option:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.editorial-columns #news-layout .news-card-meta time{font:inherit;color:inherit}
+.editorial-columns #news-layout .weekly-digest-highlights{list-style:none;padding-left:0}
+.editorial-columns #news-layout .weekly-digest-highlights li{border-bottom:1px solid var(--line);
+  padding:8px 0;margin:0}
+.editorial-columns #news-layout .weekly-digest-highlights li:last-child{border-bottom:0}
+:root[data-theme="dark"] .editorial-columns .section-sort{background:#202020;border-color:#444}
+:root[data-theme="dark"] .editorial-columns .section-sort-option.is-active{background:#f5f5f5;color:#111}
+@media(max-width:740px){
+ .editorial-columns .section-head,
+ .editorial-columns .daily-digest-heading{align-items:flex-start}
+ .editorial-columns .section-head-actions{width:100%;margin:0;justify-content:space-between}
+ .editorial-columns .daily-digest-heading .section-sort{margin-left:auto}
+ .editorial-columns .section-sort-option{min-height:38px;padding:8px 11px;font-size:12px}
+}
+@media(max-width:370px){
+ .editorial-columns .section-head-actions{gap:6px}
+ .editorial-columns .section-sort-option{padding:7px 8px;font-size:11px}
+}
