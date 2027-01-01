@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("node:crypto");
 const Parser = require("rss-parser");
 const {rssImage,IMAGE_FIELDS}=require("./news-images");
 const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
@@ -19,6 +20,39 @@ catch(error){console.error("Sovelluskuvakkeiden generointi epäonnistui:",error.
 
 const app = express();
 const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" },customFields:IMAGE_FIELDS });
+const RATE_LIMIT_SALT=crypto.randomBytes(32);
+function anonymousRateKey(req){
+  return crypto.createHmac("sha256",RATE_LIMIT_SALT)
+    .update(req.ip||req.socket?.remoteAddress||"unknown").digest("hex");
+}
+app.disable("x-powered-by");
+app.use((_req,res,next)=>{
+  // No external analytics or tracking scripts. External maps and photos are
+  // requested only after an explicit visitor action.
+  res.set({
+    "Referrer-Policy":"no-referrer",
+    "X-Content-Type-Options":"nosniff",
+    "X-Frame-Options":"DENY",
+    "Cross-Origin-Opener-Policy":"same-origin",
+    "Permissions-Policy":"geolocation=(), camera=(), microphone=(), payment=()",
+    "Strict-Transport-Security":"max-age=31536000; includeSubDomains",
+    "Content-Security-Policy":[
+      "default-src 'self'",
+      "script-src 'self' https://unpkg.com",
+      "style-src 'self' 'unsafe-inline' https://unpkg.com",
+      "img-src 'self' data: https:",
+      "connect-src 'self'",
+      "font-src 'self' data:",
+      "object-src 'none'",
+      "frame-src 'none'",
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "upgrade-insecure-requests"
+    ].join("; ")
+  });
+  next();
+});
 const PORT = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, "public");
 const indexFile = path.join(publicDir, "index.html");
@@ -26,11 +60,9 @@ if (!fs.existsSync(indexFile)) {
   console.error("Virhe: public/index.html puuttuu. Tarkista GitHubin kansiorakenne.");
   process.exit(1);
 }
-// Separate ephemeral page-load count: not unique visitors and resets on Render restart.
-const stats={since:Date.now(),views:0};
-installAdmin(app,()=>({since:stats.since,views:stats.views,articles:cache.items.length}));
+// No visitor tracking or view counters. Only the RSS article total is exposed to admin.
+installAdmin(app,()=>({articles:cache.items.length}));
 const serveHome=(_req,res)=>{
-  stats.views++;
   res.setHeader("Cache-Control","no-store");
   res.sendFile(indexFile);
 };
@@ -233,7 +265,7 @@ app.use(express.json({limit:"16kb"}));
 const customRate = new Map();
 app.post("/api/custom-news", async (req,res) => {
   res.setHeader("Cache-Control","no-store");
-  const ip=req.ip||"unknown", now=Date.now();
+  const ip=anonymousRateKey(req), now=Date.now();
   const recent=(customRate.get(ip)||[]).filter(t=>t>now-60000);
   if(recent.length>=12) return res.status(429).json({error:"Liikaa hakuja. Yritä myöhemmin."});
   recent.push(now);customRate.set(ip,recent);
@@ -276,7 +308,7 @@ app.get("/api/summary", async (req,res)=>{
   res.setHeader("Cache-Control","no-store");
   const url=typeof req.query.url==="string"?req.query.url:"";
   if(!url||url.length>2200)return res.status(400).json({error:"Virheellinen uutisosoite."});
-  const now=Date.now(),ip=req.ip||"unknown";
+  const now=Date.now(),ip=anonymousRateKey(req);
   const recent=(summaryHits.get(ip)||[]).filter(ts=>ts>now-60000);
   if(recent.length>=25)return res.status(429).json({error:"Liikaa pyyntöjä. Yritä myöhemmin."});
   recent.push(now);summaryHits.set(ip,recent);
