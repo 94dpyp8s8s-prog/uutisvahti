@@ -266,6 +266,7 @@ const customRate = new Map();
 app.post("/api/custom-news", async (req,res) => {
   res.setHeader("Cache-Control","no-store");
   const ip=anonymousRateKey(req), now=Date.now();
+  pruneRateLimitMaps(now);
   const recent=(customRate.get(ip)||[]).filter(t=>t>now-60000);
   if(recent.length>=12) return res.status(429).json({error:"Liikaa hakuja. Yritä myöhemmin."});
   recent.push(now);customRate.set(ip,recent);
@@ -304,8 +305,8 @@ app.post("/api/custom-news", async (req,res) => {
 });
 // Summarize on first expansion, never on every page load. Only known RSS article URLs.
 const summaryHits=new Map();
-const rateLimitCleanup=setInterval(()=>{
-  const expireBefore=Date.now()-60000;
+function pruneRateLimitMaps(now){
+  const expireBefore=now-60000;
   for(const entries of [customRate,summaryHits]){
     for(const [key,times] of entries){
       const recent=times.filter(t=>t>expireBefore);
@@ -313,14 +314,13 @@ const rateLimitCleanup=setInterval(()=>{
       else entries.delete(key);
     }
   }
-},60000);
-rateLimitCleanup.unref?.();
-
+}
 app.get("/api/summary", async (req,res)=>{
   res.setHeader("Cache-Control","no-store");
   const url=typeof req.query.url==="string"?req.query.url:"";
   if(!url||url.length>2200)return res.status(400).json({error:"Virheellinen uutisosoite."});
   const now=Date.now(),ip=anonymousRateKey(req);
+  pruneRateLimitMaps(now);
   const recent=(summaryHits.get(ip)||[]).filter(ts=>ts>now-60000);
   if(recent.length>=25)return res.status(429).json({error:"Liikaa pyyntöjä. Yritä myöhemmin."});
   recent.push(now);summaryHits.set(ip,recent);
