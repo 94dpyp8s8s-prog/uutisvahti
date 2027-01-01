@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.4.15">
+  <link rel="stylesheet" href="/styles.css?v=1.4.16">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -42,6 +42,7 @@
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
     <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
+    <div class="editorial-columns">
     <div id="news-layout" class="news-layout">
     <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
       <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
@@ -70,6 +71,17 @@
           Viikon tärkeimmät tapahtumat.
         </div>
       </section>
+    </div>
+      <aside class="editorial-sidebar" aria-label="Uutislistat">
+        <section class="sidebar-module" aria-labelledby="sidebar-important-title">
+          <div class="sidebar-heading"><h2 id="sidebar-important-title">Tärkeimmät</h2><span class="sidebar-heading-mark" aria-hidden="true">●</span></div>
+          <ol id="sidebar-important" class="sidebar-news-list"><li class="sidebar-placeholder">Haetaan uutisia…</li></ol>
+        </section>
+        <section class="sidebar-module" aria-labelledby="sidebar-latest-title">
+          <div class="sidebar-heading"><h2 id="sidebar-latest-title">Uusimmat</h2><span class="sidebar-heading-mark" aria-hidden="true">●</span></div>
+          <ol id="sidebar-latest" class="sidebar-news-list"><li class="sidebar-placeholder">Haetaan uutisia…</li></ol>
+        </section>
+      </aside>
     </div>
     <div id="news-empty" class="news-empty" hidden>
       <p>Kaikki uutisosiot on piilotettu.</p>
@@ -321,7 +333,7 @@
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
   <script src="/news-experience.js?v=1.4.0"></script>
-  <script src="/app.js?v=1.4.15"></script>
+  <script src="/app.js?v=1.4.16"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->

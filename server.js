@@ -2,6 +2,7 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const Parser = require("rss-parser");
+const {rssImage,IMAGE_FIELDS}=require("./news-images");
 const {allPlacesWithCapitals,normalizeCapitalName} = require("./capital-places");
 const {readCustomFeed,validateUrl} = require("./custom-feeds");
 const {summarize, status: aiStatus} = require("./ai-summaries");
@@ -17,7 +18,7 @@ try{require("./generate-icons").ensureAppIcons();}
 catch(error){console.error("Sovelluskuvakkeiden generointi epäonnistui:",error.message);}
 
 const app = express();
-const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" } });
+const parser = new Parser({ timeout: 12000, headers: { "User-Agent": "Uutisvahti/1.0" },customFields:IMAGE_FIELDS });
 const PORT = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, "public");
 const indexFile = path.join(publicDir, "index.html");
@@ -91,6 +92,8 @@ async function fetchFeed(feed) {
     return (parsed.items || []).map(x => ({
       title: clean(x.title),
       description: clean(x.contentSnippet || x.content || x.summary || ""),
+      // Yle expressly prohibits reuse of its news photographs on external sites.
+      image: feed.source==="Yle"?null:rssImage(x),
       url: x.link,
       date: x.isoDate || x.pubDate || new Date().toISOString(),
       source: feed.source,

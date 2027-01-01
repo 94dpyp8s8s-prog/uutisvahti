@@ -3,7 +3,8 @@ const https = require("node:https");
 const dns = require("node:dns");
 const net = require("node:net");
 const Parser = require("rss-parser");
-const parser = new Parser();
+const {rssImage,IMAGE_FIELDS}=require("./news-images");
+const parser = new Parser({customFields:IMAGE_FIELDS});
 function publicAddress(address) {
   const version = net.isIP(address);
   if (!version) return false;
@@ -79,6 +80,8 @@ async function readCustomFeed(feed) {
   const clean = s => String(s||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim().slice(0,800);
   return (parsed.items||[]).slice(0,60).map(x=>({
     title:clean(x.title),description:clean(x.contentSnippet||x.content||x.summary||""),
+    // Yle image rights do not permit use on third-party websites.
+    image:/^yle(?:\s|$)/i.test(feed.source)||/\byle\.fi\b/i.test(feed.url)?null:rssImage(x),
     url:x.link,date:x.isoDate||x.pubDate,source:feed.source,sourceUrl:feed.url,region:feed.region,
     language:feed.language||"fi",
     category:feed.category&&feed.category!=="auto"?feed.category:undefined,
