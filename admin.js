@@ -3,6 +3,16 @@ const crypto=require("node:crypto");
 
 const REALM='Uutisvahti - yllapito';
 const attempts=new Map();
+const attemptSalt=crypto.randomBytes(32);
+const attemptCleanup=setInterval(()=>{
+  const cutoff=Date.now()-15*60*1000;
+  for(const [key,times] of attempts){
+    const active=times.filter(t=>t>cutoff);
+    if(active.length)attempts.set(key,active);
+    else attempts.delete(key);
+  }
+},60000);
+attemptCleanup.unref?.();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function configured(){
@@ -45,7 +55,7 @@ function denyCache(_req,res,next){
 function clientKey(req){
   // Express req.ip uses the connected address by default; this must not trust a
   // user-controlled X-Forwarded-For header without an explicitly configured proxy.
-  return crypto.createHash("sha256").update(req.ip||req.socket?.remoteAddress||"unknown").digest("hex");
+  return crypto.createHmac("sha256",attemptSalt).update(req.ip||req.socket?.remoteAddress||"unknown").digest("hex");
 }
 function requireAdmin(req,res,next){
   if(!configured())return res.status(503).send(page(
