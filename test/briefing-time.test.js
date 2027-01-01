@@ -24,11 +24,11 @@ test("ISO strings and numerical strings are supported without allowing expired s
 test("invalid expiry values never show fabricated active news",()=>{
   assert.equal(activeBriefingEntries([{article,expiresAt:"not-a-date"},{article,expiresAt:null}],now).length,0);
 });
-test("frontend uses timestamp converter instead of Date.parse on expiresAt",()=>{
+test("retired pinned-news panel does not expose a 24-hour limit on the homepage",()=>{
  const app=fs.readFileSync(path.join(__dirname,"..","public","app.js"),"utf8");
  const html=fs.readFileSync(path.join(__dirname,"..","public","index.html"),"utf8");
- assert.ok(app.includes("activeBriefingEntries(currentBriefing,Date.now())"));
- assert.ok(app.includes("briefingTimestamp(entry.expiresAt)-Date.now()"));
- assert.ok(!app.includes("Date.parse(entry.expiresAt)"));
- assert.ok(html.indexOf("/briefing-time.js")<html.indexOf("/app.js"));
+ assert.ok(!app.includes("Esillä vielä enintään"));
+ assert.ok(!app.includes("activeBriefingEntries(currentBriefing,Date.now())"));
+ assert.ok(!html.includes('id="top"'));
+ assert.ok(!html.includes("Juuri nyt tärkeintä"));
 });

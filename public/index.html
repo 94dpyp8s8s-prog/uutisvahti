@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/uutisvahti-180-v2.png">
   <link rel="icon" type="image/svg+xml" href="/icons/uutisvahti-logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/uutisvahti-192-v2.png">
-  <link rel="stylesheet" href="/styles.css?v=1.4.16">
+  <link rel="stylesheet" href="/styles.css?v=1.4.17">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -23,10 +23,6 @@
   <header class="shell header">
     <a class="brand" href="/" aria-label="Uutisvahti etusivu"><img class="brand-mark" src="/icons/uutisvahti-logo.svg" alt="" width="34" height="34"><span>Uutisvahti</span></a>
     <div class="header-actions">
-      <div class="header-news-sort" role="group" aria-label="Uutisten järjestys">
-        <button id="sort-important" type="button" class="header-sort-option is-active" data-sort="important" aria-pressed="true">Tärkeimmät</button>
-        <button id="sort-latest" type="button" class="header-sort-option" data-sort="latest" aria-pressed="false">Uusimmat</button>
-      </div>
       <span id="updated" class="sr-only" role="status" aria-live="polite"></span>
       <span id="status" class="sr-only" role="status" aria-live="polite">Haetaan uutisia…</span>
     </div>
@@ -44,11 +40,6 @@
     <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
     <div class="editorial-columns">
     <div id="news-layout" class="news-layout">
-    <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
-      <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
-      
-      <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
-    </section>
     <section class="news-section" data-news-section="fi">
       <div class="section-head"><div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
       <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
@@ -205,13 +196,8 @@
       </select>
       <p class="settings-help">Tiiviissä tilassa näkyy enemmän otsikoita. Väljässä tilassa uutistiivistelmille jää enemmän tilaa.</p>
       <h3 class="settings-label" id="interests-heading">Kiinnostuksen kohteet</h3>
-      <p class="settings-help">Valitse aiheet, joita nostetaan ylemmäs omissa uutislistoissasi. Yhteinen Juuri nyt tärkeintä säilyy muuttumattomana.</p>
+      <p class="settings-help">Valitse aiheet, jotka haluat nähdä uutisvirrassa ylempänä.</p>
       <div id="interest-choices" class="interest-choices" aria-labelledby="interests-heading"></div>
-      <label class="settings-label" for="settings-sort">Uutisten järjestys</label>
-      <select id="settings-sort" class="settings-select">
-        <option value="important">Tärkeimmät ensin</option>
-        <option value="latest">Viimeisimmät ensin</option>
-      </select>
       <h3 class="settings-label" id="section-order-heading">Etusivun osiot</h3>
       <p class="settings-help">Piilota osio poistamalla valinta. Vaihda järjestystä nuolilla.</p>
       <div id="settings-news-order" class="settings-news-order" aria-labelledby="section-order-heading"></div>
@@ -268,7 +254,7 @@
                 <text x="64" y="106" font-size="8" font-weight="bold" fill="#111">Viimeiset 7 päivää</text>
                 <path d="M64 115h89M64 123h82M64 131h85M64 139h62" stroke="#b7c3bc" stroke-width="3" stroke-linecap="round"/>
                 <rect x="57" y="162" width="106" height="47" rx="5" fill="#fff" stroke="#ddd"/>
-                <text x="64" y="176" font-size="8" font-weight="bold" fill="#111">Juuri nyt tärkeintä</text>
+                <text x="64" y="176" font-size="8" font-weight="bold" fill="#111">Suomen uutiset</text>
                 <path d="M64 185h88M64 193h67" stroke="#bdc8c0" stroke-width="3" stroke-linecap="round"/>
                 <rect x="52" y="238" width="116" height="39" rx="8" fill="#fff" stroke="#ddd"/>
                 <text x="65" y="259" font-size="10" fill="#555">‹</text><text x="86" y="259" font-size="10" fill="#555">›</text>
@@ -333,7 +319,7 @@
   <script src="/briefing-time.js?v=1.2.9"></script>
   <script src="/pull-refresh.js?v=1.3.2"></script>
   <script src="/news-experience.js?v=1.4.0"></script>
-  <script src="/app.js?v=1.4.16"></script>
+  <script src="/app.js?v=1.4.17"></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"baab32ffaeb9441ab172d2b65fb4b25d"}'></script>
   <!-- End Cloudflare Web Analytics -->

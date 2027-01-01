@@ -16,8 +16,6 @@ const cityLocations={
 const customStorageKey="uutisvahti-custom-feeds-v1";
 const disabledSourceKey="uutisvahti-disabled-sources-v1";
 let availableSources=[];
-const SORT_KEY="uutisvahti-sort-order-v1";
-let sortMode=(()=>{try{return localStorage.getItem(SORT_KEY)==="latest"?"latest":"important";}catch{return "important";}})();
 
 const EXPERIENCE=window.UutisvahtiExperience;
 const LAST_VISIT_KEY="uutisvahti-previous-visit-v1";
@@ -124,11 +122,7 @@ let currentBriefing=[];
 let currentDigest=null,briefingStatus=null,digestPolls=0,digestTimer=null;
 const newsTimestamp=item=>Date.parse(item.date)||0;
 const seenTimestamp=item=>Date.parse(item.firstSeenAt||item.date)||0;
-function compareNews(a,b){
-  return sortMode==="latest"
-    ? seenTimestamp(b)-seenTimestamp(a)||newsTimestamp(b)-newsTimestamp(a)
-    : (b.importance||0)-(a.importance||0)||newsTimestamp(b)-newsTimestamp(a);
-}
+function compareNews(a,b){return newsTimestamp(b)-newsTimestamp(a)||(b.importance||0)-(a.importance||0);}
 
 function disabledSources(){
   try{const values=JSON.parse(localStorage.getItem(disabledSourceKey)||"[]");
@@ -288,8 +282,8 @@ function renderSidebar(){
   const important=source.slice().sort((a,b)=>(b.importance||0)-(a.importance||0)||
     newsTimestamp(b)-newsTimestamp(a)).slice(0,7);
   const latest=source.slice().sort((a,b)=>newsTimestamp(b)-newsTimestamp(a)).slice(0,10);
-  const draw=(id,items)=>{$(id).innerHTML=items.length?items.map((item,index)=>
-    '<li><span class="sidebar-rank">'+(id==="sidebar-important"?index+1:esc(age(item.date)))+'</span>'+
+  const draw=(id,items)=>{$(id).innerHTML=items.length?items.map(item=>
+    '<li>'+(id==="sidebar-latest"?'<span class="sidebar-rank">'+esc(age(item.date))+'</span>':"")+
     '<div class="sidebar-story"><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+
     esc(item.title)+'</a><small>'+esc(item.source)+'</small></div></li>').join("")
     :'<li class="sidebar-placeholder">Ei uutisia valituilla rajauksilla.</li>';};
@@ -311,32 +305,6 @@ function renderCurrent(){
   // only the five headlines currently expanded in the news columns.
   const mapNews=[...new Map([...top,...fi,...world].map(item=>[articleKey(item),item])).values()];
   articleColors=new Map(mapNews.map((item,i)=>[articleKey(item),palette[i%palette.length]]));
-  const briefing=activeBriefingEntries(currentBriefing,Date.now());
-  const label=$("briefing-count");
-  if(label)label.textContent=briefing.length+(briefing.some(x=>x.provisional)?" NOSTOA":" TAPAHTUMAA");
-  $("top").innerHTML=briefing.length?briefing.map((entry,i)=>{
-    const item=entry.article;
-    const sourceCount=Number(entry.sourceCount)||1;
-    const ttl=briefingTimestamp(entry.expiresAt)-Date.now();
-    const hours=Math.max(1,Math.ceil(ttl/3600000));
-    const older=entry.older===true;
-    const provisional=entry.provisional===true;
-    const aiReady=typeof entry.aiSummary==="string"&&entry.aiSummary.trim().length>0;
-    // A prepared RSS event brief is shown here as a preview. Do not store it
-    // in the article-expansion summary cache: opening the headline must fetch
-    // and summarize the original publisher article when available.
-    const teaser=aiReady?directNewsText(entry.aiSummary):String(item.description||item.summary||"").slice(0,320);
-    const summaryLabel=aiReady?"Yhteenveto":"Kuvaus";
-    return '<div class="briefing-entry"><div class="briefing-meta">'+
-      '<span>'+String(i+1).padStart(2,"0")+(older?" · Vanhempi uutinen":provisional?" · Tilapäinen":"")+'</span>'+
-      '<span>'+(provisional?"Julkaistu "+fmt(item.date):"Esillä vielä enintään "+hours+" h")+'</span></div>'+
-      card(item,i,true)+
-      (teaser?'<div class="briefing-summary"><span class="briefing-summary-label">'+esc(summaryLabel)+
-        '</span><p>'+esc(teaser)+'</p></div>':"")+
-      (sourceCount>1&&!provisional?'<p class="briefing-stability">'+sourceCount+' uutislähdettä</p>':"")+
-      '</div>';
-  }).join("")
-    :'<div class="empty">'+(briefingStatus?.state==="feed_error"?"RSS-uutisten haku ei onnistunut. Päivitä sivu hetken kuluttua.":briefingStatus?.recent24h===0?"Viimeisen 24 tunnin uutisia ei ole saatavilla käytetyistä lähteistä.":"Tilannekuvan muodostus on kesken.")+'</div>';
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
   renderSidebar();
@@ -347,9 +315,6 @@ function renderCurrent(){
   worldButton.textContent=`Näytä lisää (${Math.min(PAGE_SIZE,filteredWorld.length-visibleCounts.world)} uutista) ↓`;
   $("fi-count").textContent=`${visibleFi.length} / ${filteredFi.length} UUTISTA`;
   $("world-count").textContent=`${visibleWorld.length} / ${filteredWorld.length} UUTISTA`;
-  $("snapshot-title").textContent="Juuri nyt tärkeintä";
-  $("settings-sort").value=sortMode;
-  syncHeaderSort();
   // Update marker data even when the map tab is hidden.
   allNewsForMap=mapNews;
   if(!$("view-map").hidden)renderMap(mapNews);
@@ -596,7 +561,6 @@ function card(item,index,plainNumber=false){
        '</time> · <a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+esc(x.title)+'</a></li>').join("")+
     '</ol></details>':"";
   return `<article class="news-item${read?" is-read":""}${isNew?" has-new":""}">
-    <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
         ${newsImage(item)}
@@ -831,7 +795,7 @@ async function load(){
     console.error("Uutisten näkymän päivitys epäonnistui:",e);
     $("status").textContent="Yhteysvirhe";
     if($("daily-digest-text"))$("daily-digest-text").textContent="7 päivän katsausta ei voitu hakea. Päivitä sivu.";
-    if(!currentData)$("top").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
+    if(!currentData)$("fi").innerHTML='<div class="empty">Uutisia ei voitu hakea. Varmista, että palvelin on käynnissä.</div>';
   }
 }
 
@@ -860,8 +824,8 @@ function setTheme(value){
   applyTheme();
   $("theme-choice").value=value;
 }
-const defaultNewsOrder=["top","fi","world","digest"];
-const sectionNames={digest:"Viimeiset 7 päivää",top:"Juuri nyt tärkeintä",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
+const defaultNewsOrder=["fi","world","digest"];
+const sectionNames={digest:"Viimeiset 7 päivää",fi:"Suomen uutiset",world:"Ulkomaan uutiset"};
 const NEWS_HIDDEN_KEY="uutisvahti-news-hidden-v1";
 const NEWS_ORDER_WEEK_MIGRATION_KEY="uutisvahti-week-after-regions-v1";
 function savedOrder(){
@@ -937,26 +901,6 @@ function updateSectionVisibility(key,visible){
   persistNewsPreferences();
   applyNewsOrder();
 }
-function syncHeaderSort(){
-  for(const button of document.querySelectorAll(".header-sort-option")){
-    const selected=button.dataset.sort===sortMode;
-    button.classList.toggle("is-active",selected);
-    button.setAttribute("aria-pressed",String(selected));
-  }
-}
-function updateSortMode(value){
-  sortMode=value==="latest"?"latest":"important";
-  try{localStorage.setItem(SORT_KEY,sortMode);}catch{}
-  $("settings-sort").value=sortMode;
-  syncHeaderSort();
-  visibleCounts.fi=PAGE_SIZE;visibleCounts.world=PAGE_SIZE;
-  if(currentData){
-    currentData.fi.sort(compareNews);currentData.world.sort(compareNews);
-    const all=[...new Map([...currentData.fi,...currentData.world].map(x=>[articleKey(x),x])).values()];
-    currentData.top=all.filter(x=>Date.now()-newsTimestamp(x)<=24*3600*1000 && newsTimestamp(x)<=Date.now()+3600*1000).sort(compareNews).slice(0,3);
-  }
-  renderCurrent();
-}
 function updateMapStyle(value){
   if(!mapStyles[value])return;
   mapStyle=value;
@@ -989,8 +933,6 @@ function initializeSettings(){
   applyNewsOrder();
   $("theme-choice").value=themePreference;
   $("settings-map-style").value=mapStyle;
-  $("settings-sort").value=sortMode;
-  syncHeaderSort();
   $("settings-open").addEventListener("click",()=>setSettingsOpen($("settings-panel").hidden));
   $("news-empty-settings").addEventListener("click",()=>setSettingsOpen(true));
   $("settings-close").addEventListener("click",()=>setSettingsOpen(false));
@@ -1000,7 +942,6 @@ function initializeSettings(){
   });
   $("theme-choice").addEventListener("change",e=>setTheme(e.target.value));
   $("settings-map-style").addEventListener("change",e=>updateMapStyle(e.target.value));
-  $("settings-sort").addEventListener("change",e=>updateSortMode(e.target.value));
   $("settings-news-order").addEventListener("click",event=>{
     const button=event.target.closest("[data-move]");
     if(button)updateNewsOrder(button.dataset.move,Number(button.dataset.direction));
@@ -1010,7 +951,7 @@ function initializeSettings(){
     if(input)updateSectionVisibility(input.dataset.sectionVisible,input.checked);
   });
   $("settings-reset").addEventListener("click",()=>{
-    setTheme("system");updateMapStyle("road");updateSortMode("important");
+    setTheme("system");updateMapStyle("road");
     readerDensity="comfortable";interestTopics=[];
     try{localStorage.removeItem(DENSITY_KEY);localStorage.removeItem(INTEREST_KEY);}catch{}
     applyReaderDensity();persistInterests();renderInterestChoices();
@@ -1055,11 +996,7 @@ if(window.UutisvahtiPullRefresh){
     indicator:$("pull-refresh-indicator")
   });
 }
-document.querySelector(".header-news-sort").addEventListener("click",event=>{
-  const button=event.target.closest("[data-sort]");
-  if(button)updateSortMode(button.dataset.sort);
-});
-syncHeaderSort();
+
 
 for(const region of ["fi","world"]){
   $("more-"+region).addEventListener("click",()=>{
