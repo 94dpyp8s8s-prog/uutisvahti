@@ -75,14 +75,10 @@ function installAdmin(app,getStats){
   app.use("/admin",denyCache);
   app.get("/admin",requireAdmin,(_req,res)=>{
     const stats=getStats();
-    const date=new Date(stats.since).toLocaleString("fi-FI",{timeZone:"Europe/Helsinki"});
     return res.send(page('<section><h1>Uutisvahti · ylläpito</h1>'+
-      '<p>Olet kirjautunut suojattuun ylläpitonäkymään.</p>'+
-      '<div class="metric"><small>Sivun lataukset tämän palvelinkäynnistyksen jälkeen</small><strong>'+esc(stats.views)+'</strong><small>Alkaen '+esc(date)+' · ei yksilöllisiä kävijöitä</small></div>'+
+      '<p>Kävijöitä ei lasketa eikä seurata.</p>'+
       '<div class="metric"><small>Uutissyötteissä tällä hetkellä</small><strong>'+esc(stats.articles)+'</strong><small>uutisartikkelia</small></div>'+
-      '<div class="metric"><small>Cloudflare Web Analytics</small><strong>Käytössä</strong><small>Pitkän aikavälin kävijätiedot näkyvät yksityisesti Cloudflare-tililläsi.</small></div>'+
-      '<p>Renderin paikallinen laskuri nollautuu, kun palvelin käynnistyy uudelleen. Cloudflaren historia on erillinen.</p>'+
-      '<div class="actions"><a class="action" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Avaa Cloudflare-tilastot</a><a href="/">Takaisin Uutisvahtiin</a></div>'+
+      '<div class="actions"><a href="/">Takaisin Uutisvahtiin</a></div>'+
       '</section><footer>Kirjautuminen tapahtuu selaimen omalla tunnistautumisikkunalla. HTTP Basic -tunnuksia ei välttämättä voi kirjata ulos erillisellä painikkeella: sulje tarvittaessa selainistunto. Käytä vain HTTPS-yhteyttä.</footer>'));
   });
 }
