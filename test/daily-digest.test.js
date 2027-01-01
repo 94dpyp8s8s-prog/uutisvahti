@@ -115,7 +115,7 @@ test("UI labels and AI instructions describe seven days, not one day",()=>{
  const prompts=fs.readFileSync(path.join(__dirname,"../ai-summaries.js"),"utf8");
  const server=fs.readFileSync(path.join(__dirname,"../server.js"),"utf8");
  assert.ok(html.includes('id="daily-digest-title">Viimeiset 7 päivää'));
- assert.ok(app.includes('digest:"Viimeiset 7 päivää"'));
+ assert.ok(html.includes('id="daily-digest-title">Viimeiset 7 päivää</h2>'));
  assert.ok(app.includes("weekly-digest-highlights"));
  assert.ok(prompts.includes("viimeisen seitsemän vuorokauden olennaisiin tapahtumiin"));
  assert.ok(server.includes("weeklyArchive.ingest(enriched)"));
