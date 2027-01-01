@@ -3,133 +3,61 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const vm=require("node:vm");
 const cheerio=require("cheerio");
 const root=path.join(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"public/index.html"),"utf8");
 const app=fs.readFileSync(path.join(root,"public/app.js"),"utf8");
 const css=fs.readFileSync(path.join(root,"public/styles.css"),"utf8");
-function dom(){return cheerio.load(html);}
-function prefs(existing={}){
- const store=new Map(Object.entries(existing));
- const localStorage={
-   getItem:key=>store.has(key)?store.get(key):null,
-   setItem:(key,value)=>store.set(key,String(value)),
-   removeItem:key=>store.delete(key)
- };
- const start=app.indexOf("const defaultNewsOrder="),end=app.indexOf("function applyNewsOrder(){",start);
- assert.ok(start>=0&&end>start,"preference parsing block must exist");
- const context=vm.createContext({localStorage,Set,JSON,Map,NEWS_ORDER_KEY:"uutisvahti-news-order-v1"});
- const js=app.slice(start,end)+"\n;globalThis.testResult={order:newsOrder,hidden:[...hiddenNewsSections]};";
- vm.runInContext(js,context);
- return JSON.parse(JSON.stringify(context.testResult));
-}
-test("news headings have no explanatory eyebrow labels",()=>{
- const $=dom();
- assert.equal($(".eyebrow").length,0);
- assert.deepEqual($("#news-layout > [data-news-section]").map((_i,el)=>$(el).attr("data-news-section")).get(),
+const $=cheerio.load(html);
+
+test("news sections retain simple Kotimaa, Ulkomaat and 7-day editorial flow",()=>{
+ assert.deepEqual($("#news-layout>[data-news-section]").map((_i,e)=>$(e).attr("data-news-section")).get(),
    ["fi","world","digest"]);
- assert.equal($("#daily-digest-title").text().trim(),"Viimeiset 7 päivää");
- assert.equal($("#snapshot-title, [data-news-section=top]").length,0);
+ assert.equal($("#view-news .snapshot, #snapshot-title").length,0);
+ assert.equal($("#settings-news-order, #news-empty-settings").length,0);
+ assert.ok(!app.includes("function applyNewsOrder()"));
+ assert.ok(!app.includes("updateSectionVisibility"));
 });
-test("settings retain RSS editor without a favorites section",()=>{
- const $=dom();
- assert.equal($(".app-tab[data-tab='my']").length,0);
- assert.equal($("#view-my").length,0);
- assert.equal($(".app-tab[data-tab='news']").length,1);
- assert.equal($(".app-tab[data-tab='map']").length,1);
- assert.equal($("#settings-panel #settings-saved-group, #settings-panel #saved-news").length,0);
- assert.equal($("#settings-panel #settings-feeds-group #feed-form").length,1);
- assert.equal($("#settings-panel #settings-feeds-group #custom-feed-list").length,1);
- assert.equal($("#settings-panel #settings-feeds-group #source-list").length,1);
- assert.equal($("#feed-form #feed-url").length,1);
- assert.equal($("#feed-form #feed-name").length,1);
- assert.ok(app.includes("setupFeedEditor();load();"),"RSS editor handlers remain wired");
- assert.ok(!app.includes("refreshSaved();"),"favorites section no longer exists");
+test("footer RSS source controls are present after UUTISVAHTI v1.2 and not in settings",()=>{
+ const footer=$("main footer");
+ const rss=$("#footer-rss");
+ assert.equal(footer.length,1);
+ assert.equal(rss.length,1);
+ assert.ok(footer.text().includes("UUTISVAHTI · v1.2"));
+ assert.equal(footer.next()[0],rss[0],"RSS section follows the existing version footer");
+ assert.equal($("#settings-panel #settings-feeds-group").length,0);
+ assert.equal(rss.find("#settings-feeds-group #feed-form").length,1);
+ assert.equal(rss.find("#custom-feed-list").length,1);
+ assert.equal(rss.find("#source-list").length,1);
+ assert.equal(rss.find("#source-catalog").length,1);
+ for(const id of ["feed-url","feed-name","feed-region","feed-category","feed-location"]){
+  assert.equal($("#footer-rss #"+id).length,1,id);
+ }
+ assert.ok(app.includes("setupFeedEditor();load();"),"RSS editor and handlers remain wired");
+ assert.ok(!app.includes("refreshSaved();"));
+ assert.ok(css.includes(".footer-rss #settings-feeds-group>summary"));
 });
-test("settings have reorder/visibility controls and an all-hidden recovery",()=>{
- const $=dom();
- assert.equal($("#settings-news-order").length,1);
- assert.equal($("#news-empty-settings").length,1);
- assert.ok(css.includes("#news-layout>[hidden]"));
- assert.ok(app.includes("data-section-visible"));
- assert.ok(app.includes("hiddenNewsSections.has(key)"));
- assert.ok(app.includes("updateSectionVisibility(input.dataset.sectionVisible,input.checked)"));
- assert.ok(app.includes("empty.hidden=newsOrder.some(key=>!hiddenNewsSections.has(key))"));
+test("settings only retain appearance, map tiles, reading density and iPhone installation guide",()=>{
+ for(const id of ["theme-choice","settings-map-style","news-density","settings-reset","iphone-home-guide"]){
+  assert.equal($("#settings-panel #"+id).length,1,id);
+ }
+ for(const id of ["settings-discovery","header-filters","news-search","news-topic",
+  "news-country","news-source","quick-topics","news-filter-clear",
+  "interest-choices","settings-news-order","filters","settings-feeds-group"]){
+  assert.equal($("#settings-panel #"+id).length,0,id);
+ }
+ assert.ok(!app.includes('$("interest-choices")'));
+ assert.ok(!app.includes('$("news-search")'));
+ assert.ok(!app.includes('$("settings-news-order")'));
 });
-test("default editorial order presents Finland, world and the weekly summary",()=>{
- assert.deepEqual(prefs().order,["fi","world","digest"]);
- assert.deepEqual(prefs().hidden,[]);
+test("browser title is only Uutisvahti",()=>{
+ assert.equal($("head>title").text().trim(),"Uutisvahti");
 });
-test("old three-section order is migrated while preserving personal ordering",()=>{
- const result=prefs({"uutisvahti-news-order-v1":JSON.stringify(["world","fi","top"])});
- assert.deepEqual(result.order,["world","fi","digest"]);
-});
-test("new four-section order and hidden selections persist through future visits",()=>{
- const result=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["fi","world","digest"]),
-   "uutisvahti-news-hidden-v1":JSON.stringify(["top","world"])
+test("every HTML ID remains unique after moving navigation and RSS",()=>{
+ const ids=new Set();
+ $("[id]").each((_i,node)=>{
+  const id=$(node).attr("id");
+  assert.equal(ids.has(id),false,"duplicate id "+id);
+  ids.add(id);
  });
- assert.deepEqual(result.order,["fi","world","digest"]);
- assert.deepEqual(result.hidden,["world"]);
-});
-test("invalid saved preferences never remove sections or inject arbitrary identifiers",()=>{
- const result=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["digest","digest","fi","world"]),
-   "uutisvahti-news-hidden-v1":JSON.stringify(["top","admin","digest","top"])
- });
- assert.deepEqual(result.order,["fi","world","digest"]);
- assert.deepEqual(result.hidden,["digest"]);
-});
-test("every HTML ID is unique to prevent silent conflicts after moving RSS settings",()=>{
- const $=dom(),seen=new Set(),duplicates=[];
- $("[id]").each((_i,el)=>{
-   const id=$(el).attr("id");
-   if(seen.has(id))duplicates.push(id);
-   seen.add(id);
- });
- assert.deepEqual(duplicates,[]);
-});
-
-test("four-section order no longer adds the removed annual summary",()=>{
- const result=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["fi","digest","world","top"]),
-   "uutisvahti-news-hidden-v1":JSON.stringify(["digest"])
- });
- assert.deepEqual(result.order,["fi","world","digest"]);
- assert.deepEqual(result.hidden,["digest"]);
-});
-
-test("saved layouts remove yearly section and keep weekly digest after regional news",()=>{
- const old=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["digest","year","top","fi","world"])
- });
- assert.deepEqual(old.order,["fi","world","digest"]);
- const custom=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["top","fi","year","digest","world"])
- });
- assert.deepEqual(custom.order,["fi","world","digest"]);
-});
-test("user changes after migration are kept on subsequent loads",()=>{
- const result=prefs({
-   "uutisvahti-news-order-v1":JSON.stringify(["digest","fi","world"]),
-   "uutisvahti-week-after-regions-v1":"1"
- });
- assert.deepEqual(result.order,["digest","fi","world"]);
-});
-
-test("old saved year panel is permanently dropped, including hidden settings",()=>{
- const value=prefs({
-  "uutisvahti-news-order-v1":JSON.stringify(["year","top","fi","world","digest"]),
-  "uutisvahti-news-hidden-v1":JSON.stringify(["year","world"])
- });
- assert.deepEqual(value.order,["fi","world","digest"]);
- assert.deepEqual(value.hidden,["world"]);
-});
-
-test("legacy pinned headlines are excluded from saved layout and visibility",()=>{
- const result=prefs({"uutisvahti-news-order-v1":JSON.stringify(["top","world","fi","digest"]),
-   "uutisvahti-news-hidden-v1":JSON.stringify(["top","fi"])});
- assert.deepEqual(result.order,["world","fi","digest"]);
- assert.deepEqual(result.hidden,["fi"]);
 });

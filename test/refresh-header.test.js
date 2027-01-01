@@ -9,22 +9,25 @@ const root=path.join(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"public/index.html"),"utf8");
 const app=fs.readFileSync(path.join(root,"public/app.js"),"utf8");
 const css=fs.readFileSync(path.join(root,"public/styles.css"),"utf8");
-test("header contains branding only and hidden operational status",()=>{
+test("header keeps branding and three navigation actions with hidden operational status",()=>{
  const $=cheerio.load(html);
  assert.equal($(".header .header-news-sort, #sort-important, #sort-latest").length,0);
  assert.equal($(".header .refresh-group, #refresh").length,0);
  assert.equal($(".header .brand").length,1);
+ assert.equal($(".header .app-tabs .app-tab").length,2);
+ assert.equal($(".header .app-tabs #settings-open").length,1);
  assert.equal($(".header #updated.sr-only").length,1);
  assert.equal($(".header #status.sr-only").length,1);
 });
-test("sticky navigation is offset by measured header height across mobile and standalone",()=>{
- assert.ok(css.includes("--uutisvahti-header-height"));
- assert.ok(css.includes("top:calc(var(--uutisvahti-header-height) + 7px)"));
- assert.ok(css.includes("top:calc(var(--uutisvahti-header-height) + 5px)"));
- assert.ok(css.includes("z-index:1400"));
- assert.ok(css.includes("z-index:1200"));
+test("navigation is sticky in top header, not fixed to phone bottom edge",()=>{
+ const $=cheerio.load(html);
+ assert.equal($("header .app-tabs").length,1);
+ assert.ok(css.includes(".header .app-tabs{"));
+ assert.ok(css.includes("position:static!important;top:auto!important"));
+ assert.ok(css.includes("bottom:auto!important"));
+ assert.ok(css.includes("body{padding-bottom:0!important}"));
+ assert.ok(css.includes("(display-mode:standalone)"));
  assert.ok(app.includes("ResizeObserver(syncStickyNavPosition).observe"));
- assert.ok(app.includes('header.getBoundingClientRect().height'));
 });
 test("pull-to-refresh remains available without the removed header button",()=>{
  assert.ok(app.includes("function refreshNow()"));
