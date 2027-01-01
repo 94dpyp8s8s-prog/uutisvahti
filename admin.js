@@ -3,6 +3,15 @@ const crypto=require("node:crypto");
 
 const REALM='Uutisvahti - yllapito';
 const attempts=new Map();
+const attemptSalt=crypto.randomBytes(32);
+function pruneAttempts(now){
+  const cutoff=now-15*60*1000;
+  for(const [key,times] of attempts){
+    const active=times.filter(t=>t>cutoff);
+    if(active.length)attempts.set(key,active);
+    else attempts.delete(key);
+  }
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function configured(){
@@ -45,13 +54,14 @@ function denyCache(_req,res,next){
 function clientKey(req){
   // Express req.ip uses the connected address by default; this must not trust a
   // user-controlled X-Forwarded-For header without an explicitly configured proxy.
-  return crypto.createHash("sha256").update(req.ip||req.socket?.remoteAddress||"unknown").digest("hex");
+  return crypto.createHmac("sha256",attemptSalt).update(req.ip||req.socket?.remoteAddress||"unknown").digest("hex");
 }
 function requireAdmin(req,res,next){
   if(!configured())return res.status(503).send(page(
     '<section><h1>Ylläpito ei ole vielä käytössä</h1><p>Aseta Renderin Environment-osioon <code>ADMIN_PASSWORD</code>, jossa on vähintään 16 merkkiä.</p></section>'
   ));
   const key=clientKey(req),now=Date.now();
+  pruneAttempts(now);
   const recent=(attempts.get(key)||[]).filter(ts=>ts>now-15*60*1000);
   if(recent.length>=10){
     return res.status(429).send(page('<section><h1>Liikaa kirjautumisyrityksiä</h1><p>Yritä uudelleen myöhemmin.</p></section>'));
@@ -75,14 +85,10 @@ function installAdmin(app,getStats){
   app.use("/admin",denyCache);
   app.get("/admin",requireAdmin,(_req,res)=>{
     const stats=getStats();
-    const date=new Date(stats.since).toLocaleString("fi-FI",{timeZone:"Europe/Helsinki"});
     return res.send(page('<section><h1>Uutisvahti · ylläpito</h1>'+
-      '<p>Olet kirjautunut suojattuun ylläpitonäkymään.</p>'+
-      '<div class="metric"><small>Sivun lataukset tämän palvelinkäynnistyksen jälkeen</small><strong>'+esc(stats.views)+'</strong><small>Alkaen '+esc(date)+' · ei yksilöllisiä kävijöitä</small></div>'+
+      '<p>Kävijöitä ei lasketa eikä seurata.</p>'+
       '<div class="metric"><small>Uutissyötteissä tällä hetkellä</small><strong>'+esc(stats.articles)+'</strong><small>uutisartikkelia</small></div>'+
-      '<div class="metric"><small>Cloudflare Web Analytics</small><strong>Käytössä</strong><small>Pitkän aikavälin kävijätiedot näkyvät yksityisesti Cloudflare-tililläsi.</small></div>'+
-      '<p>Renderin paikallinen laskuri nollautuu, kun palvelin käynnistyy uudelleen. Cloudflaren historia on erillinen.</p>'+
-      '<div class="actions"><a class="action" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Avaa Cloudflare-tilastot</a><a href="/">Takaisin Uutisvahtiin</a></div>'+
+      '<div class="actions"><a href="/">Takaisin Uutisvahtiin</a></div>'+
       '</section><footer>Kirjautuminen tapahtuu selaimen omalla tunnistautumisikkunalla. HTTP Basic -tunnuksia ei välttämättä voi kirjata ulos erillisellä painikkeella: sulje tarvittaessa selainistunto. Käytä vain HTTPS-yhteyttä.</footer>'));
   });
 }

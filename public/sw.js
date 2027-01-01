@@ -1,9 +1,9 @@
 /* Uutisvahti: offline app shell and saved-summary reading.
  * Live RSS/API responses are never cached here. */
-const CACHE="uutisvahti-shell-v1.4.19";
+const CACHE="uutisvahti-shell-v1.4.20";
 const CORE=[
   "/","/offline.html","/styles.css","/app.js","/briefing-time.js",
-  "/pull-refresh.js","/news-experience.js",
+  "/pull-refresh.js","/news-experience.js","/theme-boot.js",
   "/icons/uutisvahti-192-v2.png","/icons/uutisvahti-512-v2.png","/icons/uutisvahti-180-v2.png"
 ];
 self.addEventListener("install",event=>{

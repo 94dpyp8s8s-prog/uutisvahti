@@ -233,7 +233,9 @@ function refreshDigestWhenReady(){
   },12000);
 }
 
+let externalImagesEnabled=false;
 function newsImage(item){
+  if(!externalImagesEnabled)return "";
   const value=String(item?.image||"");
   if(!/^https:\/\/[^/<>\s"'`]+/i.test(value))return "";
   try{
@@ -571,6 +573,44 @@ function categoryOf(item){
 function categoryLabel(id){return categories.find(c=>c.id===id)?.label||"Muut";}
 function visibleNews(){return activeCategory==="all"?allNewsForMap:allNewsForMap.filter(x=>categoryOf(x)===activeCategory);}
 let mapLayers, baseLayer, markers = new Map();
+let externalMapEnabled=false;
+let mapLibraryPending=null;
+async function enableExternalMap(){
+  if(externalMapEnabled)return;
+  if(mapLibraryPending)return mapLibraryPending;
+  mapLibraryPending=(async()=>{
+    const button=$("privacy-load-map");button.disabled=true;button.textContent="Ladataan karttaa…";
+    try{
+      const css=document.createElement("link");
+      css.rel="stylesheet";
+      css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      css.integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+      css.crossOrigin="anonymous";
+      document.head.append(css);
+      await new Promise((resolve,reject)=>{
+        if(window.L){resolve();return;}
+        const script=document.createElement("script");
+        script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+        script.integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+        script.crossOrigin="anonymous";
+        script.onload=resolve;
+        script.onerror=()=>reject(Error("Karttakirjaston lataus epäonnistui"));
+        document.head.append(script);
+      });
+      externalMapEnabled=true;
+      $("map-privacy-gate").hidden=true;
+      $("news-map").hidden=false;
+      renderMap(allNewsForMap);
+      if(newsMap)setTimeout(()=>newsMap.invalidateSize(),100);
+    }catch(error){
+      $("map-note").hidden=false;
+      $("map-note").textContent="Kartan lataaminen epäonnistui. Voit yrittää uudelleen.";
+      button.disabled=false;button.textContent="Yritä uudelleen";
+    }finally{mapLibraryPending=null;}
+  })();
+  return mapLibraryPending;
+}
+
 const MAP_STYLE_KEY="uutisvahti-map-style-v1",MAP_PINS_KEY="uutisvahti-map-pins-v1";
 function mapPref(key,fallback){try{return localStorage.getItem(key)||fallback;}catch{return fallback;}}
 let mapStyle=mapPref(MAP_STYLE_KEY,"road");
@@ -642,6 +682,7 @@ function selectCityNews(cityKey){
 }
 function renderMap(items){
   allNewsForMap=items||[];
+  if(!externalMapEnabled)return;
   if(!window.L){$("map-note").textContent="Karttakirjastoa ei saatu ladattua.";return;}
   const firstRender=!newsMap;
   if(firstRender){
@@ -853,6 +894,21 @@ document.querySelector("#news-layout").addEventListener("click",event=>{
   if(button)setSectionSort(button.dataset.sectionSort,button.dataset.order);
 });
 syncSectionSorts();
+$("privacy-enable-images").addEventListener("click",()=>{
+  externalImagesEnabled=!externalImagesEnabled;
+  const button=$("privacy-enable-images");
+  button.setAttribute("aria-pressed",String(externalImagesEnabled));
+  button.textContent=externalImagesEnabled?"Piilota ulkoiset kuvat":"Näytä ulkoiset kuvat";
+  renderCurrent();
+});
+$("privacy-load-map").addEventListener("click",enableExternalMap);
+$("privacy-clear-data").addEventListener("click",()=>{
+  if(!window.confirm("Poistetaanko kaikki Uutisvahdin tähän selaimeen tallentamat asetukset, lähteet ja luetut uutiset?"))return;
+  try{
+    for(const key of Object.keys(localStorage))if(key.startsWith("uutisvahti-"))localStorage.removeItem(key);
+  }catch{}
+  window.location.reload();
+});
 // The news still refresh automatically every five minutes; pull-to-refresh
 // remains available on touch devices without taking space in the header.
 let manualRefreshPromise=null;
