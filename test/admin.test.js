@@ -55,13 +55,13 @@ test("unauthenticated admin requires browser Basic authentication",()=>{
   assert.match(response.headers["WWW-Authenticate"],/^Basic realm=/);
   assert.doesNotMatch(response.html,/Sivun lataukset tämän palvelinkäynnistyksen jälkeen/);
 });
-test("correct Render password opens the real statistics page without cookies",()=>{
+test("correct Render password opens administration without visitor tracking",()=>{
   const send=appHarness();
   const response=send(auth("admin","integration-test-password-abcdef"));
   assert.equal(response.statusCode,200);
   assert.match(response.html,/Uutisvahti · ylläpito/);
-  assert.match(response.html,/Sivun lataukset tämän palvelinkäynnistyksen jälkeen/);
-  assert.match(response.html,/Cloudflare Web Analytics/);
+  assert.match(response.html,/Kävijöitä ei lasketa eikä seurata/);
+  assert.doesNotMatch(response.html,/Cloudflare Web Analytics|Sivun lataukset/);
 });
 test("incorrect password or username is rejected",()=>{
   const send=appHarness();
