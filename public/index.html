@@ -23,10 +23,6 @@
   <header class="shell header">
     <a class="brand" href="/" aria-label="Uutisvahti etusivu"><img class="brand-mark" src="/icons/uutisvahti-logo.svg" alt="" width="34" height="34"><span>Uutisvahti</span></a>
     <div class="header-actions">
-      <div class="header-news-sort" role="group" aria-label="Uutisten järjestys">
-        <button id="sort-important" type="button" class="header-sort-option is-active" data-sort="important" aria-pressed="true">Tärkeimmät</button>
-        <button id="sort-latest" type="button" class="header-sort-option" data-sort="latest" aria-pressed="false">Uusimmat</button>
-      </div>
       <span id="updated" class="sr-only" role="status" aria-live="polite"></span>
       <span id="status" class="sr-only" role="status" aria-live="polite">Haetaan uutisia…</span>
     </div>
@@ -44,11 +40,6 @@
     <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
     <div class="editorial-columns">
     <div id="news-layout" class="news-layout">
-    <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
-      <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
-      
-      <div id="top" class="top-list briefing-list"><div class="loading">Kootaan tilannekuvaa…</div></div>
-    </section>
     <section class="news-section" data-news-section="fi">
       <div class="section-head"><div><h2>Suomen uutiset</h2></div><span id="fi-count" class="counter">5 UUTISTA</span></div>
       <div id="fi" class="news-list"><div class="loading">Haetaan kotimaan uutisia…</div></div>
@@ -205,13 +196,8 @@
       </select>
       <p class="settings-help">Tiiviissä tilassa näkyy enemmän otsikoita. Väljässä tilassa uutistiivistelmille jää enemmän tilaa.</p>
       <h3 class="settings-label" id="interests-heading">Kiinnostuksen kohteet</h3>
-      <p class="settings-help">Valitse aiheet, joita nostetaan ylemmäs omissa uutislistoissasi. Yhteinen Juuri nyt tärkeintä säilyy muuttumattomana.</p>
+      <p class="settings-help">Valitse aiheet, jotka haluat nähdä uutisvirrassa ylempänä.</p>
       <div id="interest-choices" class="interest-choices" aria-labelledby="interests-heading"></div>
-      <label class="settings-label" for="settings-sort">Uutisten järjestys</label>
-      <select id="settings-sort" class="settings-select">
-        <option value="important">Tärkeimmät ensin</option>
-        <option value="latest">Viimeisimmät ensin</option>
-      </select>
       <h3 class="settings-label" id="section-order-heading">Etusivun osiot</h3>
       <p class="settings-help">Piilota osio poistamalla valinta. Vaihda järjestystä nuolilla.</p>
       <div id="settings-news-order" class="settings-news-order" aria-labelledby="section-order-heading"></div>
