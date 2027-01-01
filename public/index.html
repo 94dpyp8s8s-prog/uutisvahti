@@ -42,6 +42,7 @@
     </nav>
     <section id="view-news" class="view-panel" aria-label="Uutiset">
     <p id="news-filter-count" class="discovery-count" aria-live="polite"></p>
+    <div class="editorial-columns">
     <div id="news-layout" class="news-layout">
     <section class="snapshot" data-news-section="top" aria-labelledby="snapshot-title">
       <div class="section-head"><div><h2 id="snapshot-title">Juuri nyt tärkeintä</h2></div><span id="briefing-count" class="counter">PÄIVITETÄÄN</span></div>
@@ -70,6 +71,17 @@
           Viikon tärkeimmät tapahtumat.
         </div>
       </section>
+    </div>
+      <aside class="editorial-sidebar" aria-label="Uutislistat">
+        <section class="sidebar-module" aria-labelledby="sidebar-important-title">
+          <div class="sidebar-heading"><h2 id="sidebar-important-title">Tärkeimmät</h2><span class="sidebar-heading-mark" aria-hidden="true">●</span></div>
+          <ol id="sidebar-important" class="sidebar-news-list"><li class="sidebar-placeholder">Haetaan uutisia…</li></ol>
+        </section>
+        <section class="sidebar-module" aria-labelledby="sidebar-latest-title">
+          <div class="sidebar-heading"><h2 id="sidebar-latest-title">Uusimmat</h2><span class="sidebar-heading-mark" aria-hidden="true">●</span></div>
+          <ol id="sidebar-latest" class="sidebar-news-list"><li class="sidebar-placeholder">Haetaan uutisia…</li></ol>
+        </section>
+      </aside>
     </div>
     <div id="news-empty" class="news-empty" hidden>
       <p>Kaikki uutisosiot on piilotettu.</p>
