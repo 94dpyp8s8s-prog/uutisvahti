@@ -25,28 +25,18 @@ test("new badge applies only when previously visited and article was published l
  assert.ok(app.includes('has-new'));
  assert.ok(app.includes('node.classList.remove("has-new")'));
 });
-test("search filters headlines, descriptions, places, source, topic and region",()=>{
+test("old headline matching helper remains available without exposing search controls",()=>{
  const a=news("Suomen talouspäätös",{places:[{name:"Helsinki"}]});
- const cat=x=>x.category;
- assert.equal(ui.matchesStory(a,{query:"talous helsinki",topic:"economy",country:"fi",source:"Yle"},cat),true);
- assert.equal(ui.matchesStory(a,{query:"turvallisuus"},cat),false);
- assert.equal(ui.matchesStory(a,{topic:"politics"},cat),false);
- assert.equal(ui.matchesStory(a,{country:"world"},cat),false);
- assert.equal(ui.matchesStory(a,{source:"BBC"},cat),false);
- assert.equal($("#news-search").length,1);
- assert.equal($("#news-topic").length,1);
- assert.equal($("#news-country").length,1);
- assert.equal($("#news-source").length,1);
+ assert.equal(ui.matchesStory(a,{query:"talous helsinki",topic:"economy",country:"fi",source:"Yle"},
+   x=>x.category),true);
+ assert.equal($("#settings-panel #news-search, #settings-panel #header-filters").length,0);
+ assert.ok(!app.includes('$("news-search")'));
 });
-test("personal interests prioritize news but do not modify shared briefing",()=>{
- const items=[news("Politiikan uutinen",{category:"politics"}),news("Talouden uutinen",{category:"economy"})];
- const prioritized=ui.sortForInterests(items,["economy"],x=>x.category,()=>0);
- assert.equal(prioritized[0].category,"economy");
+test("interest setting is removed without altering the news stream",()=>{
+ assert.equal($("#interest-choices, #interests-heading").length,0);
  assert.ok(app.includes("filteredFi=filterArticles(fi)"));
  assert.ok(app.includes("filteredWorld=filterArticles(world)"));
- assert.ok(!app.includes('$("top").innerHTML'));
- assert.equal($("#view-news .snapshot").length,0);
- assert.equal($("#interest-choices").length,1);
+ assert.ok(!app.includes("sortForInterests(filtered,interestTopics"));
 });
 test("event timeline matches strong headline overlap and orders chronologically",()=>{
  const earlier=news("Hallitus hyväksyi uuden talouspaketin",{
@@ -102,7 +92,7 @@ test("illustrated iPhone home-screen instructions appear in settings with access
 });
 test("news, map, RSS and weekly digest survive removing top section and favorites",()=>{
  for(const id of ["view-news","view-map","news-map","feed-form",
-  "daily-digest","settings-news-order","sidebar-important","sidebar-latest","settings-panel"])
+  "daily-digest","footer-rss","sidebar-important","sidebar-latest","settings-panel"])
  assert.equal($("#"+id).length,1,id);
  assert.ok(app.includes("window.UutisvahtiPullRefresh.installPullRefresh"));
  assert.ok(html.includes('src="/briefing-time.js'));
@@ -111,19 +101,11 @@ test("news, map, RSS and weekly digest survive removing top section and favorite
 });
 
 
-test("homepage quick topic chips use the same topic filter as advanced search",()=>{
- const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
- const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
- const css=fs.readFileSync(path.join(__dirname,"../public/styles.css"),"utf8");
+test("search, topic chips and filtering were removed from the frontend",()=>{
  const $=cheerio.load(html);
- const chips=$("#quick-topics [data-quick-topic]");
- assert.deepEqual(chips.map((_i,node)=>$(node).attr("data-quick-topic")).get(),
-   ["all","politics","economy","security","technology"]);
- assert.ok(app.includes('selectedTopic=topic;'));
- assert.ok(app.includes('$("news-topic").value=topic;'));
- assert.ok(app.includes("syncQuickTopics();"));
- assert.ok(app.includes('button.setAttribute("aria-pressed",String(active))'));
- assert.ok(css.includes(".quick-topic.is-active"));
+ assert.equal($("#quick-topics, #header-filters, #news-search, #news-topic, #news-country, #news-source").length,0);
+ assert.ok(!app.includes('syncNewsFilters()'));
+ assert.ok(!app.includes('syncQuickTopics()'));
 });
 test("weekly overview prioritizes nine sourced headlines with optional expandable AI summary",()=>{
  const app=fs.readFileSync(path.join(__dirname,"../public/app.js"),"utf8");
@@ -133,9 +115,9 @@ test("weekly overview prioritizes nine sourced headlines with optional expandabl
 });
 
 
-test("Uutiset, Kartta and Asetukset are persistent three-item bottom navigation",()=>{
+test("Uutiset, Kartta and Asetukset are top-right navigation on desktop and PWA",()=>{
  const $=cheerio.load(html);
- const nav=$("nav.app-tabs");
+ const nav=$("header .header-actions>nav.app-tabs");
  assert.equal(nav.length,1);
  assert.deepEqual(nav.children("button").map((_i,b)=>$(b).text().trim()).get(),
    ["Uutiset","Kartta","Asetukset"]);
@@ -143,31 +125,23 @@ test("Uutiset, Kartta and Asetukset are persistent three-item bottom navigation"
  assert.equal(nav.find("[data-tab=map][aria-controls=view-map]").length,1);
  assert.equal(nav.find("#settings-open[aria-controls=settings-panel]").length,1);
  assert.equal(nav.find("svg.tab-symbol").length,3);
- assert.ok(css.includes("position:fixed!important;top:auto!important"));
- assert.ok(css.includes("env(safe-area-inset-bottom)"));
- assert.ok(css.includes(".app-tabs>.settings-open.active"));
- assert.ok(css.includes(".settings-panel{z-index:1999"));
- assert.ok(app.includes("if(!$(\"settings-panel\").hidden)setSettingsOpen(false,false)"));
+ assert.ok(css.includes(".header .app-tabs{"));
+ assert.ok(css.includes("position:static!important;top:auto!important"));
+ assert.ok(css.includes("@media(max-width:530px)"));
+ assert.ok(css.includes("(display-mode:standalone)"));
+ assert.ok(css.includes("flex:1 1 0!important"));
  assert.ok(app.includes('settingsButton.classList.toggle("active",open)'));
+ assert.ok(app.includes("if(!$(\"settings-panel\").hidden)setSettingsOpen(false,false)"));
 });
-test("all search and filtering belongs to settings, not the news or map toolbar",()=>{
+test("filters and search are absent from Settings and from the news toolbar",()=>{
  const $=cheerio.load(html);
- assert.equal($("header #news-search, header #header-filters, header #sort-order").length,0);
- assert.equal($("header #refresh, header .refresh-group").length,0);
- assert.equal($("header .header-news-sort, header .header-sort-option").length,0);
- assert.equal($("#settings-panel #news-search").length,1);
- assert.equal($("#settings-panel #header-filters[open]").length,1);
- for(const id of ["news-topic","news-country","news-source","quick-topics","news-filter-clear","filters"])
-   assert.equal($("#settings-panel #"+id).length,1,id);
- assert.equal($("#view-news #news-search, #view-map #filters").length,0);
- assert.equal($("#settings-panel .settings-search-filters .header-filter-fields label").length,3);
- assert.ok(css.includes(".settings-panel .settings-search-filters .header-filter-panel"));
- assert.ok(css.includes(".settings-map-topic-filters .filters"));
- assert.equal($("[id=news-search]").length,1);
+ for(const id of ["news-search","news-topic","news-country","news-source","quick-topics",
+   "news-filter-clear","header-filters","settings-news-order","interest-choices","filters"]){
+   assert.equal($("#"+id).length,0,id);
+ }
+ assert.equal($(".header-news-sort, #sort-important, #sort-latest").length,0);
  assert.ok(!app.includes('$("sort-order")'));
- assert.ok(!app.includes('header-filter-backdrop").addEventListener'));
 });
-
 test("AI prose starts with news rather than source-processing introductions",()=>{
  const helper=app.match(/function directNewsText\(value\)\{[\s\S]*?\n\}/);
  assert.ok(helper,"direct-news display helper must exist");
