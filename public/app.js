@@ -268,6 +268,39 @@ function refreshDigestWhenReady(){
   },12000);
 }
 
+function newsImage(item){
+  const value=String(item?.image||"");
+  if(!/^https:\/\/[^/<>\s"'`]+/i.test(value))return "";
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:"||!url.hostname.includes(".")||url.username||url.password)return "";
+    return '<span class="news-media"><img class="news-card-image" src="'+esc(url.href)+'" '+
+      'alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>';
+  }catch{return "";}
+}
+function renderSidebar(){
+  if(!currentData)return;
+  // Both rankings are independent of the selected main feed order.
+  const source=[...new Map([...currentData.fi,...currentData.world].map(item=>[articleKey(item),item])).values()]
+    .filter(item=>EXPERIENCE.matchesStory(item,{
+      query:activeSearch,topic:selectedTopic,country:selectedCountry,source:selectedSource
+    },categoryOf));
+  const important=source.slice().sort((a,b)=>(b.importance||0)-(a.importance||0)||
+    newsTimestamp(b)-newsTimestamp(a)).slice(0,7);
+  const latest=source.slice().sort((a,b)=>newsTimestamp(b)-newsTimestamp(a)).slice(0,10);
+  const draw=(id,items)=>{$(id).innerHTML=items.length?items.map((item,index)=>
+    '<li><span class="sidebar-rank">'+(id==="sidebar-important"?index+1:esc(age(item.date)))+'</span>'+
+    '<div class="sidebar-story"><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+
+    esc(item.title)+'</a><small>'+esc(item.source)+'</small></div></li>').join("")
+    :'<li class="sidebar-placeholder">Ei uutisia valituilla rajauksilla.</li>';};
+  draw("sidebar-important",important);
+  draw("sidebar-latest",latest);
+}
+document.addEventListener("error",event=>{
+  if(event.target?.matches?.("img.news-card-image"))
+    event.target.closest(".news-media")?.remove();
+},true);
+
 function renderCurrent(){
   if(!currentData)return;
   const {fi,world,top}=currentData;
@@ -306,6 +339,7 @@ function renderCurrent(){
     :'<div class="empty">'+(briefingStatus?.state==="feed_error"?"RSS-uutisten haku ei onnistunut. Päivitä sivu hetken kuluttua.":briefingStatus?.recent24h===0?"Viimeisen 24 tunnin uutisia ei ole saatavilla käytetyistä lähteistä.":"Tilannekuvan muodostus on kesken.")+'</div>';
   renderList("fi",visibleFi);
   renderList("world",visibleWorld);
+  renderSidebar();
   const fiButton=$("more-fi"),worldButton=$("more-world");
   fiButton.hidden=filteredFi.length<=visibleCounts.fi;
   worldButton.hidden=filteredWorld.length<=visibleCounts.world;
@@ -565,6 +599,7 @@ function card(item,index,plainNumber=false){
     <div class="number">${plainNumber?index+1:String(index+1).padStart(2,"0")}</div>
     <details class="news-details" data-article-key="${esc(key)}"${expanded}>
       <summary class="news-toggle">
+        ${newsImage(item)}
         <span class="news-title"><span class="article-dot" style="background:${articleColor(item)}" aria-hidden="true"></span> ${esc(item.title)}</span>
         <span class="news-open-action"><span class="news-open-label">Lue</span><span class="news-close-label">Sulje</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
       </summary>
