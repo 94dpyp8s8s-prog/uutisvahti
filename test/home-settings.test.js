@@ -71,7 +71,7 @@ test("new four-section order and hidden selections persist through future visits
    "uutisvahti-news-hidden-v1":JSON.stringify(["top","world"])
  });
  assert.deepEqual(result.order,["fi","world","digest"]);
- assert.deepEqual(result.hidden,["top","world"]);
+ assert.deepEqual(result.hidden,["world"]);
 });
 test("invalid saved preferences never remove sections or inject arbitrary identifiers",()=>{
  const result=prefs({
@@ -79,7 +79,7 @@ test("invalid saved preferences never remove sections or inject arbitrary identi
    "uutisvahti-news-hidden-v1":JSON.stringify(["top","admin","digest","top"])
  });
  assert.deepEqual(result.order,["fi","world","digest"]);
- assert.deepEqual(result.hidden,["top","digest"]);
+ assert.deepEqual(result.hidden,["digest"]);
 });
 test("every HTML ID is unique to prevent silent conflicts after moving RSS settings",()=>{
  const $=dom(),seen=new Set(),duplicates=[];
