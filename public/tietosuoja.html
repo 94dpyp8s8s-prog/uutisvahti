@@ -1,24 +1,54 @@
 <!doctype html>
 <html lang="fi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#12664e">
-  <title>Tietosuoja – Uutisvahti</title>
-  <style>body{font:16px/1.65 system-ui,-apple-system,sans-serif;background:#f7faf8;color:#183025;margin:0}main{max-width:740px;margin:35px auto;padding:24px}h1{font-size:30px}h2{font-size:20px;margin-top:27px}a{color:#12664e}p,li{max-width:70ch}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#ffffff">
+<title>Tietosuoja – Uutisvahti</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}
+body{margin:0;background:#f7f8fa;color:#19212a;font:16px/1.65 system-ui,-apple-system,sans-serif}
+main{max-width:820px;margin:28px auto;padding:26px;background:#fff;border:1px solid #e1e4e8;border-radius:10px}
+h1{font-size:30px;letter-spacing:-.7px}h2{font-size:20px;margin-top:30px}h3{font-size:16px}
+a{color:#145c94}li{margin:6px 0}.notice{border-left:4px solid #a95014;padding:10px 15px;background:#fff4ea}
+small{color:#616d75}@media(max-width:700px){main{margin:0;padding:20px 17px;border:0;border-radius:0}}
+@media(prefers-color-scheme:dark){body{background:#101010;color:#f5f5f5}main{background:#191919;border-color:#393939}.notice{background:#3a261c}a{color:#92c8fb}}
+</style>
 </head>
 <body><main>
-  <p><a href="/">← Takaisin Uutisvahtiin</a></p>
-  <h1>Tietosuoja</h1>
-  <p>Uutisvahti näyttää julkisista RSS-syötteistä koottuja uutisotsikoita ja linkkejä alkuperäisiin julkaisuihin.</p>
-  <h2>Kävijäanalytiikka</h2>
-  <p>Kun Cloudflare Web Analytics on otettu käyttöön, sivusto käyttää Cloudflaren suorituskyky- ja kävijäanalytiikkaa. Sen avulla ylläpitäjä seuraa esimerkiksi sivun latauskertoja, sivuston käyttöä ja suorituskykyä. Tilastot eivät näy julkisella sivulla. Palvelua ylläpitää Cloudflare, Inc.</p>
-  <p>Lisätietoja analytiikasta: <a href="https://www.cloudflare.com/web-analytics/" target="_blank" rel="noopener noreferrer">Cloudflare Web Analytics</a> ja <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflaren tietosuojakäytäntö</a>.</p>
-  <h2>Paikalliset asetukset</h2>
-  <p>Uutisvahti tallentaa käyttäjän oman selaimen muistiin esimerkiksi uutislähteiden valinnat, kirjanmerkit, luetut uutiset sekä kartan asetukset. Näitä tietoja ei käytetä käyttäjätilin muodostamiseen eivätkä ne synkronoidu laitteiden välillä.</p>
-  <h2>Ulkopuoliset palvelut</h2>
-  <p>Karttatasot haetaan ulkopuolisilta karttapalveluntarjoajilta. Uutisen AI-tiivistelmä voidaan muodostaa OpenAI-palvelulla vain silloin, kun käyttäjä avaa uutisen ja ominaisuus on käytössä. Avoimen uutislinkin valitseminen siirtää käyttäjän alkuperäisen julkaisijan sivulle.</p>
-  <h2>Huomautus</h2>
-  <p>Tämä on seloste Uutisvahdin teknisistä toiminnoista. Sivuston ylläpitäjän tulee täydentää ennen laajempaa julkaisua tarvittavat rekisterinpitäjän yhteystiedot ja muut soveltuvan tietosuojalainsäädännön edellyttämät tiedot.</p>
+<p><a href="/">← Takaisin Uutisvahtiin</a></p>
+<h1>Tietosuoja ja yksityisyys</h1>
+<p><small>Päivitetty 1.1.2027</small></p>
+<p>Uutisvahti näyttää julkisista RSS-syötteistä koottuja uutisia. Palvelua voi käyttää ilman käyttäjätiliä. Sivustossa ei käytetä mainos- tai analytiikkaseurantaa eikä yksilöllisiä kävijätunnisteita. Emme luo kävijäprofiileja emmekä myy kävijätietoja.</p>
+<div class="notice"><strong>Rekisterinpitäjän tiedot on vielä vahvistettava.</strong> Sivuston ylläpitäjän on lisättävä tähän rekisterinpitäjän nimi tai yritys ja toimiva tietosuojan yhteyssähköposti ennen julkisen palvelun lopullista tietosuojavahvistusta. Tekninen minimointi ei poista tätä lakisääteistä velvollisuutta.</div>
+<h2>1. Rekisterinpitäjä ja yhteystiedot</h2>
+<p><strong>Rekisterinpitäjä:</strong> [YLLÄPITÄJÄN TAI YRITYKSEN NIMI – täydennettävä]<br>
+<strong>Tietosuojan yhteysosoite:</strong> [TOIMIVA SÄHKÖPOSTIOSOITE – täydennettävä]</p>
+<h2>2. Mitä tietoja käsitellään ja miksi?</h2>
+<ul>
+<li><strong>Sivun lataaminen:</strong> palvelin ja sen infrastruktuuripalvelu (Render) saavat HTTP-yhteyden tekniset tiedot, kuten IP-osoitteen, pyynnön ajankohdan ja selaimen tietoja. Näitä tarvitaan verkkopalvelun välittämiseen, virheiden selvittämiseen ja väärinkäytön estämiseen. Uutisvahdin oma sovelluskoodi ei ylläpidä kävijäkohtaisia lokitietoja tai sivulatauslaskuria. Infrastruktuuripalveluntarjoajalla voi olla omia teknisiä lokeja.</li>
+<li><strong>Väärinkäytön esto:</strong> omien RSS-syötteiden ja uutistiivistelmien pyyntöjä rajoitetaan palvelimella tilapäisillä, käynnistyskohtaisella satunnaisella salaisuudella muodostetuilla IP-osoitteen tiivisteillä. Näitä pidetään vain palvelimen muistissa eikä niitä tallenneta pysyväksi käyttäjärekisteriksi.</li>
+<li><strong>Omassa selaimessa tallennettavat tiedot:</strong> uutisten lukumerkinnät, viime käynti, ulkoasu ja lukutilan valinnat, kotimaan/ulkomaan/viikkokoosteen järjestys, karttavalinnat sekä valitut ja käyttäjän lisäämät RSS-lähteet. Tiedot ovat selaimen paikallisessa tallennustilassa eivätkä synkronoidu käyttäjätilille. Sivusto käyttää myös PWA-välimuistia sovellusresurssien offline-käyttöön.</li>
+<li><strong>Julkiset uutistiedot:</strong> RSS-julkaisijoiden ilmoittamat artikkelit voivat sisältää uutisissa mainittujen henkilöiden tietoja. Sivusto näyttää uutisia ja niiden julkaisulinkkejä, eikä rakenna käyttäjistä henkilöprofiileja.</li>
+</ul>
+<h2>3. Käsittelyn oikeusperuste</h2>
+<p>Palvelun teknisen toiminnan, tietoturvan ja väärinkäytön ehkäisemisen perusteena on rekisterinpitäjän oikeutettu etu (yleisen tietosuoja-asetuksen 6 artiklan 1 kohdan f alakohta), kun henkilötietoja on välttämätöntä käsitellä. Käyttäjän omaan nimenomaiseen toimintoon perustuvat selaimen asetukset tarvitaan hänen pyytämänsä ominaisuuden toteuttamiseksi. Kartta ja ulkoiset kuvat ovat pois päältä, kunnes käyttäjä itse hyväksyy niiden lataamisen kuluvalla sivukäynnillä.</p>
+<h2>4. Ulkopuoliset yhteydet ja palveluntarjoajat</h2>
+<ul>
+<li><strong>Render:</strong> sivuston isännöinti ja tekninen liikenteen välitys; palveluntarjoajan infrastruktuuri voi käsitellä IP-osoitteita ja lokeja.</li>
+<li><strong>Ulkoiset uutiskuvat:</strong> ei lataudu automaattisesti. Käyttäjän valitessa ”Näytä ulkoiset kuvat” selain hakee julkaistun RSS-kuvan suoraan julkaisijan kuvapalvelimelta. Tälle palvelimelle välittyy yhteyden teknisiä tietoja, kuten IP-osoite. Valinta ei jää pysyvästi voimaan.</li>
+<li><strong>Kartta:</strong> ei lataudu automaattisesti. Käyttäjän painaessa ”Lataa ulkoinen kartta” selain hakee Leaflet-kirjaston unpkg-palvelusta sekä valitun karttapohjan karttatiilet OpenStreetMap-, OpenTopoMap- tai Esri-palvelusta. Nämä voivat nähdä IP-osoitteen ja karttapyynnöt. Sivusto ei pyydä käyttäjän laitteen sijaintia. Valinta on vain kyseistä sivukäyntiä varten.</li>
+<li><strong>OpenAI:</strong> jos AI-tiivistelmät ovat palvelimella käytössä, palvelin voi lähettää julkista uutistekstiä OpenAI API -palveluun. Kävijän IP-osoitetta, selaimen yksilöllistä tunnistetta tai lukuhistoriaa ei sisällytetä AI-pyynnön sisältöön. OpenAI API:n pyynnöissä käytetään store:false-asetusta. OpenAI voi kuitenkin säilyttää väärinkäytön valvonnan tietoja oletusarvoisesti enintään 30 päivää ja sovellettavien poikkeusten mukaisesti pidempään; katso <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI:n ajantasaiset API-tietokäytännöt</a>.</li>
+<li><strong>Ulkoiset uutislinkit:</strong> alkuperäiseen julkaisuun siirrytään käyttäjän omasta valinnasta. Julkaisijan omat tietosuojakäytännöt koskevat tätä palvelua.</li>
+</ul>
+<p>Uutisvahdin sivukoodissa ei ole Cloudflare Web Analytics -kävijäseurantaa, mainospikseleitä eikä kolmansien osapuolten analytiikkascriptejä.</p>
+<h2>5. Säilytys ja tietojen poistaminen</h2>
+<p>Selaimen omat asetukset ja lukumerkinnät säilyvät kunnes käyttäjä poistaa ne tai selaimen tiedot tyhjennetään. Etusivun alalaidan ”Poista omat selaintiedot” tyhjentää Uutisvahdin paikalliset valinnat ja merkinnät. Palvelimella olevat lyhytaikaiset väärinkäytön eston tiivisteet katoavat uudelleenkäynnistyksessä; viimeaikaisten pyyntöjen aikaleimoja käytetään vain minuuttikohtaisen rajoituksen toteutukseen. Uutisartikkelien ja AI-yhteenvetojen väliaikaiset palvelinvälimuistit eivät ole käyttäjäkohtaisia. Infrastruktuuripalveluntarjoajien lokien tarkat säilytysajat on vahvistettava palveluntarjoajan asetuksista ja sopimuksista.</p>
+<h2>6. Tietojen luovutukset ja kansainväliset siirrot</h2>
+<p>Isännöinti-, kartta-, kuva- ja AI-palveluntarjoajat voivat sijaita EU:n tai ETA:n ulkopuolella tai käsitellä tietoja niiden ulkopuolella. Ylläpitäjän tulee varmistaa sovellettavat tietojenkäsittelysopimukset, mahdolliset siirtoperusteet ja käytössä olevat palvelualueet. Pelkkä tämä seloste ei korvaa sopimus- ja siirtotarkistusta.</p>
+<h2>7. Oikeutesi</h2>
+<p>Kun henkilötietojen käsittelyyn sovelletaan GDPR:ää, sinulla voi olla oikeus saada tietoa käsittelystä, pyytää pääsyä tietoihin, oikaisua tai poistamista, rajoittaa käsittelyä sekä vastustaa oikeutettuun etuun perustuvaa käsittelyä. Oikeudet määräytyvät käsittelyn ja sovellettavien edellytysten mukaan. Voit tehdä tietosuojaa koskevan pyynnön yllä mainittuun yhteysosoitteeseen sen vahvistamisen jälkeen. Voit myös tehdä valituksen <a href="https://tietosuoja.fi/" target="_blank" rel="noopener noreferrer">tietosuojavaltuutetun toimistolle</a>.</p>
+<h2>8. Turvallisuus</h2>
+<p>Sivustolla käytetään HTTPS-yhteyttä, rajattuja API-pyyntöjä ja selaimen tietoturvaotsakkeita. Ylläpidon kirjautuminen on salasanasuojattu eikä käytä käyttäjäseurantaevästeitä. Mikään verkkopalvelu ei kuitenkaan voi taata täydellistä teknistä riskittömyyttä.</p>
 </main></body></html>
