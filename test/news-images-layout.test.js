@@ -30,7 +30,7 @@ test("server and custom feeds extract images but never embed restricted Yle phot
  assert.ok(server.includes('feed.source==="Yle"?null:rssImage(x)'));
  assert.ok(custom.includes("customFields:IMAGE_FIELDS"));
  assert.ok(custom.includes("rssImage(x)"));
- assert.ok(custom.includes("yle.fi"));
+ assert.ok(custom.includes("feed.url)?null:rssImage(x)"));
 });
 test("responsive editorial main and sidebar containers are present",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
